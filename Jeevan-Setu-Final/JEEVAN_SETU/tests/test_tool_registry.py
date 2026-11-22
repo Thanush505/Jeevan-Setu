@@ -114,13 +114,14 @@ def test_03_invalid_arguments_rejected():
     assert ok is False
     assert "Invalid type" in err
 
-    # Missing required query argument for ChromaDB tool
+    # Missing required query argument for ChromaDB tool (tested in patient mode)
     ok, err, _ = registry.validate_tool_call(
         tool_name="search_knowledge_base",
         arguments={},
-        chat_mode="general",
+        chat_mode="patient",
         user_id=1,
         user_role="doctor",
+        active_patient_id=101,
     )
     assert ok is False
     assert "Missing required argument 'query'" in err
@@ -154,18 +155,20 @@ def test_04_unauthorized_user_role_rejection():
     assert "not authorized" in err
 
 
-def test_05_general_chat_excludes_and_rejects_mysql_tools():
+def test_05_general_chat_excludes_and_rejects_all_tools():
     registry = ToolRegistry()
     general_tools = registry.list_tools_for_mode("general", user_role="doctor")
     general_names = {t.name for t in general_tools}
 
+    # General chat is strictly LLM-only: NO tools allowed
+    assert len(general_names) == 0
     assert "get_patient_summary" not in general_names
     assert "get_patient_vitals" not in general_names
     assert "get_patient_ews" not in general_names
-    assert "search_knowledge_base" in general_names
-    assert "search_clinical_protocols" in general_names
+    assert "search_knowledge_base" not in general_names
+    assert "search_clinical_protocols" not in general_names
 
-    # Validation must also reject calling a MySQL tool in general mode
+    # Validation must also reject calling any tool in general mode
     ok, err, _ = registry.validate_tool_call(
         tool_name="get_patient_vitals",
         arguments={"patient_id": 101},
@@ -173,6 +176,18 @@ def test_05_general_chat_excludes_and_rejects_mysql_tools():
         user_id=1,
         user_role="doctor",
     )
+    assert ok is False
+    assert "not permitted in 'general' chat mode" in err
+
+    ok_chroma, err_chroma, _ = registry.validate_tool_call(
+        tool_name="search_knowledge_base",
+        arguments={"query": "sepsis"},
+        chat_mode="general",
+        user_id=1,
+        user_role="doctor",
+    )
+    assert ok_chroma is False
+    assert "not permitted in 'general' chat mode" in err_chroma
     assert ok is False
     assert "not permitted in 'general' chat mode" in err
 
@@ -197,9 +212,10 @@ def test_07_no_arbitrary_sql_or_code_in_arguments():
     ok, err, _ = registry.validate_tool_call(
         tool_name="search_knowledge_base",
         arguments={"query": "normal spo2; DROP TABLE patients;"},
-        chat_mode="general",
+        chat_mode="patient",
         user_id=1,
         user_role="doctor",
+        active_patient_id=101,
     )
     assert ok is False
     assert "Unsafe SQL or code pattern rejected" in err

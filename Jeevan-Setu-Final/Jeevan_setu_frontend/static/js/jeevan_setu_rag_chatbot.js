@@ -144,6 +144,11 @@
         if (!data || typeof data !== 'object') return '';
         if (data.response_type === 'image_qa') return '';
 
+        // General Chat is strictly LLM-only: never display ChromaDB or MySQL source references
+        if (chatMode === 'general' || data.mode === 'general' || data.chat_mode === 'general') {
+            return '';
+        }
+
         const ragSources = Array.isArray(data.rag_sources) ? data.rag_sources : [];
         const mysqlSources = Array.isArray(data.mysql_sources) ? data.mysql_sources : [];
 
@@ -152,35 +157,54 @@
         }
 
         let html = `
-            <div class="mt-3 pt-2.5 border-t border-slate-200/80 space-y-2" data-testid="chatbot-source-references">
+            <div class="mt-3 pt-2.5 border-t border-slate-200/80 dark:border-slate-800/80 space-y-2" data-testid="chatbot-source-references">
                 <div class="flex items-center justify-between">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
-                        <span class="material-symbols-outlined text-[13px] text-blue-600">fact_check</span>
-                        Verified Source References
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-cyan-400/80 flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-[14px] text-blue-600 dark:text-cyan-400">verified</span>
+                        Verified Clinical Source References
                     </span>
-                    <span class="text-[10px] text-slate-400 font-mono">
-                        ${mysqlSources.length > 0 ? `${mysqlSources.length} MySQL` : ''}${mysqlSources.length > 0 && ragSources.length > 0 ? ' • ' : ''}${ragSources.length > 0 ? `${ragSources.length} ChromaDB` : ''}
+                    <span class="text-[10px] text-slate-400 dark:text-slate-400 font-mono">
+                        ${mysqlSources.length > 0 ? `${mysqlSources.length} MySQL Verified` : ''}${mysqlSources.length > 0 && ragSources.length > 0 ? ' • ' : ''}${ragSources.length > 0 ? `${ragSources.length} ChromaDB SOPs` : ''}
                     </span>
                 </div>
         `;
 
         // 1. MySQL Patient Fact Citations (Patient Chat mode only)
         if (mysqlSources.length > 0 && chatMode === 'patient') {
-            html += `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5" data-testid="mysql-source-citations">`;
+            html += `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2" data-testid="mysql-source-citations">`;
             mysqlSources.slice(0, 4).forEach(src => {
-                const field = escapeHtml(src.field || 'Patient Record');
+                const rawField = src.field || 'Patient Record';
+                let displayField = rawField;
+                let fieldIcon = 'database';
+                if (rawField.toLowerCase().includes('diagnosis')) {
+                    displayField = 'Documented Diagnosis';
+                    fieldIcon = 'stethoscope';
+                } else if (rawField.toLowerCase().includes('vital') || rawField.toLowerCase().includes('telemetry')) {
+                    displayField = 'Bedside Telemetry';
+                    fieldIcon = 'ecg_heart';
+                } else if (rawField.toLowerCase().includes('ews')) {
+                    displayField = 'Persisted EWS Score';
+                    fieldIcon = 'speed';
+                } else if (rawField.toLowerCase().includes('recommendation') || rawField.toLowerCase().includes('transfer')) {
+                    displayField = 'Transfer Decision';
+                    fieldIcon = 'swap_horiz';
+                }
+
                 const val = escapeHtml(src.value || '');
                 const units = src.units ? ` (${escapeHtml(src.units)})` : '';
                 const recAt = escapeHtml(src.recorded_at || 'Verified');
-                const sourceId = escapeHtml(src.source || 'MySQL jeevan_setu');
+                const sourceId = escapeHtml(src.source || 'MySQL EHR');
                 html += `
-                    <div class="bg-blue-50/70 border border-blue-200/80 rounded-lg px-2.5 py-1.5 text-[10px] text-slate-700">
-                        <div class="flex items-center justify-between font-bold text-blue-900">
-                            <span class="truncate">${field}</span>
-                            <span class="text-[9px] font-mono bg-blue-100 text-blue-800 px-1 rounded">${sourceId}</span>
+                    <div class="bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-500/25 rounded-xl p-2.5 text-[11px] text-slate-700 dark:text-slate-300 transition-all hover:border-blue-400 dark:hover:border-cyan-500/40">
+                        <div class="flex items-center justify-between font-bold text-blue-900 dark:text-cyan-300 mb-1">
+                            <span class="flex items-center gap-1">
+                                <span class="material-symbols-outlined text-[13px] text-blue-600 dark:text-cyan-400">${fieldIcon}</span>
+                                ${escapeHtml(displayField)}
+                            </span>
+                            <span class="text-[9px] font-mono bg-blue-100 dark:bg-blue-900/60 text-blue-800 dark:text-cyan-200 px-1.5 py-0.5 rounded border border-blue-200/50 dark:border-blue-700/50">${sourceId}</span>
                         </div>
-                        <div class="mt-0.5 text-slate-700 font-medium truncate">${val}${units}</div>
-                        <div class="text-[9px] text-slate-500 flex items-center gap-1 mt-0.5">
+                        <div class="text-slate-800 dark:text-slate-100 font-medium leading-snug">${val}${units}</div>
+                        <div class="text-[9px] text-slate-400 dark:text-slate-500 flex items-center gap-1 mt-1.5 font-mono">
                             <span class="material-symbols-outlined text-[11px]">schedule</span> ${recAt}
                         </div>
                     </div>
@@ -191,26 +215,26 @@
 
         // 2. ChromaDB Hospital Knowledge Citations
         if (ragSources.length > 0) {
-            html += `<div class="space-y-1.5" data-testid="chromadb-source-citations">`;
+            html += `<div class="space-y-2" data-testid="chromadb-source-citations">`;
             ragSources.slice(0, 3).forEach(src => {
-                const docTitle = escapeHtml(src.document_title || src.source_file || 'Hospital Guideline');
+                const docTitle = escapeHtml(src.document_title || src.source_file || 'Hospital Clinical Guideline');
                 const sourceFile = escapeHtml(src.source_file || src.source || 'knowledge_base');
-                const pageNum = src.page_number ? `Page ${escapeHtml(src.page_number)}` : 'Full Doc';
+                const pageNum = src.page_number ? `Page ${escapeHtml(src.page_number)}` : 'Section Verified';
                 const category = escapeHtml((src.category || 'clinical_guideline').replace(/_/g, ' ').toUpperCase());
                 const excerpt = escapeHtml(src.excerpt || '');
                 html += `
-                    <div class="bg-purple-50/60 border border-purple-200/80 rounded-lg px-2.5 py-1.5 text-[10px] text-slate-700">
-                        <div class="flex flex-wrap items-center justify-between gap-1">
-                            <span class="font-bold text-purple-950 flex items-center gap-1">
-                                <span class="material-symbols-outlined text-[12px] text-purple-700">menu_book</span>
+                    <div class="bg-purple-50/60 dark:bg-purple-950/30 border border-purple-200/80 dark:border-purple-500/25 rounded-xl p-2.5 text-[11px] text-slate-700 dark:text-slate-300 transition-all hover:border-purple-400 dark:hover:border-purple-500/40">
+                        <div class="flex flex-wrap items-center justify-between gap-1 mb-1">
+                            <span class="font-bold text-purple-950 dark:text-purple-300 flex items-center gap-1.5">
+                                <span class="material-symbols-outlined text-[14px] text-purple-600 dark:text-purple-400">menu_book</span>
                                 ${docTitle}
                             </span>
-                            <div class="flex items-center gap-1">
-                                <span class="px-1.5 py-0.2 bg-purple-100 text-purple-800 rounded font-bold text-[9px]">${category}</span>
-                                <span class="px-1.5 py-0.2 bg-slate-200 text-slate-700 rounded font-mono text-[9px]">${sourceFile} • ${pageNum}</span>
+                            <div class="flex items-center gap-1.5">
+                                <span class="px-1.5 py-0.5 bg-purple-100 dark:bg-purple-900/60 text-purple-800 dark:text-purple-200 rounded font-bold text-[9px] border border-purple-200/50 dark:border-purple-700/50">${category}</span>
+                                <span class="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded font-mono text-[9px] border border-slate-300 dark:border-slate-700">${sourceFile} • ${pageNum}</span>
                             </div>
                         </div>
-                        ${excerpt ? `<p class="mt-1 text-[10px] text-slate-600 italic line-clamp-2">"${excerpt}"</p>` : ''}
+                        ${excerpt ? `<p class="mt-1 text-[11px] text-slate-600 dark:text-slate-400 italic leading-relaxed">"${excerpt}"</p>` : ''}
                     </div>
                 `;
             });
@@ -433,7 +457,9 @@
                     ).join(' • ');
                 }
 
-                const urlPid = (new URLSearchParams(window.location.search)).get('patient_id') || (new URLSearchParams(window.location.search)).get('id');
+                const urlParams = new URLSearchParams(window.location.search);
+                const urlPid = urlParams.get('patient_id') || urlParams.get('id');
+                const urlMode = (urlParams.get('mode') || '').toLowerCase();
                 const savedPid = sessionStorage.getItem(chatbotConfig.storagePatientKey);
                 let initialPatient = null;
                 if (urlPid) {
@@ -446,7 +472,15 @@
                     initialPatient = authorizedPatients[0];
                 }
 
-                selectPatient(initialPatient, false);
+                if (urlMode === 'general' && chatMode === 'general') {
+                    // Preserve explicit General AI Chat launch mode (?mode=general) while keeping initial patient cached
+                    if (initialPatient) {
+                        activePatientId = initialPatient.patient_id || initialPatient.id;
+                        activePatientData = initialPatient;
+                    }
+                } else {
+                    selectPatient(initialPatient, false);
+                }
             } else {
                 authorizedPatients = [];
                 const emptyLabel = chatbotConfig.role === 'nurse' ? 'No assigned patients available' : 'No patients available';
@@ -569,27 +603,147 @@
                 </button>
             `;
         } else {
-            if (label) label.innerHTML = `<span class="material-symbols-outlined text-[13px]">school</span> General Healthcare & Hospital SOPs:`;
+            if (label) label.innerHTML = `<span class="material-symbols-outlined text-[13px]">psychology</span> General Clinical Knowledge (LLM-Only):`;
             container.innerHTML = `
-                <button onclick="sendGeneralQuickPrompt('What is the hospital ICU to HDU step-down transfer protocol?')" class="quick-chip bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1 flex-shrink-0 cursor-pointer">
-                    <span class="material-symbols-outlined text-[14px]">menu_book</span> ICU ↔ HDU Step-Down SOP
-                </button>
-                <button onclick="sendGeneralQuickPrompt('What is EWS and how is it scored according to hospital protocol?')" class="quick-chip bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1 flex-shrink-0 cursor-pointer">
-                    <span class="material-symbols-outlined text-[14px]">speed</span> EWS Escalation Protocol
-                </button>
                 <button onclick="sendGeneralQuickPrompt('What are the normal vital signs for an adult?')" class="quick-chip bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1 flex-shrink-0 cursor-pointer">
                     <span class="material-symbols-outlined text-[14px]">vital_signs</span> Normal Vital Signs
                 </button>
-                <button onclick="sendGeneralQuickPrompt('What is the difference between ICU and HDU?')" class="quick-chip bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1 flex-shrink-0 cursor-pointer">
+                <button onclick="sendGeneralQuickPrompt('What is Early Warning Score (EWS) and how is it defined?')" class="quick-chip bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1 flex-shrink-0 cursor-pointer">
+                    <span class="material-symbols-outlined text-[14px]">speed</span> EWS Score Definition
+                </button>
+                <button onclick="sendGeneralQuickPrompt('What is the clinical difference between ICU and HDU care?')" class="quick-chip bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1 flex-shrink-0 cursor-pointer">
                     <span class="material-symbols-outlined text-[14px]">domain</span> ICU vs HDU Criteria
                 </button>
-                <button onclick="sendGeneralQuickPrompt('What are the clinical signs and criteria for sepsis?')" class="quick-chip bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1 flex-shrink-0 cursor-pointer">
-                    <span class="material-symbols-outlined text-[14px]">warning</span> Sepsis Criteria
+                <button onclick="sendGeneralQuickPrompt('What are the clinical signs and red flags for sepsis?')" class="quick-chip bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1 flex-shrink-0 cursor-pointer">
+                    <span class="material-symbols-outlined text-[14px]">warning</span> Sepsis Red Flags
                 </button>
-                <button onclick="sendGeneralQuickPrompt('What does oxygen saturation (SpO2) measure?')" class="quick-chip bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1 flex-shrink-0 cursor-pointer">
-                    <span class="material-symbols-outlined text-[14px]">air</span> Oxygen Saturation
+                <button onclick="sendGeneralQuickPrompt('What is hypertension and how is it classified?')" class="quick-chip bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1 flex-shrink-0 cursor-pointer">
+                    <span class="material-symbols-outlined text-[14px]">favorite</span> Hypertension Criteria
+                </button>
+                <button onclick="sendGeneralQuickPrompt('What does oxygen saturation (SpO2) measure physiologically?')" class="quick-chip bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1 flex-shrink-0 cursor-pointer">
+                    <span class="material-symbols-outlined text-[14px]">air</span> SpO2 Physiology
                 </button>
             `;
+        }
+    }
+
+    function updateModeIndicators() {
+        const timeEl = el('bar-telemetry-time');
+        const timeDivider = el('bar-time-divider');
+        const modePill = el('chat-mode-pill');
+        const chatArchSubtitle = el('chat-arch-subtitle');
+        const barArchIndicator = el('bar-architecture-indicator');
+
+        if (chatMode === 'general') {
+            if (barArchIndicator) {
+                barArchIndicator.innerHTML = `<span class="material-symbols-outlined text-[13px]">psychology</span> General Knowledge – Gemma 4`;
+                barArchIndicator.className = 'text-[11px] text-purple-300 flex items-center gap-1 font-semibold px-2 py-0.5 rounded bg-purple-950/60 border border-purple-700/60 shadow-xs';
+            }
+            if (timeEl) timeEl.classList.add('hidden');
+            if (timeDivider) timeDivider.classList.add('hidden');
+            if (modePill) {
+                modePill.innerHTML = `<span class="material-symbols-outlined text-[12px]">psychology</span> General Chat`;
+                modePill.className = 'px-2.5 py-0.5 rounded text-[10px] font-bold bg-purple-900/40 text-purple-300 border border-purple-700/60 flex items-center gap-1';
+            }
+            if (chatArchSubtitle) {
+                chatArchSubtitle.textContent = 'Standalone Medical Reference • LLM-Only';
+            }
+        } else {
+            if (barArchIndicator) {
+                barArchIndicator.innerHTML = `<span class="material-symbols-outlined text-[13px]">database</span> ChromaDB Knowledge + Gemma 4`;
+                barArchIndicator.className = 'text-[11px] text-cyan-300 flex items-center gap-1 font-semibold px-2 py-0.5 rounded bg-slate-800/80 border border-slate-700/80 shadow-xs';
+            }
+            if (timeEl) {
+                timeEl.classList.remove('hidden');
+                if (!activePatientData) {
+                    timeEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-pulse"></span><span class="material-symbols-outlined text-[13px]">schedule</span> Ready`;
+                    timeEl.className = 'text-[11px] text-emerald-400 flex items-center gap-1 font-mono';
+                }
+            }
+            if (timeDivider) timeDivider.classList.remove('hidden');
+            if (modePill) {
+                modePill.innerHTML = `<span class="material-symbols-outlined text-[12px]">account_circle</span> Patient Chat`;
+                modePill.className = 'px-2.5 py-0.5 rounded text-[10px] font-bold bg-blue-900/60 text-cyan-300 border border-blue-700/60 flex items-center gap-1';
+            }
+            if (chatArchSubtitle) {
+                chatArchSubtitle.textContent = 'Clinical Decision Support • Bedside Handover';
+            }
+        }
+    }
+
+    function applyDoctorWorkspaceLayoutForMode() {
+        const summaryCol = el('left-dashboard-column');
+        const splitDivider = el('split-panel-divider');
+        const chatCol = el('right-chatbot-column');
+        const mobileTabsBar = el('mobile-mode-tabs-bar');
+        const welcomePicksBox = el('welcome-patient-picks-box');
+        const welcomeDesc = el('welcome-description');
+        const telemetrySimBtn = el('chat-telemetry-sim-btn');
+
+        const patientOnlyBarIds = [
+            'bar-patient-divider',
+            'patient-selector-container',
+            'bar-loc-divider',
+            'bar-location-container',
+            'bar-ews-divider',
+            'bar-ews-container',
+            'bar-time-divider',
+            'bar-telemetry-time',
+            'switch-patient-btn'
+        ];
+
+        if (chatMode === 'general') {
+            closePatientDropdown();
+
+            patientOnlyBarIds.forEach(id => {
+                const node = el(id);
+                if (node) node.classList.add('hidden');
+            });
+
+            if (mobileTabsBar) mobileTabsBar.classList.add('hidden');
+            if (welcomePicksBox) welcomePicksBox.classList.add('hidden');
+            if (telemetrySimBtn) telemetrySimBtn.classList.add('hidden');
+            if (splitDivider) splitDivider.classList.add('lg:hidden');
+            if (welcomeDesc) {
+                welcomeDesc.textContent = 'Hello Clinician. Operating in General Chat (General Knowledge – Gemma 4). Ask general medical, physiological, pharmacological, or clinical scoring questions. Patient EHR records and hospital protocols remain strictly isolated.';
+            }
+
+            if (summaryCol) {
+                summaryCol.classList.add('hidden');
+                summaryCol.classList.remove('flex', 'lg:flex');
+            }
+            if (chatCol) {
+                chatCol.style.width = '';
+                chatCol.style.flex = '';
+                chatCol.classList.remove('hidden', 'lg:w-1/2', 'border-l', 'border-slate-800/90');
+                chatCol.classList.add('flex', 'w-full', 'flex-1');
+            }
+        } else {
+            patientOnlyBarIds.forEach(id => {
+                const node = el(id);
+                if (node) node.classList.remove('hidden');
+            });
+
+            if (mobileTabsBar) mobileTabsBar.classList.remove('hidden');
+            if (welcomePicksBox) welcomePicksBox.classList.remove('hidden');
+            if (telemetrySimBtn) telemetrySimBtn.classList.remove('hidden');
+            if (splitDivider) splitDivider.classList.remove('lg:hidden');
+            if (welcomeDesc) {
+                welcomeDesc.textContent = 'Hello Clinician. I am Dr. Setu, your intelligent ICU ↔ HDU transfer decision assistant. I provide real-time patient handovers, vital telemetry trajectory analysis, explainable EWS risk scores, hospital SOP citations, and clinical image inspection.';
+            }
+
+            if (summaryCol) {
+                summaryCol.classList.remove('hidden');
+                summaryCol.classList.add('w-full', 'lg:w-1/2', 'flex');
+            }
+            if (chatCol) {
+                chatCol.classList.remove('flex-1', 'flex');
+                chatCol.classList.add('hidden', 'lg:flex', 'w-full', 'lg:w-1/2', 'border-l', 'border-slate-800/90');
+            }
+
+            if (window.innerWidth < 1024 && typeof window.switchMobileTab === 'function') {
+                window.switchMobileTab('summary');
+            }
         }
     }
 
@@ -603,35 +757,29 @@
         const locContainer = el('bar-location-container');
         const ewsContainer = el('bar-ews-container');
         const ewsDivider = el('bar-ews-divider');
-        const timeEl = el('bar-telemetry-time');
         const syncBtn = el('sync-vitals-btn');
         const switchBtn = el('switch-patient-btn');
         const userInputEl = el('user-input');
+
+        updateModeIndicators();
+        applyDoctorWorkspaceLayoutForMode();
 
         if (chatMode === 'general') {
             if (patientBtn) patientBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-md flex items-center gap-1 transition-all text-slate-400 hover:text-slate-200 cursor-pointer';
             if (generalBtn) generalBtn.className = 'px-2.5 py-1 text-xs font-bold rounded-md flex items-center gap-1 transition-all bg-purple-600 text-white shadow-xs cursor-pointer';
 
-            if (el('bar-patient-name')) el('bar-patient-name').textContent = 'No Patient Selected';
-            if (pDropdownBtn) pDropdownBtn.className = 'bg-slate-800/60 text-slate-400 font-medium text-xs px-2.5 py-1 rounded border border-slate-700/60 flex items-center gap-1.5 cursor-not-allowed opacity-80';
-            if (pCodeEl) pCodeEl.textContent = 'GENERAL_MODE';
-            if (locContainer) locContainer.innerHTML = 'Mode: <strong class="text-purple-300">General Healthcare & Hospital SOPs (Zero Patient Data)</strong>';
-            if (ewsContainer) ewsContainer.classList.add('hidden');
-            if (ewsDivider) ewsDivider.classList.add('hidden');
-            if (timeEl) timeEl.innerHTML = `<span class="material-symbols-outlined text-[13px]">public</span> ChromaDB Knowledge + Gemma 4`;
             if (syncBtn) syncBtn.disabled = true;
-            if (switchBtn) switchBtn.classList.add('hidden');
-            if (userInputEl) userInputEl.placeholder = 'Ask general medical, SOP, protocol, or EWS scoring questions (no patient data accessed)...';
+            if (userInputEl) userInputEl.placeholder = 'Ask general medical, physiological, or scoring questions (LLM general knowledge only)...';
 
             appendMessage(
                 'bot',
-                '🌐 **Switched to General Healthcare Chat Mode.**\n\nNo patient record is attached. You can query general medical knowledge, approved hospital SOPs, ICU/HDU admission & step-down protocols, and EWS guidelines.\n\n*Privacy Guarantee: Individual patient records, vitals, and patient-specific images are strictly blocked in General Chat mode.*'
+                '🌐 **Switched to General Healthcare Chat Mode.**\n\nOperating in **General Knowledge – Gemma 4** mode (Zero Patient Data, LLM General Knowledge Only).\n\nYou can query general medical concepts, physiological mechanisms, pharmacology, anatomical questions, and clinical scoring definitions.\n\n*Privacy & Isolation: Individual patient records, telemetry, MySQL patient queries, and ChromaDB clinical protocols are strictly isolated from this mode.*'
             );
         } else {
             if (patientBtn) patientBtn.className = 'px-2.5 py-1 text-xs font-bold rounded-md flex items-center gap-1 transition-all bg-blue-600 text-white shadow-xs cursor-pointer';
             if (generalBtn) generalBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-md flex items-center gap-1 transition-all text-slate-400 hover:text-slate-200 cursor-pointer';
 
-            if (pDropdownBtn) pDropdownBtn.className = 'bg-blue-900/80 hover:bg-blue-800/90 text-white font-bold text-xs px-2.5 py-1 rounded border border-blue-700/60 flex items-center gap-1.5 transition-all shadow-xs focus:outline-none focus:ring-1 focus:ring-blue-400 cursor-pointer';
+            if (pDropdownBtn) pDropdownBtn.className = 'bg-blue-900/60 hover:bg-blue-800/80 text-white font-bold text-xs px-2.5 py-1 rounded-lg border border-blue-600/50 flex items-center gap-1.5 transition-all shadow-xs focus:outline-none focus:ring-1 focus:ring-cyan-400 cursor-pointer';
             if (ewsContainer) ewsContainer.classList.remove('hidden');
             if (ewsDivider) ewsDivider.classList.remove('hidden');
             if (switchBtn) switchBtn.classList.remove('hidden');
@@ -641,11 +789,15 @@
                     : 'Ask Dr. Setu about current vitals, EWS risk, hospital protocols, or transfer decision...';
             }
 
-            if (activePatientData) {
-                selectPatient(activePatientData, false);
+            const authorizedMatch = activePatientData && Array.isArray(authorizedPatients)
+                ? authorizedPatients.find(p => String(p.patient_id || p.id) === String(activePatientData.patient_id || activePatientData.id))
+                : null;
+
+            if (authorizedMatch) {
+                selectPatient(authorizedMatch, false);
                 appendMessage(
                     'bot',
-                    `👤 **Switched to Patient Chat Mode.**\n\nActive context for **${escapeHtml(activePatientData.name || 'Selected Patient')}** (${escapeHtml(activePatientData.patient_code || '')}) restored from verified Jeevan Setu MySQL records + ChromaDB clinical protocols.`
+                    `👤 **Switched to Patient Chat Mode.**\n\nActive context for **${escapeHtml(authorizedMatch.name || 'Selected Patient')}** (${escapeHtml(authorizedMatch.patient_code || '')}) restored from verified Jeevan Setu MySQL records + ChromaDB clinical protocols.`
                 );
             } else if (authorizedPatients && authorizedPatients.length > 0) {
                 selectPatient(authorizedPatients[0], false);
@@ -701,6 +853,8 @@
             if (el('bar-ews-container')) el('bar-ews-container').classList.remove('hidden');
             if (el('bar-ews-divider')) el('bar-ews-divider').classList.remove('hidden');
             if (el('switch-patient-btn')) el('switch-patient-btn').classList.remove('hidden');
+            updateModeIndicators();
+            applyDoctorWorkspaceLayoutForMode();
             renderQuickActions();
         }
 
@@ -838,7 +992,7 @@
         }
 
         if (stagedImagePreviewUrl) {
-            try { URL.revokeObjectURL(stagedImagePreviewUrl); } catch (e) {}
+            try { URL.revokeObjectURL(stagedImagePreviewUrl); } catch (e) { }
         }
 
         stagedImageFile = file;
@@ -862,7 +1016,7 @@
 
     function removeChatAttachment() {
         if (stagedImagePreviewUrl) {
-            try { URL.revokeObjectURL(stagedImagePreviewUrl); } catch (e) {}
+            try { URL.revokeObjectURL(stagedImagePreviewUrl); } catch (e) { }
             stagedImagePreviewUrl = null;
         }
         stagedImageFile = null;
@@ -1331,7 +1485,7 @@
                 if (el('header-nurse-name')) el('header-nurse-name').textContent = fullName;
                 if (el('header-nurse-ward')) el('header-nurse-ward').textContent = userObj.ward || userObj.department || 'Nurse Station';
             }
-        } catch (e) {}
+        } catch (e) { }
 
         // ─────────────────────────────────────────────────────────────────────
         // Clipboard Paste Listener (Ctrl+V): Handles image paste, preserves text paste
@@ -1412,8 +1566,13 @@
             node.addEventListener('drop', onFileDrop, false);
         });
 
+        const initialUrlMode = (new URLSearchParams(window.location.search).get('mode') || '').toLowerCase();
+        if (initialUrlMode === 'general') {
+            setChatMode('general');
+        }
         loadAuthorizedPatients();
         renderQuickActions();
+        updateModeIndicators();
     }
 
     // Expose public functions to window for HTML onclick handlers
@@ -1427,6 +1586,7 @@
     window.renderPatientDropdown = renderPatientDropdown;
     window.renderQuickActions = renderQuickActions;
     window.setChatMode = setChatMode;
+    window.getCurrentChatMode = () => chatMode;
     window.sendGeneralQuickPrompt = sendGeneralQuickPrompt;
     window.selectPatient = selectPatient;
     window.selectPatientById = selectPatientById;

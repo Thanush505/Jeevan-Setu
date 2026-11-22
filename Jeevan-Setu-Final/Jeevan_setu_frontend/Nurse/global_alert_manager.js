@@ -22,6 +22,16 @@
     let isPollingActive = false;
     let pollTimer = null;
     let activeModals = new Map(); // alert_id -> DOM element
+    let isFetchingFeed = false;
+    const handledTransferEvents = new Set();
+    const inFlightTransferKeys = new Set();
+
+    function getTransferAlertKey(t) {
+        if (!t) return '';
+        if (t.event_key) return `trans_${t.event_key}`;
+        if (t.transfer_id) return `trans_transfer_${t.transfer_id}`;
+        return `trans_rec_${t.recommendation_id}_${t.patient_id}`;
+    }
 
     // Self-contained CSS injection matching exact Jeevan Setu UI
     function injectGlobalAlertStyles() {
@@ -451,8 +461,8 @@
                             method: 'POST',
                             headers: headers,
                             keepalive: true
-                        }).catch(() => {});
-                    } catch (e) {}
+                        }).catch(() => { });
+                    } catch (e) { }
                 }
             });
         }
@@ -475,7 +485,7 @@
                 list.push(alertId);
                 sessionStorage.setItem(DISMISSED_SESSION_KEY, JSON.stringify(list));
             }
-        } catch (e) {}
+        } catch (e) { }
     }
 
     // Audio Chime
@@ -507,7 +517,7 @@
             gain.connect(ctx.destination);
             osc.start(now);
             osc.stop(now + 0.6);
-        } catch (e) {}
+        } catch (e) { }
     }
 
     function getOverlayContainer() {
@@ -520,8 +530,43 @@
         return container;
     }
 
+    function resolvePortalRoleFromPath() {
+        const path = (window.location.pathname || '').toLowerCase();
+        if (path.includes('/nurse')) return 'nurse';
+        if (path.includes('/doctor')) return 'doctor';
+        if (path.includes('/admin')) return 'admin';
+        if (path.includes('/attendant')) return 'attendant';
+        return '';
+    }
+
+    function getPortalScopedToken() {
+        const expectedRole = resolvePortalRoleFromPath();
+        if (window.JeevanSetuPortalHeader && expectedRole && typeof window.JeevanSetuPortalHeader.getPortalToken === 'function') {
+            return window.JeevanSetuPortalHeader.getPortalToken(expectedRole);
+        }
+        const isValid = (tok) => {
+            if (!tok || typeof tok !== 'string' || tok.split('.').length !== 3) return false;
+            try {
+                const payload = JSON.parse(atob(tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+                if (payload.exp && Date.now() >= payload.exp * 1000) return false;
+                if (expectedRole && String(payload.role || '').toLowerCase() !== expectedRole) return false;
+                return true;
+            } catch (e) { return false; }
+        };
+        const keys = expectedRole
+            ? [`jeevan_setu_${expectedRole}_token`, 'jeevan_setu_token', 'token']
+            : ['jeevan_setu_token', 'token'];
+        for (const store of [localStorage, sessionStorage]) {
+            for (const key of keys) {
+                const candidate = store.getItem(key);
+                if (isValid(candidate)) return candidate;
+            }
+        }
+        return '';
+    }
+
     function getAuthHeaders() {
-        const token = localStorage.getItem('jeevan_setu_token') || sessionStorage.getItem('jeevan_setu_token') || localStorage.getItem('token') || '';
+        const token = getPortalScopedToken();
         const headers = { 'Accept': 'application/json' };
         if (token) {
             headers['Authorization'] = `Bearer ${token}`;
@@ -530,66 +575,19 @@
     }
 
     async function ensureUserAuth(force = false) {
-        let token = localStorage.getItem('jeevan_setu_token') || sessionStorage.getItem('jeevan_setu_token') || localStorage.getItem('token');
-        if (!token || force) {
-            const isDoctorPortal = (window.location.pathname || '').toLowerCase().includes('/doctor');
-            const isNursePortal = (window.location.pathname || '').toLowerCase().includes('/nurse');
-
-            let candidateCreds = [];
-            if (isDoctorPortal) {
-                candidateCreds = [
-                    { username: 'dr_mehta', password: 'Doctor@123' },
-                    { username: 'dr_sharma', password: 'Doctor@123' },
-                    { username: 'doctor', password: 'doctor123' },
-                    { username: 'admin_js', password: 'Admin@123' }
-                ];
-            } else if (isNursePortal) {
-                candidateCreds = [
-                    { username: 'nurse_priya', password: 'Nurse@123' },
-                    { username: 'nurse', password: 'nurse123' },
-                    { username: 'admin_js', password: 'Admin@123' }
-                ];
-            } else {
-                candidateCreds = [
-                    { username: 'admin_js', password: 'Admin@123' },
-                    { username: 'dr_mehta', password: 'Doctor@123' }
-                ];
-            }
-
-            for (const cred of candidateCreds) {
-                try {
-                    const res = await fetch('/api/v1/auth/login', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(cred)
-                    });
-                    if (res.ok) {
-                        const data = await res.json();
-                        const tok = data.data?.token || data.data?.access_token;
-                        if (tok) {
-                            localStorage.setItem('jeevan_setu_token', tok);
-                            sessionStorage.setItem('jeevan_setu_token', tok);
-                            localStorage.setItem('token', tok);
-                            if (data.data.user) {
-                                localStorage.setItem('jeevan_setu_user', JSON.stringify(data.data.user));
-                                sessionStorage.setItem('jeevan_setu_user', JSON.stringify(data.data.user));
-                            }
-                            token = tok;
-                            break;
-                        }
-                    }
-                } catch (e) {}
-            }
-        }
-        return token;
+        // Never auto-login hardcoded demo or System Administrator accounts in background polling.
+        return getPortalScopedToken() || null;
     }
 
     // Poll the backend global feed
     async function fetchGlobalAlertFeed() {
+        if (isFetchingFeed) return;
+        isFetchingFeed = true;
         try {
             const response = await fetch('/api/v1/alerts/global-feed', {
                 method: 'GET',
-                headers: getAuthHeaders()
+                headers: getAuthHeaders(),
+                cache: 'no-store'
             });
 
             if (response.status === 401 || response.status === 403) return;
@@ -611,7 +609,7 @@
             try {
                 const userObj = JSON.parse(localStorage.getItem('jeevan_setu_user') || sessionStorage.getItem('jeevan_setu_user') || '{}');
                 storedRole = (userObj.role || '').toLowerCase();
-            } catch (e) {}
+            } catch (e) { }
 
             let jwtRole = '';
             try {
@@ -620,7 +618,7 @@
                     const payload = JSON.parse(atob(token.split('.')[1]));
                     jwtRole = (payload.role || '').toLowerCase();
                 }
-            } catch (e) {}
+            } catch (e) { }
 
             const apiRole = (data.role || '').toLowerCase();
             const canApproveTransfersApi = data.can_approve_transfers === true;
@@ -682,26 +680,43 @@
             }
 
             // 5. Process Prolonged Ready-to-Transfer Alerts (Top 1 active modal)
-            if (Array.isArray(data.transfer_alerts) && data.transfer_alerts.length > 0) {
-                const pendingTrans = data.transfer_alerts.filter(t => !dismissed.includes(`trans_${t.recommendation_id}_${t.patient_id}`));
-                if (pendingTrans.length > 0) {
-                    const topTrans = pendingTrans[0];
-                    const transKey = `trans_${topTrans.recommendation_id}_${topTrans.patient_id}`;
-                    if (!activeModals.has(transKey)) {
-                        for (let [k, modalEl] of activeModals.entries()) {
-                            if (k.startsWith('trans_')) {
-                                removeModalWithAnimation(k);
-                            }
+            const rawTransfers = Array.isArray(data.transfer_alerts) ? data.transfer_alerts : [];
+            const pendingTrans = rawTransfers.filter(t => {
+                const k = getTransferAlertKey(t);
+                const legacyKey = `trans_${t.recommendation_id}_${t.patient_id}`;
+                return !dismissed.includes(k)
+                    && !dismissed.includes(legacyKey)
+                    && !handledTransferEvents.has(k)
+                    && !handledTransferEvents.has(`pat_${t.patient_id}_${t.to_ward || 'HDU'}`);
+            });
+
+            // Remove any stale Ready-to-Transfer modal that is no longer pending in backend feed
+            const pendingKeySet = new Set(pendingTrans.map(t => getTransferAlertKey(t)));
+            for (let [k, modalEl] of activeModals.entries()) {
+                if (k.startsWith('trans_') && !inFlightTransferKeys.has(k) && !pendingKeySet.has(k)) {
+                    removeModalWithAnimation(k);
+                }
+            }
+
+            if (pendingTrans.length > 0) {
+                const topTrans = pendingTrans[0];
+                const transKey = getTransferAlertKey(topTrans);
+                if (!activeModals.has(transKey) && !inFlightTransferKeys.has(transKey)) {
+                    for (let [k, modalEl] of activeModals.entries()) {
+                        if (k.startsWith('trans_') && !inFlightTransferKeys.has(k)) {
+                            removeModalWithAnimation(k);
                         }
-                        renderTransferAlertPopup(topTrans, transKey, isDoctor, isNurse, pendingTrans.length - 1);
                     }
+                    renderTransferAlertPopup(topTrans, transKey, isDoctor, isNurse, pendingTrans.length - 1);
                 }
             }
 
             // Update badge counters
             updatePageNotificationBadges(data.unread_count);
 
-        } catch (err) {}
+        } catch (err) { } finally {
+            isFetchingFeed = false;
+        }
     }
 
     // Render CRITICAL Emergency Modal Popup
@@ -717,7 +732,7 @@
         const uhid = alert.patient_code || `P${alert.patient_id}`;
         const ward = alert.ward_type || 'ICU';
         const bed = alert.bed_number || '--';
-                let rawScore = alert.ews_score ?? alert.total_ews_score ?? alert.score ?? alert.latest_ews_score ?? alert.total_score;
+        let rawScore = alert.ews_score ?? alert.total_ews_score ?? alert.score ?? alert.latest_ews_score ?? alert.total_score;
         if ((rawScore === undefined || rawScore === null) && (alert.parameter === 'ews_total' || !alert.parameter)) {
             rawScore = alert.value;
         }
@@ -786,14 +801,25 @@
 
         modal.querySelector('.btn-acknowledge-alert')?.addEventListener('click', async () => {
             try {
-                await fetch(`/api/v1/alerts/emergency/acknowledge/${alert.alert_id}`, {
+                const res = await fetch(`/api/v1/alerts/emergency/acknowledge/${alert.alert_id}`, {
                     method: 'POST',
                     headers: getAuthHeaders()
                 });
-            } catch (e) {}
-            markAlertDismissedInSession(alertKey);
-            removeModalWithAnimation(alertKey);
-            setTimeout(fetchGlobalAlertFeed, 400);
+                const json = await res.json().catch(() => ({}));
+                if (res.ok && json.success) {
+                    markAlertDismissedInSession(alertKey);
+                    removeModalWithAnimation(alertKey);
+                    const nextActive = json.summary && typeof json.summary.active_count === 'number'
+                        ? json.summary.active_count
+                        : undefined;
+                    try {
+                        window.dispatchEvent(new CustomEvent('jeevanSetuAlertsUpdated', {
+                            detail: { alert_id: alert.alert_id, activeCount: nextActive }
+                        }));
+                    } catch (_) { }
+                    setTimeout(fetchGlobalAlertFeed, 400);
+                }
+            } catch (e) { }
         });
 
         modal.querySelector('.btn-dismiss-alert')?.addEventListener('click', () => {
@@ -881,6 +907,8 @@
                     <strong>Recommendation:</strong> ${transfer.message || ('Patient ' + patientName + ' is Ready to Transfer (' + waitingTime + ' waiting). Doctor approval is required to proceed.')}
                 </div>
 
+                <div class="js-transfer-feedback" style="display:none; padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; margin-bottom: 12px;"></div>
+
                 <div class="js-alert-actions">
                     ${actionButtonsHtml}
                 </div>
@@ -891,15 +919,62 @@
         activeModals.set(transferKey, modal);
         playAlertChime(false);
 
-        modal.querySelector('.btn-dismiss-transfer')?.addEventListener('click', () => {
-            markAlertDismissedInSession(transferKey);
-            removeModalWithAnimation(transferKey);
-            setTimeout(fetchGlobalAlertFeed, 400);
+        const feedbackBox = modal.querySelector('.js-transfer-feedback');
+        function showTransferFeedback(message, type) {
+            if (!feedbackBox) return;
+            feedbackBox.style.display = 'block';
+            if (type === 'success') {
+                feedbackBox.style.background = 'rgba(16, 185, 129, 0.16)';
+                feedbackBox.style.border = '1px solid rgba(16, 185, 129, 0.45)';
+                feedbackBox.style.color = '#6ee7b7';
+            } else {
+                feedbackBox.style.background = 'rgba(239, 68, 68, 0.16)';
+                feedbackBox.style.border = '1px solid rgba(239, 68, 68, 0.45)';
+                feedbackBox.style.color = '#fca5a5';
+            }
+            feedbackBox.textContent = message;
+        }
+
+        const handleDismissTransfer = async (btnEl) => {
+            if (inFlightTransferKeys.has(transferKey)) return;
+            inFlightTransferKeys.add(transferKey);
+            if (btnEl) btnEl.disabled = true;
+
+            const legacyKey = `trans_${recId}_${patientId}`;
+            const patKey = `pat_${patientId}_${toWard}`;
+            try {
+                await fetch('/api/v1/alerts/transfer/dismiss', {
+                    method: 'POST',
+                    headers: {
+                        ...getAuthHeaders(),
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({
+                        patient_id: patientId,
+                        recommendation_id: recId,
+                        transfer_id: transferId,
+                        event_key: transfer.event_key || transferKey
+                    }),
+                    keepalive: true
+                }).catch(() => { });
+            } finally {
+                handledTransferEvents.add(transferKey);
+                handledTransferEvents.add(legacyKey);
+                handledTransferEvents.add(patKey);
+                markAlertDismissedInSession(transferKey);
+                markAlertDismissedInSession(legacyKey);
+                inFlightTransferKeys.delete(transferKey);
+                removeModalWithAnimation(transferKey);
+                setTimeout(fetchGlobalAlertFeed, 400);
+            }
+        };
+
+        modal.querySelector('.btn-dismiss-transfer')?.addEventListener('click', (e) => {
+            handleDismissTransfer(e.currentTarget);
         });
-        modal.querySelector('.btn-close-modal')?.addEventListener('click', () => {
-            markAlertDismissedInSession(transferKey);
-            removeModalWithAnimation(transferKey);
-            setTimeout(fetchGlobalAlertFeed, 400);
+        modal.querySelector('.btn-close-modal')?.addEventListener('click', (e) => {
+            handleDismissTransfer(e.currentTarget);
         });
 
         // Doctor only: Attach transfer approval action handler
@@ -908,7 +983,14 @@
             if (approveBtn) {
                 approveBtn.addEventListener('click', async (e) => {
                     const btn = e.currentTarget;
+                    if (inFlightTransferKeys.has(transferKey) || btn.disabled) return;
+
+                    inFlightTransferKeys.add(transferKey);
                     btn.disabled = true;
+                    const dismissBtn = modal.querySelector('.btn-dismiss-transfer');
+                    if (dismissBtn) dismissBtn.disabled = true;
+                    if (feedbackBox) feedbackBox.style.display = 'none';
+
                     btn.innerHTML = `
                         <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2" style="animation: jsSpin 0.8s linear infinite;">
                             <circle cx="12" cy="12" r="10" stroke-opacity="0.25"></circle>
@@ -928,8 +1010,10 @@
                             };
                         }
 
-                        // Ensure token exists before sending request
-                        await ensureUserAuth();
+                        const hasToken = !!(localStorage.getItem('jeevan_setu_token') || sessionStorage.getItem('jeevan_setu_token') || localStorage.getItem('token'));
+                        if (!hasToken) {
+                            await ensureUserAuth();
+                        }
 
                         let res = await fetch(approveUrl, {
                             method: reqMethod,
@@ -937,48 +1021,57 @@
                                 ...getAuthHeaders(),
                                 'Content-Type': 'application/json'
                             },
+                            credentials: 'same-origin',
                             body: JSON.stringify(reqBody)
                         });
 
-                        if (res.status === 401 || res.status === 403) {
-                            const clone = res.clone();
-                            const errJson = await clone.json().catch(() => ({}));
-                            if (res.status === 401 || (errJson.error && errJson.error.toLowerCase().includes('authentication required'))) {
-                                await ensureUserAuth(true);
-                                res = await fetch(approveUrl, {
-                                    method: reqMethod,
-                                    headers: {
-                                        ...getAuthHeaders(),
-                                        'Content-Type': 'application/json'
-                                    },
-                                    body: JSON.stringify(reqBody)
-                                });
-                            }
-                        }
-
                         const json = await res.json().catch(() => ({}));
-                        const isSuccess = (res.ok && json.success) || 
-                                          res.status === 409 || 
-                                          (json.error && json.error.toLowerCase().includes('already approved')) ||
-                                          (json.error && json.error.toLowerCase().includes('no longer pending'));
+                        const errLower = String(json.error || '').toLowerCase();
+                        const alreadyHandled = (res.status === 409) && (
+                            errLower.includes('already been approved') ||
+                            errLower.includes('already approved') ||
+                            errLower.includes('no longer pending approval')
+                        );
+                        const isSuccess = (res.ok && json.success) || alreadyHandled;
 
                         if (isSuccess) {
+                            const legacyKey = `trans_${recId}_${patientId}`;
+                            const patKey = `pat_${patientId}_${toWard}`;
+                            handledTransferEvents.add(transferKey);
+                            handledTransferEvents.add(legacyKey);
+                            handledTransferEvents.add(patKey);
+                            markAlertDismissedInSession(transferKey);
+                            markAlertDismissedInSession(legacyKey);
+
                             btn.innerHTML = '✓ Approved!';
                             btn.style.background = '#047857';
+                            showTransferFeedback(
+                                json.message || (alreadyHandled ? 'This transfer has already been approved.' : 'Transfer approved and persisted successfully.'),
+                                'success'
+                            );
+
+                            try {
+                                window.dispatchEvent(new CustomEvent('jeevanSetuTransferUpdated', { detail: json }));
+                            } catch (_) { }
+
                             setTimeout(() => {
-                                markAlertDismissedInSession(transferKey);
+                                inFlightTransferKeys.delete(transferKey);
                                 removeModalWithAnimation(transferKey);
-                                setTimeout(fetchGlobalAlertFeed, 400);
-                            }, 900);
+                                setTimeout(fetchGlobalAlertFeed, 350);
+                            }, 800);
                         } else {
-                            alert(json.error || 'Failed to approve transfer.');
+                            inFlightTransferKeys.delete(transferKey);
+                            showTransferFeedback(json.error || `Failed to approve transfer (HTTP ${res.status}).`, 'error');
                             btn.disabled = false;
-                            btn.innerHTML = 'Approve Transfer';
+                            if (dismissBtn) dismissBtn.disabled = false;
+                            btn.innerHTML = '✓ Approve Transfer';
                         }
                     } catch (err) {
-                        alert('Network or server error while approving transfer.');
+                        inFlightTransferKeys.delete(transferKey);
+                        showTransferFeedback('Network or server error while approving transfer.', 'error');
                         btn.disabled = false;
-                        btn.innerHTML = 'Approve Transfer';
+                        if (dismissBtn) dismissBtn.disabled = false;
+                        btn.innerHTML = '✓ Approve Transfer';
                     }
                 });
             }

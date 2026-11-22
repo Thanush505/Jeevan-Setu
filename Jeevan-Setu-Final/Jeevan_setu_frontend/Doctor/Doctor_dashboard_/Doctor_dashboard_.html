@@ -1,59 +1,218 @@
 <!DOCTYPE html>
-
-<html class="" lang="en">
+<html class="dark" lang="en">
 
 <head>
   <link rel="icon" type="image/png" href="/assets/jeevan_setu_logo.png">
   <meta charset="utf-8" />
   <meta content="width=device-width, initial-scale=1.0" name="viewport" />
-  <title>Jeevan Setu - ICU Dashboard</title>
+  <title>Jeevan Setu — Doctor ICU Command Dashboard</title>
   <script src="/auto_refresh_manager.js"></script>
-  <!-- Tailwind CSS v3 CDN with Plugins -->
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <!-- Google Fonts for professional medical look -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=poppins:wght@400;500;700&amp;family=Inter:wght@400;500;700&amp;display=swap"
+    href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
     rel="stylesheet" />
-  <style data-purpose="global-styles">
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+  <link rel="stylesheet" href="/static/css/portal_header.css" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            headline: ['Plus Jakarta Sans', 'Poppins', 'Inter', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style data-purpose="clinical-dark-dashboard-theme">
+    html,
     body {
-      font-family: 'Inter', sans-serif;
-      background-color: #f3f6f9;
-      color: #1a202c;
+      background-color: #070d18 !important;
+      color: #e2e8f0 !important;
+      font-family: 'Inter', system-ui, sans-serif;
+      max-width: 100vw;
+      overflow-x: hidden;
     }
 
-    .sidebar-active {
-      background-color: #2563eb;
-      border-radius: 0.375rem;
+    .clinical-surface {
+      background: linear-gradient(180deg, rgba(13, 23, 42, 0.96) 0%, rgba(9, 17, 33, 0.98) 100%);
+      border: 1px solid rgba(51, 65, 85, 0.72);
+      box-shadow: 0 12px 32px -14px rgba(2, 6, 23, 0.8);
+    }
+
+    .clinical-subcard {
+      background-color: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(51, 65, 85, 0.65);
+    }
+
+    .clinical-kpi-card {
+      background: linear-gradient(180deg, rgba(15, 25, 45, 0.95) 0%, rgba(10, 18, 34, 0.98) 100%);
+      border: 1px solid rgba(51, 65, 85, 0.72);
+      box-shadow: 0 10px 24px -14px rgba(2, 6, 23, 0.75);
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .clinical-kpi-card:hover {
+      border-color: rgba(34, 211, 238, 0.42);
     }
 
     .status-pill {
-      @apply px-2 py-0.5 rounded text-[10px] font-semibold;
+      padding: 0.15rem 0.45rem;
+      border-radius: 0.375rem;
+      font-size: 9.5px;
+      font-weight: 700;
+      line-height: 1.15;
+      white-space: nowrap;
+      display: inline-block;
     }
 
-    /* Custom Scrollbar */
+    #doctor-monitoring-table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+    }
+
+    #doctor-monitoring-table th,
+    #doctor-monitoring-table td {
+      box-sizing: border-box;
+      vertical-align: middle;
+    }
+
+    #doctor-monitoring-table thead th {
+      font-size: 9.5px !important;
+      letter-spacing: 0.02em !important;
+      line-height: 1.2 !important;
+    }
+
+    #doctor-monitoring-table col.col-pid {
+      width: 14.5%;
+    }
+
+    #doctor-monitoring-table col.col-name {
+      width: 15.5%;
+    }
+
+    #doctor-monitoring-table col.col-bed {
+      width: 8%;
+    }
+
+    #doctor-monitoring-table col.col-agesex {
+      width: 6%;
+    }
+
+    #doctor-monitoring-table col.col-hr {
+      width: 5.8%;
+    }
+
+    #doctor-monitoring-table col.col-rr {
+      width: 5.8%;
+    }
+
+    #doctor-monitoring-table col.col-sbp {
+      width: 6.4%;
+    }
+
+    #doctor-monitoring-table col.col-temp {
+      width: 6%;
+    }
+
+    #doctor-monitoring-table col.col-ews {
+      width: 5%;
+    }
+
+    #doctor-monitoring-table col.col-status {
+      width: 12.5%;
+    }
+
+    #doctor-monitoring-table col.col-updated {
+      width: 8%;
+    }
+
+    #doctor-monitoring-table col.col-action {
+      width: 6.5%;
+    }
+
+    .patient-name-clamp {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+      line-height: 1.25;
+    }
+
+    @media (min-width: 1280px) and (max-width: 1399px) {
+      #doctor-monitoring-table thead th {
+        font-size: 9px !important;
+        letter-spacing: 0 !important;
+      }
+
+      #doctor-monitoring-table th,
+      #doctor-monitoring-table td {
+        padding-left: 0.2rem !important;
+        padding-right: 0.2rem !important;
+      }
+
+      #doctor-monitoring-table .pid-cell {
+        font-size: 9.5px;
+      }
+
+      #doctor-monitoring-table .bed-pill {
+        font-size: 9px;
+        padding: 0.125rem 0.3rem;
+      }
+
+      #doctor-monitoring-table .status-pill {
+        font-size: 9px;
+        padding: 0.125rem 0.35rem;
+      }
+    }
+
     ::-webkit-scrollbar {
       width: 6px;
+      height: 6px;
     }
 
     ::-webkit-scrollbar-track {
-      background: #f1f1f1;
+      background: #070d18;
     }
 
     ::-webkit-scrollbar-thumb {
-      background: #cbd5e0;
-      border-radius: 10px;
+      background: #334155;
+      border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    @keyframes spinSlow {
+      from {
+        transform: rotate(0deg);
+      }
+
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .animate-spin-sync {
+      animation: spinSlow 0.85s linear infinite;
     }
   </style>
-  <link rel="stylesheet"
-    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
 </head>
 
-<body class="flex h-screen overflow-hidden">
-  <!-- BEGIN: LeftSidebar -->
+<body
+  class="bg-[#070d18] text-slate-100 font-sans min-h-screen antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
   <!-- STANDARDIZED DOCTOR SIDEBAR -->
-  <aside id="doctor-sidebar"
-    class="w-64 bg-[#0a1931] text-white flex-shrink-0 flex flex-col h-screen overflow-y-auto select-none border-r border-slate-800">
-    <!-- Branding -->
+  <aside id="doctor-sidebar" data-purpose="sidebar"
+    class="w-64 bg-[#0a1931] text-white flex-shrink-0 flex flex-col h-screen overflow-y-auto select-none border-r border-slate-800 fixed left-0 top-0 z-50 shadow-xl -translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out">
     <div class="p-5 border-b border-white/10 flex items-center gap-3">
       <div class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden">
         <img src="/assets/jeevan_setu_logo.png"
@@ -66,9 +225,7 @@
       </div>
     </div>
 
-    <!-- Navigation -->
     <nav class="flex-1 px-3 py-4 space-y-6 overflow-y-auto">
-      <!-- Dashboard -->
       <div>
         <ul class="space-y-1">
           <li>
@@ -81,7 +238,6 @@
         </ul>
       </div>
 
-      <!-- Patient Management -->
       <div>
         <p class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">PATIENT MANAGEMENT</p>
         <ul class="space-y-1">
@@ -101,27 +257,34 @@
               <span>All Patients</span>
             </a>
           </li>
-          <li>
-            <a href="../Doctor_patient_search/Doctor_patient_search.html" data-page="patient_search"
-              class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
-              <span
-                class="material-symbols-outlined mr-3 text-[20px] text-slate-400 group-hover:text-cyan-400 transition-colors">search</span>
-              <span>Patient Search</span>
-            </a>
-          </li>
         </ul>
       </div>
 
-      <!-- Clinical Tools -->
       <div>
         <p class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">CLINICAL TOOLS</p>
         <ul class="space-y-1">
+          <li>
+            <a href="../Doctor_patient_summary_ai/Doctor_patient_summary_ai.html" data-page="patient_summary_ai"
+              class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
+              <span
+                class="material-symbols-outlined mr-3 text-[20px] text-slate-400 group-hover:text-cyan-400 transition-colors">psychology</span>
+              <span>Clinical Assistant</span>
+            </a>
+          </li>
           <li>
             <a href="../Doctor_ews_calculator/Doctor_ews_calculator.html" data-page="ews_calculator"
               class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
               <span
                 class="material-symbols-outlined mr-3 text-[20px] text-slate-400 group-hover:text-cyan-400 transition-colors">calculate</span>
               <span>EWS Calculator</span>
+            </a>
+          </li>
+          <li>
+            <a href="../Doctor_medication_orders/Doctor_medication_orders.html" data-page="medication_orders"
+              class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
+              <span
+                class="material-symbols-outlined mr-3 text-[20px] text-slate-400 group-hover:text-cyan-400 transition-colors">medication</span>
+              <span>Medication Orders</span>
             </a>
           </li>
           <li>
@@ -141,20 +304,11 @@
               <span>EWS Trends</span>
             </a>
           </li>
-          <li>
-            <a href="../Doctor_patient_summary_ai/Doctor_patient_summary_ai.html" data-page="patient_summary_ai"
-              class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
-              <span
-                class="material-symbols-outlined mr-3 text-[20px] text-slate-400 group-hover:text-cyan-400 transition-colors">psychology</span>
-              <span>Clinical Assistant</span>
-            </a>
-          </li>
         </ul>
       </div>
 
-      <!-- Tasks & Alerts -->
       <div>
-        <p class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">TASKS & ALERTS</p>
+        <p class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">TASKS &amp; ALERTS</p>
         <ul class="space-y-1">
           <li>
             <a href="../Doctor_pending_approvals/Doctor_pending_approvals.html" data-page="pending_approvals"
@@ -165,7 +319,7 @@
                 <span>Pending Approvals</span>
               </div>
               <span id="sidebar-pending-count"
-                class="bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">5</span>
+                class="bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">0</span>
             </a>
           </li>
           <li>
@@ -174,16 +328,15 @@
               <div class="flex items-center">
                 <span
                   class="material-symbols-outlined mr-3 text-[20px] text-slate-400 group-hover:text-cyan-400 transition-colors">notifications</span>
-                <span>Alerts & Notifications</span>
+                <span>Alerts &amp; Notifications</span>
               </div>
               <span id="sidebar-alerts-count"
-                class="bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">8</span>
+                class="bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">0</span>
             </a>
           </li>
         </ul>
       </div>
 
-      <!-- Reports -->
       <div>
         <p class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">REPORTS</p>
         <ul class="space-y-1">
@@ -195,27 +348,10 @@
               <span>Patient Reports</span>
             </a>
           </li>
-          <li>
-            <a href="../Doctor_transfer_reports/Doctor_transfer_reports.html" data-page="transfer_reports"
-              class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
-              <span
-                class="material-symbols-outlined mr-3 text-[20px] text-slate-400 group-hover:text-cyan-400 transition-colors">summarize</span>
-              <span>Transfer Reports</span>
-            </a>
-          </li>
-          <li>
-            <a href="../Doctor_audit_logs/Doctor_audit_logs.html" data-page="audit_logs"
-              class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
-              <span
-                class="material-symbols-outlined mr-3 text-[20px] text-slate-400 group-hover:text-cyan-400 transition-colors">verified_user</span>
-              <span>Audit Logs</span>
-            </a>
-          </li>
         </ul>
       </div>
     </nav>
 
-    <!-- Bottom Actions -->
     <div class="p-3 border-t border-white/10 space-y-1 mt-auto bg-[#081426]/50">
       <a href="../Doctor_settings_jeevan/Doctor_settings_jeevan.html" data-page="settings"
         class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
@@ -231,712 +367,932 @@
       </a>
     </div>
   </aside>
-  <!-- END: LeftSidebar -->
-  <main class="flex-1 overflow-y-auto flex flex-col">
-    <!-- BEGIN: TopHeader -->
-    <header class="doctor-top-header portal-header bg-[#0b1528] text-white border-b border-slate-700/80 sticky top-0 z-40 transition-all duration-300 shadow-md" data-purpose="doctor-header">
-      <div class="flex items-center space-x-4">
-        <button class="p-1 text-gray-600">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24">
-            <path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-          </svg>
-        </button>
-        <h2 class="font-bold text-lg">Dashboard</h2>
-      </div>
-      <div class="flex items-center space-x-2 sm:space-x-4 lg:space-x-8">
-        <div class="hidden md:flex items-center text-gray-500 space-x-2 text-sm font-medium">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
-            <path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-          </svg>
-          <span class="">21 May 2025 | 10:45 AM</span>
-        </div>
-        <div class="relative">
-          <select
-            class="bg-gray-50 border border-gray-200 text-sm rounded-lg px-4 py-1.5 focus:ring-0 focus:border-gray-400">
-            <option>ICU - General Ward</option>
-            <option>HDU - Cardiac</option>
-          </select>
-        </div>
-        <!-- Doctor Availability Selector (Active / Inactive) -->
-        <div id="doctor-availability-wrapper" class="border-l pl-2 sm:pl-4 lg:pl-6 flex items-center flex-shrink-0">
-          <div id="doctor-availability-container" class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 shadow-2xs select-none" data-availability="active">
-            <button id="doc-btn-active" type="button" onclick="window.changeDoctorAvailability('active')"
-              class="flex items-center gap-1.5 px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md transition-all duration-200 cursor-pointer shadow-xs bg-emerald-600 text-white border border-emerald-600 focus:outline-none" title="Set working availability to Active">
-              <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
-              <span>Active</span>
-            </button>
-            <button id="doc-btn-inactive" type="button" onclick="window.changeDoctorAvailability('inactive')"
-              class="flex items-center gap-1.5 px-2 sm:px-2.5 py-1 text-xs font-medium rounded-md transition-all duration-200 cursor-pointer text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 border border-transparent focus:outline-none" title="Set working availability to Inactive">
-              <span class="w-2 h-2 rounded-full bg-rose-500 hidden"></span>
-              <span>Inactive</span>
-            </button>
-          </div>
-        </div>
-        <div class="flex items-center space-x-2 sm:space-x-3 border-l pl-2 sm:pl-4 lg:pl-8">
-          <div class="text-right">
-            <p class="text-sm font-bold"><span id="header-doctor-name" class="doctor-profile-name">Dr. Arjun
-                Mehta</span></p>
-            <p class="text-[11px] text-gray-500"><span id="header-doctor-dept" class="doctor-profile-dept">Consultant
-                Intensivist</span></p>
-            <div class="flex items-center justify-end">
-              <span class="w-2 h-2 bg-green-500 rounded-full mr-1"></span>
-              <span class="text-[10px] text-gray-400">Online</span>
-            </div>
-          </div>
-          <img alt="Doctor Portrait" class="w-10 h-10 rounded-full object-cover border-2 border-white shadow-sm"
-            src="https://lh3.googleusercontent.com/aida-public/AB6AXuDMEbtSCl4pEF41D5sTxFOToWhBlcIEOBQjfl1K2nHP6aRqaABpczGfDsSDBmg2I1XtDztWaaFaMkIPzuo4g0PjfBw2GwnJoOLiLL3ZkNVB595rBpr-CmvzwhjzLpLSgYHFttDeW1wz13KJLhsrtGXyQEr0uKQ7_TJ6feRDAojxvos5gEWmk2bV96eoeG8262vMS0v1-wWhNvm1RpwjO0bs_Y5R1bfuSxzjm_rlLotdR6LG1TX15vUtrRIBPHD-4alPvgARBNNYmg" />
-        </div>
-      </div>
+
+  <!-- Main Workspace Wrapper -->
+  <div class="pl-0 md:pl-64 min-h-screen flex flex-col bg-[#070d18]">
+    <!-- Top Header Placeholder (hydrated uniformly by portal_header.js + doctor_sidebar.js) -->
+    <header
+      class="doctor-top-header portal-header bg-[#0b1528] text-white border-b border-slate-800 sticky top-0 z-40 h-16 px-4 sm:px-6 flex items-center justify-between"
+      data-purpose="doctor-header">
+      <span class="font-['Poppins'] font-bold text-base text-white">Dashboard</span>
     </header>
-    <!-- END: TopHeader -->
-    <div class="p-4 space-y-4">
-      <!-- BEGIN: StatsGrid -->
-      <section class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4" data-purpose="dashboard-stats">
-        <!-- Stat Card 1 -->
-        <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-3">
-          <div class="flex items-center space-x-3 mb-2">
-            <div class="p-2 bg-blue-100 rounded-lg text-blue-600">
-              <svg class="w-5 h-5" fill="currentColor" viewbox="0 0 20 20">
-                <path
-                  d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z">
-                </path>
-              </svg>
-            </div>
-            <div class="leading-tight">
-              <p class="text-[11px] font-bold text-gray-500 uppercase tracking-tight">Total ICU Patients</p>
-              <h3 class="font-black text-xl">28</h3>
-              <p class="text-[10px] text-gray-400">All patients in ICU</p>
-            </div>
-          </div>
-          <div class="pt-2 border-t border-gray-50">
-            <a class="text-[10px] text-blue-600 font-bold flex items-center" href="#">View Details <svg
-                class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewbox="0 0 24 24">
-                <path d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
-              </svg></a>
-          </div>
+
+    <main class="pt-4 sm:pt-5 pb-8 px-4 sm:px-6 lg:px-8 flex-1 flex flex-col gap-5 max-w-[1620px] w-full mx-auto">
+
+      <!-- 1. COMPACT CLINICAL WELCOME BANNER -->
+      <section class="clinical-surface rounded-2xl p-4 sm:p-5 relative overflow-hidden">
+        <div
+          class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(6,182,212,0.12),transparent_55%)] pointer-events-none">
         </div>
-        <!-- Stat Card 2 -->
-        <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-3">
-          <div class="flex items-center space-x-3 mb-2">
-            <div class="p-2 bg-green-100 rounded-lg text-green-600">
-              <svg class="w-5 h-5" fill="currentColor" viewbox="0 0 20 20">
-                <path clip-rule="evenodd"
-                  d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                  fill-rule="evenodd"></path>
-              </svg>
+        <div class="relative flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+          <div class="space-y-1.5 min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span
+                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
+                <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span>
+                ICU-to-HDU Command Center
+              </span>
+              <span
+                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-900/90 text-slate-300 border border-slate-700/80">
+                <span class="material-symbols-outlined text-[14px] text-teal-400">stethoscope</span>
+                <span id="welcome-doctor-name" class="doctor-profile-name font-semibold text-white">Attending
+                  Physician</span>
+                <span class="text-slate-500">&bull;</span>
+                <span id="welcome-doctor-dept" class="doctor-profile-dept text-cyan-300">Critical Care</span>
+              </span>
+              <span id="doctor-welcome-clock"
+                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-slate-900/90 text-slate-400 border border-slate-800">
+                --
+              </span>
             </div>
-            <div class="leading-tight">
-              <p class="text-[11px] font-bold text-gray-500 uppercase tracking-tight">Transfer Ready</p>
-              <h3 class="font-black text-xl">10</h3>
-              <p class="text-[10px] text-gray-400">35.7% of ICU Patients</p>
-            </div>
+
+            <h2 class="text-lg sm:text-xl font-extrabold font-headline text-white tracking-tight">
+              <span id="doctor-greeting-prefix">Welcome</span>, <span
+                class="doctor-profile-name text-cyan-300">Doctor</span>
+            </h2>
+            <p class="text-xs sm:text-[13px] text-slate-400 max-w-3xl">
+              Monitor real-time ICU telemetry, Early Warning Scores, step-down transfer readiness, and active bedside
+              priorities.
+            </p>
           </div>
-          <div class="pt-2 border-t border-gray-50">
-            <a class="text-[10px] text-blue-600 font-bold flex items-center" href="#">View Patients <svg
-                class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewbox="0 0 24 24">
-                <path d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
-              </svg></a>
-          </div>
-        </div>
-        <!-- Stat Card 3 -->
-        <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-3">
-          <div class="flex items-center space-x-3 mb-2">
-            <div class="p-2 bg-orange-100 rounded-lg text-orange-600">
-              <svg class="w-5 h-5" fill="currentColor" viewbox="0 0 20 20">
-                <path clip-rule="evenodd"
-                  d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z"
-                  fill-rule="evenodd"></path>
-              </svg>
-            </div>
-            <div class="leading-tight">
-              <p class="text-[11px] font-bold text-gray-500 uppercase tracking-tight">Re-evaluate</p>
-              <h3 class="font-black text-xl">7</h3>
-              <p class="text-[10px] text-gray-400">25.0% of ICU Patients</p>
-            </div>
-          </div>
-          <div class="pt-2 border-t border-gray-50">
-            <a class="text-[10px] text-blue-600 font-bold flex items-center" href="#">View Patients <svg
-                class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewbox="0 0 24 24">
-                <path d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
-              </svg></a>
-          </div>
-        </div>
-        <!-- Stat Card 4 -->
-        <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-3">
-          <div class="flex items-center space-x-3 mb-2">
-            <div class="p-2 bg-red-100 rounded-lg text-red-600">
-              <svg class="w-5 h-5" fill="currentColor" viewbox="0 0 20 20">
-                <path clip-rule="evenodd"
-                  d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
-                  fill-rule="evenodd"></path>
-              </svg>
-            </div>
-            <div class="leading-tight">
-              <p class="text-[11px] font-bold text-gray-500 uppercase tracking-tight">Not Transferable</p>
-              <h3 class="font-black text-xl">11</h3>
-              <p class="text-[10px] text-gray-400">39.3% of ICU Patients</p>
-            </div>
-          </div>
-          <div class="pt-2 border-t border-gray-50">
-            <a class="text-[10px] text-blue-600 font-bold flex items-center" href="#">View Patients <svg
-                class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewbox="0 0 24 24">
-                <path d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
-              </svg></a>
-          </div>
-        </div>
-        <!-- Stat Card 5 -->
-        <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-3">
-          <div class="flex items-center space-x-3 mb-2">
-            <div class="p-2 bg-indigo-100 rounded-lg text-indigo-600">
-              <svg class="w-5 h-5" fill="currentColor" viewbox="0 0 20 20">
-                <path
-                  d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z">
-                </path>
-              </svg>
-            </div>
-            <div class="leading-tight">
-              <p class="text-[11px] font-bold text-gray-500 uppercase tracking-tight">Average EWS Score</p>
-              <h3 class="font-black text-xl">3.2</h3>
-              <p class="text-[10px] text-gray-400">Across all ICU Patients</p>
-            </div>
-          </div>
-          <div class="pt-2 border-t border-gray-50">
-            <a class="text-[10px] text-blue-600 font-bold flex items-center" href="#">View Analytics <svg
-                class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewbox="0 0 24 24">
-                <path d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
-              </svg></a>
-          </div>
-        </div>
-        <!-- Stat Card 6 -->
-        <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-3">
-          <div class="flex items-center space-x-3 mb-2">
-            <div class="p-2 bg-purple-100 rounded-lg text-purple-600">
-              <svg class="w-5 h-5" fill="currentColor" viewbox="0 0 20 20">
-                <path
-                  d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zM3 10a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H4a1 1 0 01-1-1v-6zM14 9a1 1 0 00-1 1v6a1 1 0 001 1h2a1 1 0 001-1v-6a1 1 0 00-1-1h-2z">
-                </path>
-              </svg>
-            </div>
-            <div class="leading-tight">
-              <p class="text-[11px] font-bold text-gray-500 uppercase tracking-tight">ICU Occupancy</p>
-              <h3 class="font-black text-xl">82%</h3>
-              <p class="text-[10px] text-gray-400">41 / 50 Beds Occupied</p>
-            </div>
-          </div>
-          <div class="pt-2 border-t border-gray-50">
-            <a class="text-[10px] text-blue-600 font-bold flex items-center" href="#">View Beds <svg
-                class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewbox="0 0 24 24">
-                <path d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
-              </svg></a>
+
+          <div class="flex flex-wrap items-center gap-2.5 flex-shrink-0">
+            <span id="doctor-welcome-synced"
+              class="text-[11px] font-mono text-slate-400 bg-slate-900/80 border border-slate-800 px-3 py-1.5 rounded-xl">
+              Synced: --
+            </span>
+            <button id="btn-refresh-dashboard" type="button" onclick="refreshDoctorDashboard()"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 transition-colors cursor-pointer">
+              <span id="dashboard-refresh-icon" class="material-symbols-outlined text-[16px] text-cyan-400">sync</span>
+              <span>Refresh</span>
+            </button>
           </div>
         </div>
       </section>
-      <!-- END: StatsGrid -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- BEGIN: LeftContentColumn -->
-        <div class="lg:col-span-8 space-y-6">
+
+      <!-- 2. SUMMARY KPI CARDS (6 Existing Hospital ICU Metrics) -->
+      <section class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3" data-purpose="dashboard-stats">
+        <!-- Stat Card 1: Total ICU Patients -->
+        <div class="clinical-kpi-card rounded-2xl p-3.5 flex flex-col justify-between gap-2">
+          <div class="flex items-start justify-between gap-1.5">
+            <div class="min-w-0">
+              <p class="text-[9.5px] font-bold text-slate-400 uppercase tracking-wide leading-tight">Total ICU Patients
+              </p>
+              <h3 id="stat-total-icu" class="text-2xl font-extrabold font-headline text-white mt-1 tabular-nums">--</h3>
+              <p class="text-[10.5px] text-slate-400 mt-0.5 leading-snug">All patients in ICU</p>
+            </div>
+            <span
+              class="w-7 h-7 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 flex items-center justify-center flex-shrink-0">
+              <span class="material-symbols-outlined text-[16px]">groups</span>
+            </span>
+          </div>
+          <div class="pt-2 border-t border-slate-800/80">
+            <a class="text-[11px] text-cyan-400 hover:text-cyan-300 font-semibold inline-flex items-center gap-1 transition-colors"
+              href="/Doctor/Doctor_all_patients/Doctor_all_patients.html">
+              <span>View Details</span>
+              <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Stat Card 2: Transfer Ready -->
+        <div class="clinical-kpi-card rounded-2xl p-3.5 flex flex-col justify-between gap-2 border-emerald-500/25">
+          <div class="flex items-start justify-between gap-1.5">
+            <div class="min-w-0">
+              <p class="text-[9.5px] font-bold text-emerald-300 uppercase tracking-wide leading-tight">Transfer Ready
+              </p>
+              <h3 id="stat-transfer-ready"
+                class="text-2xl font-extrabold font-headline text-emerald-300 mt-1 tabular-nums">--</h3>
+              <p id="stat-transfer-ready-pct" class="text-[10.5px] text-slate-400 mt-0.5 leading-snug">--% of ICU
+                Patients</p>
+            </div>
+            <span
+              class="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 flex items-center justify-center flex-shrink-0">
+              <span class="material-symbols-outlined text-[16px]">check_circle</span>
+            </span>
+          </div>
+          <div class="pt-2 border-t border-slate-800/80">
+            <a class="text-[11px] text-emerald-400 hover:text-emerald-300 font-semibold inline-flex items-center gap-1 transition-colors"
+              href="/Doctor/Doctor_transfer_recommendations/Doctor_transfer_recommendations.html">
+              <span>View Patients</span>
+              <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Stat Card 3: Re-evaluate -->
+        <div class="clinical-kpi-card rounded-2xl p-3.5 flex flex-col justify-between gap-2 border-amber-500/25">
+          <div class="flex items-start justify-between gap-1.5">
+            <div class="min-w-0">
+              <p class="text-[9.5px] font-bold text-amber-300 uppercase tracking-wide leading-tight">Re-evaluate</p>
+              <h3 id="stat-reevaluate" class="text-2xl font-extrabold font-headline text-amber-300 mt-1 tabular-nums">--
+              </h3>
+              <p id="stat-reevaluate-pct" class="text-[10.5px] text-slate-400 mt-0.5 leading-snug">--% of ICU Patients
+              </p>
+            </div>
+            <span
+              class="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 flex items-center justify-center flex-shrink-0">
+              <span class="material-symbols-outlined text-[16px]">schedule</span>
+            </span>
+          </div>
+          <div class="pt-2 border-t border-slate-800/80">
+            <a class="text-[11px] text-amber-300 hover:text-amber-200 font-semibold inline-flex items-center gap-1 transition-colors"
+              href="/Doctor/Doctor_all_patients/Doctor_all_patients.html">
+              <span>View Patients</span>
+              <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Stat Card 4: Not Transferable -->
+        <div class="clinical-kpi-card rounded-2xl p-3.5 flex flex-col justify-between gap-2 border-rose-500/25">
+          <div class="flex items-start justify-between gap-1.5">
+            <div class="min-w-0">
+              <p class="text-[9.5px] font-bold text-rose-300 uppercase tracking-wide leading-tight">Not Transferable</p>
+              <h3 id="stat-not-transferable"
+                class="text-2xl font-extrabold font-headline text-rose-400 mt-1 tabular-nums">--</h3>
+              <p id="stat-not-transferable-pct" class="text-[10.5px] text-slate-400 mt-0.5 leading-snug">--% of ICU
+                Patients
+              </p>
+            </div>
+            <span
+              class="w-7 h-7 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center flex-shrink-0">
+              <span class="material-symbols-outlined text-[16px]">warning</span>
+            </span>
+          </div>
+          <div class="pt-2 border-t border-slate-800/80">
+            <a class="text-[11px] text-rose-300 hover:text-rose-200 font-semibold inline-flex items-center gap-1 transition-colors"
+              href="/Doctor/Doctor_all_patients/Doctor_all_patients.html">
+              <span>View Patients</span>
+              <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Stat Card 5: Average EWS Score -->
+        <div class="clinical-kpi-card rounded-2xl p-3.5 flex flex-col justify-between gap-2">
+          <div class="flex items-start justify-between gap-1.5">
+            <div class="min-w-0">
+              <p class="text-[9.5px] font-bold text-indigo-300 uppercase tracking-wide leading-tight">Average EWS Score
+              </p>
+              <h3 id="stat-avg-ews" class="text-2xl font-extrabold font-headline text-indigo-300 mt-1 tabular-nums">--
+              </h3>
+              <p id="stat-avg-ews-sub" class="text-[10.5px] text-slate-400 mt-0.5 leading-snug">Across all ICU Patients
+              </p>
+            </div>
+            <span
+              class="w-7 h-7 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 flex items-center justify-center flex-shrink-0">
+              <span class="material-symbols-outlined text-[16px]">bar_chart</span>
+            </span>
+          </div>
+          <div class="pt-2 border-t border-slate-800/80">
+            <a class="text-[11px] text-indigo-300 hover:text-indigo-200 font-semibold inline-flex items-center gap-1 transition-colors"
+              href="/Doctor/Doctor_ews_trends/Doctor_ews_trends.html">
+              <span>View Analytics</span>
+              <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Stat Card 6: ICU Occupancy -->
+        <div class="clinical-kpi-card rounded-2xl p-3.5 flex flex-col justify-between gap-2">
+          <div class="flex items-start justify-between gap-1.5">
+            <div class="min-w-0">
+              <p class="text-[9.5px] font-bold text-purple-300 uppercase tracking-wide leading-tight">ICU Occupancy</p>
+              <h3 id="stat-icu-occupancy-pct"
+                class="text-2xl font-extrabold font-headline text-purple-300 mt-1 tabular-nums">--%</h3>
+              <p id="stat-icu-occupancy-beds" class="text-[10.5px] text-slate-400 mt-0.5 leading-snug">-- / -- Beds
+                Occupied
+              </p>
+            </div>
+            <span
+              class="w-7 h-7 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-300 flex items-center justify-center flex-shrink-0">
+              <span class="material-symbols-outlined text-[16px]">bed</span>
+            </span>
+          </div>
+          <div class="pt-2 border-t border-slate-800/80">
+            <a class="text-[11px] text-purple-300 hover:text-purple-200 font-semibold inline-flex items-center gap-1 transition-colors"
+              href="/Doctor/Doctor_all_patients/Doctor_all_patients.html">
+              <span>View Beds</span>
+              <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. MAIN WORKSPACE GRID -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+
+        <!-- LEFT COLUMN (8/12): Telemetry Table + Charts + Bottom Summaries -->
+        <div class="xl:col-span-8 space-y-5 min-w-0">
+
           <!-- Patient Monitoring Overview -->
-          <section class="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden"
-            data-purpose="monitoring-table">
-            <div class="p-4 border-b flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-              <h3 class="font-bold text-gray-800">Patient Monitoring Overview</h3>
-              <div class="relative">
-                <span class="absolute inset-y-0 left-0 pl-3 flex items-center">
-                  <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewbox="0 0 24 24">
-                    <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-                  </svg>
-                </span>
-                <input id="doctor-search-input"
-                  class="text-sm border-gray-200 rounded-lg pl-10 pr-3 py-1 w-full sm:w-64 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="Search patient name, ID, bed..." type="text" />
+          <section class="clinical-surface rounded-2xl overflow-hidden" data-purpose="monitoring-table">
+            <div
+              class="p-4 sm:p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="font-bold font-headline text-sm sm:text-base text-white">Patient Monitoring Overview</h3>
+                <p class="text-[11px] text-slate-400 mt-0.5">Click any row to bind the active patient for Quick Actions
+                </p>
+              </div>
+              <div class="relative w-full sm:w-64">
+                <span
+                  class="material-symbols-outlined text-slate-400 text-[18px] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+                <input id="doctor-search-input" type="text" placeholder="Search patient name, ID, bed..."
+                  class="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl bg-[#070d18] border border-slate-700/80 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500 transition-all" />
               </div>
             </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-xs">
-                <thead>
-                  <tr class="bg-gray-50 text-gray-500 font-semibold border-b">
-                    <th class="px-2 py-1.5">Patient ID</th>
-                    <th class="px-2 py-1.5">Name</th>
-                    <th class="px-2 py-1.5">Bed No.</th>
-                    <th class="px-2 py-1.5">Age / Gender</th>
-                    <th class="px-2 py-1.5">HR<br /><span class="font-normal text-[9px]">(bpm)</span></th>
-                    <th class="px-2 py-1.5">RR<br /><span class="font-normal text-[9px]">(rpm)</span></th>
-                    <th class="px-2 py-1.5">SBP<br /><span class="font-normal text-[9px]">(mmHg)</span></th>
-                    <th class="px-2 py-1.5">Temp<br /><span class="font-normal text-[9px]">(°C)</span></th>
-                    <th class="px-2 py-1.5">EWS<br /><span class="font-normal text-[9px]">Score</span></th>
-                    <th class="px-2 py-1.5">Status</th>
-                    <th class="px-2 py-1.5">Last Updated</th>
-                    <th class="px-2 py-1.5">Action</th>
+
+            <!-- Desktop/Tablet Table (Static Fit, No Horizontal Scrollbar) -->
+            <div class="hidden md:block w-full">
+              <table id="doctor-monitoring-table" class="w-full table-fixed text-left text-xs border-collapse">
+                <colgroup>
+                  <col class="col-pid" />
+                  <col class="col-name" />
+                  <col class="col-bed" />
+                  <col class="col-agesex" />
+                  <col class="col-hr" />
+                  <col class="col-rr" />
+                  <col class="col-sbp" />
+                  <col class="col-temp" />
+                  <col class="col-ews" />
+                  <col class="col-status" />
+                  <col class="col-updated" />
+                  <col class="col-action" />
+                </colgroup>
+                <thead
+                  class="bg-[#081020] text-slate-400 uppercase font-semibold text-[9.5px] tracking-normal border-b border-slate-800">
+                  <tr>
+                    <th class="pl-3 pr-1.5 py-2 whitespace-nowrap">Patient ID</th>
+                    <th class="px-2 py-2 whitespace-nowrap">Name</th>
+                    <th class="px-1.5 py-2 text-center whitespace-nowrap">Bed</th>
+                    <th class="px-1 py-2 text-center whitespace-nowrap">Age<span
+                        class="block font-normal text-[8px] text-slate-500">/ Sex</span></th>
+                    <th class="px-1 py-2 text-center whitespace-nowrap">HR<span
+                        class="block font-normal text-[8px] text-slate-500 lowercase">bpm</span></th>
+                    <th class="px-1 py-2 text-center whitespace-nowrap">RR<span
+                        class="block font-normal text-[8px] text-slate-500 lowercase">rpm</span></th>
+                    <th class="px-1 py-2 text-center whitespace-nowrap">SBP<span
+                        class="block font-normal text-[8px] text-slate-500">mmHg</span></th>
+                    <th class="px-1 py-2 text-center whitespace-nowrap">Temp<span
+                        class="block font-normal text-[8px] text-slate-500">°C</span></th>
+                    <th class="px-1 py-2 text-center whitespace-nowrap">EWS</th>
+                    <th class="px-1.5 py-2 text-center whitespace-nowrap">Status</th>
+                    <th class="px-1 py-2 text-center whitespace-nowrap">Updated</th>
+                    <th class="pl-1 pr-3 py-2 text-center whitespace-nowrap">Action</th>
                   </tr>
                 </thead>
-                <tbody id="doctor-patients-tbody" class="divide-y divide-gray-100">
-                  <!-- Dynamic Rows Populated by refreshDoctorDashboard() -->
+                <tbody id="doctor-patients-tbody" class="divide-y divide-slate-800/80 text-slate-200">
                   <tr>
-                    <td colspan="12" class="text-center py-6 text-gray-400 font-medium text-xs">
+                    <td colspan="12" class="text-center py-8 text-slate-400 font-medium text-xs">
                       <span class="inline-block animate-pulse">Loading assigned patients telemetry...</span>
                     </td>
                   </tr>
                 </tbody>
               </table>
             </div>
-            <div class="px-4 py-2 border-t">
-              <a class="text-[10px] text-blue-600 font-bold flex items-center" href="#">View All ICU Patients <svg
-                  class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewbox="0 0 24 24">
-                  <path d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
-                </svg></a>
+
+            <!-- Mobile Card Stack (<md) -->
+            <div id="doctor-patients-mobile" class="md:hidden p-3.5 space-y-2.5">
+              <div class="py-6 text-center text-xs text-slate-400">Loading assigned patients telemetry...</div>
+            </div>
+
+            <div class="px-4 py-3 border-t border-slate-800/90 bg-slate-950/40 flex items-center justify-between">
+              <span class="text-[11px] text-slate-400">Live telemetry across assigned admitted patients</span>
+              <a class="text-xs text-cyan-400 hover:text-cyan-300 font-semibold inline-flex items-center gap-1 transition-colors"
+                href="../Doctor_all_patients/Doctor_all_patients.html">
+                <span>View All ICU Patients</span>
+                <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+              </a>
             </div>
           </section>
+
           <!-- Charts Row -->
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <!-- EWS Trend Line Chart Placeholder -->
-            <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm col-span-1">
-              <h4 class="font-bold text-gray-800 text-sm mb-4">EWS Trend (Last 24 Hours)</h4>
-              <div class="h-32 flex items-end space-x-1.5 px-2">
-                <!-- Simple bar representation for trend -->
-                <div class="flex-1 bg-red-400 rounded-t h-24"></div>
-                <div class="flex-1 bg-blue-400 rounded-t h-16"></div>
-                <div class="flex-1 bg-green-400 rounded-t h-20"></div>
-                <div class="flex-1 bg-orange-400 rounded-t h-12"></div>
-                <div class="flex-1 bg-purple-400 rounded-t h-28"></div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <!-- 1. EWS Trend (Last 24 Hours) -->
+            <div class="clinical-surface p-4 sm:p-5 rounded-2xl flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-4">
+                  <div>
+                    <h4 id="doctor-ews-trend-title" class="font-bold font-headline text-white text-sm">EWS Trend (Last
+                      24h)</h4>
+                    <p id="doctor-ews-trend-subtitle" class="text-[10px] text-slate-400">Assigned patients aggregate</p>
+                  </div>
+                  <a href="../Doctor_ews_trends/Doctor_ews_trends.html"
+                    class="text-[11px] text-cyan-400 hover:text-cyan-300 font-semibold whitespace-nowrap flex-shrink-0">Full
+                    View &rarr;</a>
+                </div>
+                <div id="doctor-ews-trend-bars"
+                  class="h-32 flex items-end gap-2 px-3 py-2 bg-slate-950/60 rounded-xl border border-slate-800/80">
+                  <div class="w-full h-full flex items-center justify-center text-[11px] text-slate-500">Syncing trend
+                    data...</div>
+                </div>
               </div>
-              <div class="mt-4 flex justify-between text-[8px] text-gray-400 uppercase font-bold">
-                <span class="">10 AM</span>
-                <span class="">4 PM</span>
-                <span class="">10 PM</span>
-                <span class="">4 AM</span>
-                <span class="">10 AM</span>
+              <div id="doctor-ews-trend-labels"
+                class="mt-3 flex justify-between text-[10px] text-slate-400 uppercase font-mono font-semibold gap-1">
+                <span>--</span>
               </div>
             </div>
-            <!-- Score Distribution Donut Chart Placeholder -->
-            <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm col-span-1 flex flex-col items-center">
-              <h4 class="font-bold text-gray-800 text-sm self-start mb-4">Score Distribution (ICU Patients)</h4>
-              <div class="relative w-24 h-24 mb-4">
-                <svg class="w-full h-full" viewbox="0 0 36 36">
-                  <path class="text-green-500"
+
+            <!-- 2. Score Distribution Donut Chart (Live Data Bound) -->
+            <div class="clinical-surface p-4 sm:p-5 rounded-2xl flex flex-col items-center justify-between">
+              <h4 class="font-bold font-headline text-white text-sm self-start mb-3">Score Distribution (ICU Patients)
+              </h4>
+              <div class="relative w-28 h-28 my-1">
+                <svg class="w-full h-full -rotate-90" viewbox="0 0 36 36">
+                  <path class="text-slate-800"
                     d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none"
-                    stroke="currentColor" stroke-dasharray="35, 100" stroke-width="3"></path>
-                  <path class="text-orange-500"
+                    stroke="currentColor" stroke-width="3.2"></path>
+                  <path id="donut-arc-transfer" class="text-emerald-400"
                     d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none"
-                    stroke="currentColor" stroke-dasharray="25, 100" stroke-dashoffset="-35" stroke-width="3"></path>
-                  <path class="text-red-500"
+                    stroke="currentColor" stroke-dasharray="0, 100" stroke-width="3.2"></path>
+                  <path id="donut-arc-reeval" class="text-amber-400"
                     d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none"
-                    stroke="currentColor" stroke-dasharray="40, 100" stroke-dashoffset="-60" stroke-width="3"></path>
+                    stroke="currentColor" stroke-dasharray="0, 100" stroke-dashoffset="0" stroke-width="3.2"></path>
+                  <path id="donut-arc-nontrans" class="text-rose-500"
+                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none"
+                    stroke="currentColor" stroke-dasharray="0, 100" stroke-dashoffset="0" stroke-width="3.2"></path>
                 </svg>
                 <div class="absolute inset-0 flex flex-col items-center justify-center">
-                  <span class="text-lg font-black leading-none">28</span>
-                  <span class="text-[8px] text-gray-400">Patients</span>
+                  <span id="donut-total-icu"
+                    class="text-xl font-extrabold font-headline text-white leading-none tabular-nums">--</span>
+                  <span class="text-[10px] text-slate-400 mt-0.5">Patients</span>
                 </div>
               </div>
-              <div class="text-[9px] w-full space-y-1">
-                <div class="flex items-center justify-between">
-                  <div class="flex items-center"><span class="w-1.5 h-1.5 bg-green-500 rounded-full mr-2"></span>0 - 2
+              <div class="text-[11px] w-full space-y-1.5 mt-2">
+                <div class="flex items-center justify-between text-slate-300">
+                  <div class="flex items-center gap-2"><span class="w-2 h-2 bg-emerald-400 rounded-full"></span>0–3
                     (Transfer Ready)</div>
-                  <span class="font-bold">10 (35.7%)</span>
+                  <span id="legend-transfer-ready" class="font-bold font-mono text-white">-- (--%)</span>
                 </div>
-                <div class="flex items-center justify-between">
-                  <div class="flex items-center"><span class="w-1.5 h-1.5 bg-orange-500 rounded-full mr-2"></span>3 - 4
+                <div class="flex items-center justify-between text-slate-300">
+                  <div class="flex items-center gap-2"><span class="w-2 h-2 bg-amber-400 rounded-full"></span>4
                     (Re-evaluate)</div>
-                  <span class="font-bold">7 (25.0%)</span>
+                  <span id="legend-reevaluate" class="font-bold font-mono text-white">-- (--%)</span>
                 </div>
-                <div class="flex items-center justify-between">
-                  <div class="flex items-center"><span class="w-1.5 h-1.5 bg-red-500 rounded-full mr-2"></span>5 - 7
-                    (Not Transferable)</div>
-                  <span class="font-bold">11 (39.3%)</span>
+                <div class="flex items-center justify-between text-slate-300">
+                  <div class="flex items-center gap-2"><span class="w-2 h-2 bg-rose-500 rounded-full"></span>5+ (Not
+                    Transferable)</div>
+                  <span id="legend-not-transferable" class="font-bold font-mono text-white">-- (--%)</span>
                 </div>
               </div>
             </div>
-            <!-- ICU Occupancy Gauge Placeholder -->
-            <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm col-span-1 flex flex-col items-center">
-              <h4 class="font-bold text-gray-800 text-sm self-start mb-4">ICU Occupancy (Real-time)</h4>
-              <div class="relative w-32 h-16 overflow-hidden">
-                <div class="absolute top-0 left-0 w-32 h-32 rounded-full border-[10px] border-gray-100"></div>
-                <div class="absolute top-0 left-0 w-32 h-32 rounded-full border-[10px] border-purple-500"
-                  style="clip-path: polygon(0 0, 100% 0, 100% 82%, 0 82%); transform: rotate(180deg);"></div>
+
+            <!-- 3. ICU Occupancy Gauge (Live Data Bound) -->
+            <div class="clinical-surface p-4 sm:p-5 rounded-2xl flex flex-col items-center justify-between">
+              <h4 class="font-bold font-headline text-white text-sm self-start mb-3">ICU Occupancy (Real-time)</h4>
+              <div class="relative w-36 h-18 overflow-hidden" style="height: 4.5rem;">
+                <div class="absolute top-0 left-0 w-36 h-36 rounded-full border-[11px] border-slate-800"></div>
+                <div id="gauge-icu-fill"
+                  class="absolute top-0 left-0 w-36 h-36 rounded-full border-[11px] border-cyan-400"
+                  style="clip-path: polygon(0 0, 100% 0, 100% 0%, 0 0%); transform: rotate(180deg);"></div>
                 <div class="absolute inset-0 flex flex-col items-center justify-end pb-1">
-                  <span class="text-2xl font-black leading-none">82%</span>
-                  <span class="text-[10px] text-gray-400">41 / 50 Beds</span>
+                  <span id="gauge-icu-pct"
+                    class="text-2xl font-extrabold font-headline text-white leading-none tabular-nums">--%</span>
+                  <span id="gauge-icu-beds" class="text-[10px] font-mono text-slate-400 mt-0.5">-- / -- Beds</span>
                 </div>
               </div>
-              <div class="grid grid-cols-3 gap-2 w-full mt-6 text-center">
-                <div class="bg-purple-50 p-1 rounded">
-                  <p class="text-[14px] font-bold text-purple-700">41</p>
-                  <p class="text-[8px] text-purple-400 font-medium">Occupied</p>
+              <div class="grid grid-cols-3 gap-2 w-full mt-4 text-center">
+                <div class="clinical-subcard p-2 rounded-xl">
+                  <p id="gauge-icu-occupied" class="text-sm font-bold text-cyan-300 font-mono tabular-nums">--</p>
+                  <p class="text-[9px] text-slate-400 font-medium uppercase mt-0.5">Occupied</p>
                 </div>
-                <div class="bg-green-50 p-1 rounded">
-                  <p class="text-[14px] font-bold text-green-700">7</p>
-                  <p class="text-[8px] text-green-400 font-medium">Available</p>
+                <div class="clinical-subcard p-2 rounded-xl">
+                  <p id="gauge-icu-available" class="text-sm font-bold text-emerald-300 font-mono tabular-nums">--</p>
+                  <p class="text-[9px] text-slate-400 font-medium uppercase mt-0.5">Available</p>
                 </div>
-                <div class="bg-orange-50 p-1 rounded">
-                  <p class="text-[14px] font-bold text-orange-700">2</p>
-                  <p class="text-[8px] text-orange-400 font-medium">Reserved</p>
+                <div class="clinical-subcard p-2 rounded-xl">
+                  <p id="gauge-icu-reserved" class="text-sm font-bold text-amber-300 font-mono tabular-nums">--</p>
+                  <p class="text-[9px] text-slate-400 font-medium uppercase mt-0.5">Reserved</p>
                 </div>
               </div>
-              <a class="mt-4 text-[10px] text-blue-600 font-bold flex items-center" href="#">View Bed Status <svg
-                  class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewbox="0 0 24 24">
-                  <path d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
-                </svg></a>
+              <a class="mt-3 text-[11px] text-cyan-400 hover:text-cyan-300 font-semibold inline-flex items-center gap-1 transition-colors"
+                href="/Doctor/Doctor_all_patients/Doctor_all_patients.html">
+                <span>View Bed Status</span>
+                <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+              </a>
             </div>
           </div>
+
           <!-- Bottom Summary Panels -->
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pb-6">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
             <!-- Recent Explanations -->
-            <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
-              <div class="flex justify-between items-center mb-4">
-                <h4 class="font-bold text-gray-800 text-sm">Recent Explanations</h4>
-                <a class="text-[10px] text-blue-600 font-bold" href="#">View All →</a>
+            <div class="clinical-surface p-4 sm:p-5 rounded-2xl">
+              <div class="flex justify-between items-center gap-2 mb-3.5 pb-2.5 border-b border-slate-800/80">
+                <h4 class="font-bold font-headline text-white text-sm">Recent Explanations</h4>
+                <a class="text-[11px] text-cyan-400 hover:text-cyan-300 font-semibold whitespace-nowrap flex-shrink-0"
+                  href="../Doctor_patient_summary_ai/Doctor_patient_summary_ai.html">View All &rarr;</a>
               </div>
-              <div class="space-y-4">
-                <div class="flex items-start space-x-3 group cursor-pointer">
-                  <div class="w-1.5 h-1.5 bg-orange-500 rounded-full mt-1.5 shrink-0"></div>
-                  <div>
-                    <div class="flex justify-between items-center">
-                      <p class="text-[10px] font-bold">P002 - Suresh M</p>
-                      <span class="text-[8px] text-gray-400">10:40 AM</span>
-                    </div>
-                    <p class="text-[9px] text-gray-500 leading-tight">Moderate tachycardia and slightly low BP. Patient
-                      condition borderline. Re-evaluate in next 2-4 hours.</p>
-                  </div>
-                </div>
-                <div class="flex items-start space-x-3 group cursor-pointer">
-                  <div class="w-1.5 h-1.5 bg-red-500 rounded-full mt-1.5 shrink-0"></div>
-                  <div>
-                    <div class="flex justify-between items-center">
-                      <p class="text-[10px] font-bold">P003 - Mohan R</p>
-                      <span class="text-[8px] text-gray-400">10:38 AM</span>
-                    </div>
-                    <p class="text-[9px] text-gray-500 leading-tight">High respiratory rate, high heart rate and low BP.
-                      Patient not stable for transfer. Keep in ICU.</p>
-                  </div>
-                </div>
+              <div id="doctor-recent-explanations-list" class="space-y-3">
+                <div class="clinical-subcard rounded-xl p-3 text-[11px] text-slate-400 text-center">Syncing
+                  explanations...</div>
               </div>
             </div>
+
             <!-- Pending Approvals -->
-            <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
-              <div class="flex justify-between items-center mb-4">
-                <h4 class="font-bold text-gray-800 text-sm">Pending Approvals</h4>
-                <a class="text-[10px] text-blue-600 font-bold" href="#">View All →</a>
+            <div class="clinical-surface p-4 sm:p-5 rounded-2xl">
+              <div class="flex justify-between items-center mb-3.5 pb-2.5 border-b border-slate-800/80">
+                <h4 class="font-bold font-headline text-white text-sm">Pending Approvals</h4>
+                <a class="text-[11px] text-cyan-400 hover:text-cyan-300 font-semibold"
+                  href="../Doctor_pending_approvals/Doctor_pending_approvals.html">View All &rarr;</a>
               </div>
-              <div class="space-y-3">
-                <div class="flex items-center justify-between border-b border-gray-50 pb-2">
-                  <div>
-                    <p class="text-[10px] font-bold">ICU → HDU</p>
-                    <p class="text-[9px] text-gray-400">Recent Monitored Patient</p>
-                  </div>
-                  <div class="flex flex-col items-end">
-                    <span class="text-[8px] text-gray-400 mb-1">10:20 AM</span>
-                    <button class="text-[9px] bg-blue-50 text-blue-600 font-bold px-2 py-0.5 rounded">Review</button>
-                  </div>
-                </div>
-                <div class="flex items-center justify-between">
-                  <div>
-                    <p class="text-[10px] font-bold">ICU → HDU</p>
-                    <p class="text-[9px] text-gray-400">P004 - Anita B</p>
-                  </div>
-                  <div class="flex flex-col items-end">
-                    <span class="text-[8px] text-gray-400 mb-1">10:12 AM</span>
-                    <button class="text-[9px] bg-blue-50 text-blue-600 font-bold px-2 py-0.5 rounded">Review</button>
-                  </div>
-                </div>
+              <div id="doctor-pending-approvals-list" class="space-y-3">
+                <div class="clinical-subcard rounded-xl p-3 text-[11px] text-slate-400 text-center">Syncing pending
+                  transfers...</div>
               </div>
             </div>
+
             <!-- Recent Reports -->
-            <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
-              <div class="flex justify-between items-center mb-4">
-                <h4 class="font-bold text-gray-800 text-sm">Recent Reports</h4>
-                <a class="text-[10px] text-blue-600 font-bold" href="#">View All →</a>
+            <div class="clinical-surface p-4 sm:p-5 rounded-2xl">
+              <div class="flex justify-between items-center mb-3.5 pb-2.5 border-b border-slate-800/80">
+                <h4 class="font-bold font-headline text-white text-sm">Recent Reports</h4>
+                <a class="text-[11px] text-cyan-400 hover:text-cyan-300 font-semibold"
+                  href="../Doctor_patient_reports/Doctor_patient_reports.html">View All &rarr;</a>
               </div>
-              <div class="space-y-3">
-                <div class="flex items-center justify-between">
-                  <div>
-                    <p class="text-[10px] font-bold">Patient Summary Report</p>
-                    <p class="text-[9px] text-gray-400">Recent Monitored Patient | 10:40 AM</p>
-                  </div>
-                  <button class="text-blue-600 hover:bg-blue-50 p-1 rounded"><svg class="w-4 h-4" fill="none"
-                      stroke="currentColor" viewbox="0 0 24 24">
-                      <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
-                    </svg></button>
-                </div>
-                <div class="flex items-center justify-between">
-                  <div>
-                    <p class="text-[10px] font-bold">Transfer Recommendation Report</p>
-                    <p class="text-[9px] text-gray-400">P003 - Mohan R | 10:35 AM</p>
-                  </div>
-                  <button class="text-blue-600 hover:bg-blue-50 p-1 rounded"><svg class="w-4 h-4" fill="none"
-                      stroke="currentColor" viewbox="0 0 24 24">
-                      <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
-                    </svg></button>
-                </div>
+              <div id="doctor-recent-reports-list" class="space-y-3">
+                <div class="clinical-subcard rounded-xl p-3 text-[11px] text-slate-400 text-center">Syncing recent
+                  reports...</div>
               </div>
             </div>
           </div>
         </div>
-        <!-- END: LeftContentColumn -->
-        <!-- BEGIN: RightContentColumn -->
-        <div class="lg:col-span-4 space-y-6">
+
+        <!-- RIGHT COLUMN (4/12): Critical Alerts + Selected Patient Summary + Quick Actions -->
+        <div class="xl:col-span-4 space-y-5 min-w-0">
+
           <!-- Critical Alerts -->
-          <section class="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden"
+          <section class="clinical-surface rounded-2xl overflow-hidden border-rose-500/30"
             data-purpose="critical-alerts">
-            <div class="border-b flex items-center justify-between bg-red-50/30 p-3">
-              <div class="flex items-center text-red-600">
-                <svg class="w-5 h-5 mr-2" fill="currentColor" viewbox="0 0 20 20">
-                  <path clip-rule="evenodd"
-                    d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
-                    fill-rule="evenodd"></path>
-                </svg>
-                <h3 class="font-bold text-sm">Critical Alerts (3)</h3>
+            <div class="border-b border-slate-800 flex items-center justify-between bg-rose-500/10 px-4 py-3.5">
+              <div class="flex items-center gap-2 text-rose-300">
+                <span class="material-symbols-outlined text-[19px]">emergency_home</span>
+                <h3 id="doctor-critical-alerts-title" class="font-bold font-headline text-sm text-white">Critical Alerts
+                  (0)</h3>
               </div>
-              <a class="text-[10px] text-blue-600 font-bold" href="#">View All →</a>
+              <a class="text-[11px] text-cyan-400 hover:text-cyan-300 font-semibold"
+                href="../Doctor_alerts_notifications/Doctor_alerts_notifications.html">View All &rarr;</a>
             </div>
-            <div class="divide-y divide-gray-50 p-3">
-              <!-- Alert 1 -->
-              <div class="p-4 border-l-4 border-red-500 hover:bg-gray-50 cursor-pointer flex justify-between">
-                <div>
-                  <h4 class="text-[11px] font-bold text-red-700">P006 - Prakash T</h4>
-                  <p class="text-[10px] text-gray-500">Score: 7 (Critical)</p>
-                  <p class="text-[9px] text-gray-400 mt-1">10:43 AM</p>
-                </div>
-                <div class="text-right">
-                  <p class="text-[9px] font-bold text-gray-700">High HR, High RR</p>
-                  <p class="text-[9px] font-bold text-gray-700">High Temp, Low BP</p>
-                  <svg class="w-4 h-4 ml-auto mt-1 text-gray-300" fill="none" stroke="currentColor" viewbox="0 0 24 24">
-                    <path d="M9 5l7 7-7 7"></path>
-                  </svg>
-                </div>
-              </div>
-              <!-- Alert 2 -->
-              <div class="p-4 border-l-4 border-red-500 hover:bg-gray-50 cursor-pointer flex justify-between">
-                <div>
-                  <h4 class="text-[11px] font-bold text-red-700">P003 - Mohan R</h4>
-                  <p class="text-[10px] text-gray-500">Score: 6 (Critical)</p>
-                  <p class="text-[9px] text-gray-400 mt-1">10:41 AM</p>
-                </div>
-                <div class="text-right">
-                  <p class="text-[9px] font-bold text-gray-700">High HR, High RR</p>
-                  <p class="text-[9px] font-bold text-gray-700">Low BP</p>
-                  <svg class="w-4 h-4 ml-auto mt-1 text-gray-300" fill="none" stroke="currentColor" viewbox="0 0 24 24">
-                    <path d="M9 5l7 7-7 7"></path>
-                  </svg>
-                </div>
-              </div>
-              <!-- Alert 3 -->
-              <div class="p-4 border-l-4 border-red-500 hover:bg-gray-50 cursor-pointer flex justify-between">
-                <div>
-                  <h4 class="text-[11px] font-bold text-red-700">P010 - Kavya S</h4>
-                  <p class="text-[10px] text-gray-500">Score: 6 (Critical)</p>
-                  <p class="text-[9px] text-gray-400 mt-1">10:38 AM</p>
-                </div>
-                <div class="text-right">
-                  <p class="text-[9px] font-bold text-gray-700">High RR, High Temp</p>
-                  <p class="text-[9px] font-bold text-gray-700">Altered AVPU</p>
-                  <svg class="w-4 h-4 ml-auto mt-1 text-gray-300" fill="none" stroke="currentColor" viewbox="0 0 24 24">
-                    <path d="M9 5l7 7-7 7"></path>
-                  </svg>
-                </div>
+            <div id="doctor-critical-alerts-list" class="p-3.5 space-y-2.5">
+              <div class="clinical-subcard rounded-xl p-3 text-[11px] text-slate-400 text-center">Syncing alerts...
               </div>
             </div>
           </section>
+
           <!-- Selected Patient Summary -->
-          <section class="bg-white rounded-xl border border-gray-100 shadow-sm" data-purpose="patient-summary">
-            <div class="border-b flex items-center justify-between p-3">
-              <h3 class="font-bold text-gray-800 text-sm">Selected Patient Summary</h3>
-              <a class="text-[10px] text-blue-600 font-bold" href="#">View Full Profile →</a>
+          <section class="clinical-surface rounded-2xl overflow-hidden" data-purpose="patient-summary">
+            <div class="border-b border-slate-800 flex items-center justify-between px-4 py-3.5 bg-slate-950/40">
+              <h3 class="font-bold font-headline text-white text-sm">Selected Patient Summary</h3>
+              <a id="summary-view-profile-link" class="text-[11px] text-cyan-400 hover:text-cyan-300 font-semibold"
+                href="../Doctor_my_patients/Doctor_my_patients.html">View Full Profile &rarr;</a>
             </div>
-            <div class="p-3">
-              <div class="flex items-center justify-between mb-4">
-                <div class="flex items-center space-x-3">
-                  <div class="w-10 h-10 bg-green-100 text-green-600 rounded-full flex items-center justify-center">
-                    <svg class="w-6 h-6" fill="currentColor" viewbox="0 0 20 20">
-                      <path clip-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
-                        fill-rule="evenodd"></path>
-                    </svg>
+            <div class="p-4 space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div id="summary-patient-avatar"
+                    class="w-10 h-10 rounded-xl bg-slate-800/80 border border-slate-700 text-slate-400 flex items-center justify-center flex-shrink-0">
+                    <span class="material-symbols-outlined text-[20px]">person</span>
                   </div>
-                  <div>
-                    <p class="text-xs font-bold">Recent Monitored Patient</p>
-                    <p class="text-[10px] text-gray-400 uppercase font-bold tracking-widest">General ICU</p>
+                  <div class="min-w-0">
+                    <p id="summary-patient-name" class="text-xs font-bold text-white truncate">No Patient Selected</p>
+                    <p id="summary-patient-ward" class="text-[10px] text-cyan-300 uppercase font-bold tracking-wider">
+                      Click a patient row</p>
                   </div>
                 </div>
-                <span class="status-pill bg-green-100 text-green-700">Transfer Ready</span>
+                <span id="summary-status-pill"
+                  class="status-pill bg-slate-800 text-slate-300 border border-slate-700 flex-shrink-0">Standby</span>
               </div>
-              <div class="grid grid-cols-3 gap-2 mb-6 text-[10px]">
+
+              <div
+                class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 text-[11px] clinical-subcard rounded-xl p-3">
                 <div>
-                  <p class="text-gray-400 font-medium">Age / Gender</p>
-                  <p class="font-bold">45 / Male</p>
+                  <p class="text-slate-400">Age / Gender</p>
+                  <p id="summary-age-gender" class="font-bold text-white">--</p>
                 </div>
                 <div>
-                  <p class="text-gray-400 font-medium">Diagnosis</p>
-                  <p class="font-bold">Pneumonia</p>
+                  <p class="text-slate-400">Diagnosis</p>
+                  <p id="summary-diagnosis" class="font-bold text-white truncate">--</p>
+                </div>
+                <div>
+                  <p class="text-slate-400">Bed No.</p>
+                  <p id="summary-bed-no" class="font-bold text-cyan-300 font-mono">--</p>
+                </div>
+                <div>
+                  <p class="text-slate-400">Admission Date</p>
+                  <p id="summary-admission-date" class="font-bold text-white">--</p>
+                </div>
+              </div>
+
+              <div>
+                <h4 id="summary-vitals-heading"
+                  class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2.5">Latest Vitals (--)</h4>
+                <div class="grid grid-cols-4 gap-2 text-center">
+                  <div class="clinical-subcard rounded-xl py-2 px-1">
+                    <p id="summary-hr" class="text-sm font-bold text-white font-mono leading-none">--</p>
+                    <p class="text-[9px] text-slate-400 mt-1">HR (bpm)</p>
+                  </div>
+                  <div class="clinical-subcard rounded-xl py-2 px-1">
+                    <p id="summary-rr" class="text-sm font-bold text-white font-mono leading-none">--</p>
+                    <p class="text-[9px] text-slate-400 mt-1">RR (rpm)</p>
+                  </div>
+                  <div class="clinical-subcard rounded-xl py-2 px-1">
+                    <p id="summary-sbp" class="text-sm font-bold text-white font-mono leading-none">--</p>
+                    <p class="text-[9px] text-slate-400 mt-1">SBP</p>
+                  </div>
+                  <div class="clinical-subcard rounded-xl py-2 px-1">
+                    <p id="summary-temp" class="text-sm font-bold text-white font-mono leading-none">--</p>
+                    <p class="text-[9px] text-slate-400 mt-1">Temp (°C)</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between bg-cyan-500/10 p-3 rounded-xl border border-cyan-500/25">
+                <div>
+                  <p class="text-[10px] text-cyan-300 font-bold uppercase tracking-wider">EWS Score</p>
+                  <p id="summary-ews-score" class="text-xl font-extrabold font-headline text-white">-- <span
+                      class="text-xs text-slate-400 font-normal">/ 20</span></p>
                 </div>
                 <div class="text-right">
-                  <p class="text-gray-400 font-medium">Bed No.</p>
-                  <p class="font-bold">ICU-01</p>
-                </div>
-                <div class="mt-2">
-                  <p class="text-gray-400 font-medium">Admission Date</p>
-                  <p class="font-bold">20 May 2025</p>
-                </div>
-              </div>
-              <h4 class="text-[10px] font-bold text-gray-500 uppercase mb-3 border-b pb-1">Latest Vitals (10:40 AM)</h4>
-              <div class="grid grid-cols-4 gap-2 text-center mb-6">
-                <div>
-                  <p class="text-[14px] font-black leading-none">88</p>
-                  <p class="text-[8px] text-gray-400 uppercase">bpm</p>
-                  <p class="text-[8px] font-bold">HR</p>
-                </div>
-                <div>
-                  <p class="text-[14px] font-black leading-none">18</p>
-                  <p class="text-[8px] text-gray-400 uppercase">rpm</p>
-                  <p class="text-[8px] font-bold">RR</p>
-                </div>
-                <div>
-                  <p class="text-[14px] font-black leading-none">120</p>
-                  <p class="text-[8px] text-gray-400 uppercase">mmHg</p>
-                  <p class="text-[8px] font-bold">SBP</p>
-                </div>
-                <div>
-                  <p class="text-[14px] font-black leading-none">37.0</p>
-                  <p class="text-[8px] text-gray-400 uppercase">°C</p>
-                  <p class="text-[8px] font-bold">Temp</p>
-                </div>
-              </div>
-              <div class="flex items-center justify-between bg-blue-50/50 p-3 rounded-lg border border-blue-100">
-                <div>
-                  <p class="text-[10px] text-blue-800 font-bold">EWS Score</p>
-                  <p class="text-xl font-black text-blue-900">1 / 20</p>
-                </div>
-                <div class="text-right">
-                  <p class="text-[9px] text-gray-500 font-medium">Recommendation</p>
-                  <p class="text-[11px] font-black text-green-600">Fit for HDU Transfer</p>
+                  <p class="text-[10px] text-slate-400 font-medium">Condition / Status</p>
+                  <p id="summary-recommendation" class="text-xs font-bold text-slate-300">Select patient row</p>
                 </div>
               </div>
             </div>
           </section>
+
           <!-- Quick Actions Grid -->
-          <section class="bg-white rounded-xl border border-gray-100 shadow-sm" data-purpose="quick-actions">
-            <div class="border-b p-3">
-              <h3 class="font-bold text-gray-800 text-sm">Quick Actions</h3>
+          <section class="clinical-surface rounded-2xl overflow-hidden" data-purpose="quick-actions"
+            id="quick-actions-section">
+            <div class="border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-2 bg-slate-950/40">
+              <h3 class="font-bold font-headline text-white text-sm">Quick Actions</h3>
+              <div id="qa-active-patient-wrapper" class="flex items-center gap-1 min-w-0">
+                <button type="button" id="qa-active-patient-pill"
+                  class="inline-flex items-center gap-1.5 max-w-[175px] px-2.5 py-1 rounded-full text-[10px] font-semibold bg-slate-900 text-slate-300 hover:bg-cyan-500/15 hover:text-cyan-300 border border-slate-700 transition-colors cursor-pointer truncate"
+                  title="Select or switch active patient for Quick Actions">
+                  <span class="w-1.5 h-1.5 rounded-full bg-slate-400 flex-shrink-0" id="qa-active-patient-dot"></span>
+                  <span class="truncate" id="qa-active-patient-label">Select Patient</span>
+                </button>
+                <button type="button" id="qa-clear-patient-btn"
+                  class="hidden w-5 h-5 rounded-full items-center justify-center text-xs font-bold text-slate-400 hover:text-rose-300 hover:bg-rose-500/15 transition-colors cursor-pointer"
+                  title="Clear active patient selection" aria-label="Clear active patient">&times;</button>
+              </div>
             </div>
-            <div class="grid grid-cols-3 gap-3 p-3">
-              <button
-                class="flex flex-col items-center justify-center p-2 rounded-lg border border-gray-100 hover:bg-gray-50 group">
-                <div class="bg-indigo-50 text-indigo-600 p-2 rounded mb-1 group-hover:scale-110 transition-transform">
-                  <svg class="w-4 h-4" fill="currentColor" viewbox="0 0 20 20">
-                    <path clip-rule="evenodd"
-                      d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z"
-                      fill-rule="evenodd"></path>
-                  </svg>
+
+            <div class="grid grid-cols-3 gap-2.5 p-3.5">
+              <button type="button" id="qa-enter-vitals" data-action="enter-vitals"
+                title="Enter new clinical vitals for a patient"
+                class="clinical-subcard flex flex-col items-center justify-center p-2.5 rounded-xl hover:bg-slate-800/80 hover:border-indigo-400/50 focus:outline-none focus:ring-2 focus:ring-cyan-500/40 cursor-pointer transition-all group">
+                <div
+                  class="bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 p-2 rounded-lg mb-1.5 group-hover:scale-105 transition-transform">
+                  <span class="material-symbols-outlined text-[18px] block">vital_signs</span>
                 </div>
-                <span class="text-[9px] font-bold text-gray-600">Enter Vitals</span>
+                <span class="text-[10px] font-semibold text-slate-200 text-center leading-tight">Enter Vitals</span>
               </button>
-              <button
-                class="flex flex-col items-center justify-center p-2 rounded-lg border border-gray-100 hover:bg-gray-50 group">
-                <div class="bg-green-50 text-green-600 p-2 rounded mb-1 group-hover:scale-110 transition-transform">
-                  <svg class="w-4 h-4" fill="currentColor" viewbox="0 0 20 20">
-                    <path
-                      d="M8 9a3 3 0 100-6 3 3 0 000 6zM8 11a6 6 0 016 6H2a6 6 0 016-6zM16 7a1 1 0 10-2 0v1h-1a1 1 0 100 2h1v1a1 1 0 102 0v-1h1a1 1 0 100-2h-1V7z">
-                    </path>
-                  </svg>
+
+              <button type="button" id="qa-add-patient" data-action="add-patient" title="Admit / register a new patient"
+                class="clinical-subcard flex flex-col items-center justify-center p-2.5 rounded-xl hover:bg-slate-800/80 hover:border-emerald-400/50 focus:outline-none focus:ring-2 focus:ring-cyan-500/40 cursor-pointer transition-all group">
+                <div
+                  class="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 p-2 rounded-lg mb-1.5 group-hover:scale-105 transition-transform">
+                  <span class="material-symbols-outlined text-[18px] block">person_add</span>
                 </div>
-                <span class="text-[9px] font-bold text-gray-600">Add Patient</span>
+                <span class="text-[10px] font-semibold text-slate-200 text-center leading-tight">Add Patient</span>
               </button>
-              <button
-                class="flex flex-col items-center justify-center p-2 rounded-lg border border-gray-100 hover:bg-gray-50 group">
-                <div class="bg-blue-50 text-blue-600 p-2 rounded mb-1 group-hover:scale-110 transition-transform">
-                  <svg class="w-4 h-4" fill="currentColor" viewbox="0 0 20 20">
-                    <path
-                      d="M7 3a1 1 0 000 2h6a1 1 0 100-2H7zM4 7a1 1 0 011-1h10a1 1 0 110 2H5a1 1 0 01-1-1zM2 11a2 2 0 012-2h12a2 2 0 012 2v4a2 2 0 01-2 2H4a2 2 0 01-2-2v-4z">
-                    </path>
-                  </svg>
+
+              <button type="button" id="qa-ews-calculator" data-action="ews-calculator"
+                title="Open Early Warning Score Calculator"
+                class="clinical-subcard flex flex-col items-center justify-center p-2.5 rounded-xl hover:bg-slate-800/80 hover:border-cyan-400/50 focus:outline-none focus:ring-2 focus:ring-cyan-500/40 cursor-pointer transition-all group">
+                <div
+                  class="bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 p-2 rounded-lg mb-1.5 group-hover:scale-105 transition-transform">
+                  <span class="material-symbols-outlined text-[18px] block">calculate</span>
                 </div>
-                <span class="text-[9px] font-bold text-gray-600">EWS Calculator</span>
+                <span class="text-[10px] font-semibold text-slate-200 text-center leading-tight">EWS Calculator</span>
               </button>
-              <button
-                class="flex flex-col items-center justify-center p-2 rounded-lg border border-gray-100 hover:bg-gray-50 group">
-                <div class="bg-orange-50 text-orange-600 p-2 rounded mb-1 group-hover:scale-110 transition-transform">
-                  <svg class="w-4 h-4" fill="currentColor" viewbox="0 0 20 20">
-                    <path clip-rule="evenodd"
-                      d="M12.293 5.293a1 1 0 011.414 0l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-2.293-2.293a1 1 0 010-1.414z"
-                      fill-rule="evenodd"></path>
-                  </svg>
+
+              <button type="button" id="qa-transfer-request" data-action="transfer-request"
+                title="Review or request ICU/HDU patient transfers"
+                class="clinical-subcard flex flex-col items-center justify-center p-2.5 rounded-xl hover:bg-slate-800/80 hover:border-amber-400/50 focus:outline-none focus:ring-2 focus:ring-cyan-500/40 cursor-pointer transition-all group">
+                <div
+                  class="bg-amber-500/15 text-amber-300 border border-amber-500/30 p-2 rounded-lg mb-1.5 group-hover:scale-105 transition-transform">
+                  <span class="material-symbols-outlined text-[18px] block">swap_horiz</span>
                 </div>
-                <span class="text-[9px] font-bold text-gray-600">Transfer Request</span>
+                <span class="text-[10px] font-semibold text-slate-200 text-center leading-tight">Transfer Request</span>
               </button>
-              <button
-                class="flex flex-col items-center justify-center p-2 rounded-lg border border-gray-100 hover:bg-gray-50 group">
-                <div class="bg-blue-50 text-blue-600 p-2 rounded mb-1 group-hover:scale-110 transition-transform">
-                  <svg class="w-4 h-4" fill="currentColor" viewbox="0 0 20 20">
-                    <path clip-rule="evenodd"
-                      d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V7.414A2 2 0 0015.414 6L12 2.586A2 2 0 0010.586 2H6zm2 10a1 1 0 10-2 0v3a1 1 0 102 0v-3zm2-3a1 1 0 011 1v5a1 1 0 11-2 0v-5a1 1 0 011-1zm4-1a1 1 0 10-2 0v7a1 1 0 102 0V8z"
-                      fill-rule="evenodd"></path>
-                  </svg>
+
+              <button type="button" id="qa-generate-report" data-action="generate-report"
+                title="Generate clinical &amp; transfer PDF reports"
+                class="clinical-subcard flex flex-col items-center justify-center p-2.5 rounded-xl hover:bg-slate-800/80 hover:border-sky-400/50 focus:outline-none focus:ring-2 focus:ring-cyan-500/40 cursor-pointer transition-all group">
+                <div
+                  class="bg-sky-500/15 text-sky-300 border border-sky-500/30 p-2 rounded-lg mb-1.5 group-hover:scale-105 transition-transform">
+                  <span class="material-symbols-outlined text-[18px] block">description</span>
                 </div>
-                <span class="text-[9px] font-bold text-gray-600">Generate Report</span>
+                <span class="text-[10px] font-semibold text-slate-200 text-center leading-tight">Generate Report</span>
               </button>
-              <button
-                class="flex flex-col items-center justify-center p-2 rounded-lg border border-gray-100 hover:bg-gray-50 group">
-                <div class="bg-purple-50 text-purple-600 p-2 rounded mb-1 group-hover:scale-110 transition-transform">
-                  <svg class="w-4 h-4" fill="currentColor" viewbox="0 0 20 20">
-                    <path
-                      d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zM5.884 6.924a1 1 0 10-1.414-1.414l-.707.707a1 1 0 101.414 1.414l.707-.707zM15.812 5.51a1 1 0 10-1.414 1.414l.707.707a1 1 0 101.414-1.414l-.707-.707zM16 11a1 1 0 100-2h-1a1 1 0 100 2h1zM4 11a1 1 0 100-2H3a1 1 0 100 2h1zM5.884 15.076a1 1 0 10-1.414 1.414l.707.707a1 1 0 101.414-1.414l-.707-.707zM15.812 16.49a1 1 0 10-1.414-1.414l-.707.707a1 1 0 101.414 1.414l.707-.707zM11 18v-1a1 1 0 10-2 0v1a1 1 0 102 0z">
-                    </path>
-                  </svg>
+
+              <button type="button" id="qa-clinical-assistant" data-action="clinical-assistant"
+                title="Open Patient AI Clinical Assistant"
+                class="clinical-subcard flex flex-col items-center justify-center p-2.5 rounded-xl hover:bg-slate-800/80 hover:border-purple-400/50 focus:outline-none focus:ring-2 focus:ring-cyan-500/40 cursor-pointer transition-all group">
+                <div
+                  class="bg-purple-500/15 text-purple-300 border border-purple-500/30 p-2 rounded-lg mb-1.5 group-hover:scale-105 transition-transform">
+                  <span class="material-symbols-outlined text-[18px] block">psychology</span>
                 </div>
-                <span class="text-[9px] font-bold text-gray-600">Clinical Assistant</span>
+                <span class="text-[10px] font-semibold text-slate-200 text-center leading-tight">Clinical
+                  Assistant</span>
               </button>
-              <button
-                class="flex flex-col items-center justify-center p-2 rounded-lg border border-gray-100 hover:bg-gray-50 group">
-                <div class="bg-purple-50 text-purple-600 p-2 rounded mb-1 group-hover:scale-110 transition-transform">
-                  <svg class="w-4 h-4" fill="currentColor" viewbox="0 0 20 20">
-                    <path clip-rule="evenodd"
-                      d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM7 9H5v2h2V9zm8 0h-2v2h2V9zM9 9h2v2H9V9z"
-                      fill-rule="evenodd"></path>
-                  </svg>
+
+              <button type="button" id="qa-chat-ai" data-action="chat-ai" title="Open General Medical AI Chat"
+                class="clinical-subcard flex flex-col items-center justify-center p-2.5 rounded-xl hover:bg-slate-800/80 hover:border-violet-400/50 focus:outline-none focus:ring-2 focus:ring-cyan-500/40 cursor-pointer transition-all group">
+                <div
+                  class="bg-violet-500/15 text-violet-300 border border-violet-500/30 p-2 rounded-lg mb-1.5 group-hover:scale-105 transition-transform">
+                  <span class="material-symbols-outlined text-[18px] block">chat</span>
                 </div>
-                <span class="text-[9px] font-bold text-gray-600">Chat with AI</span>
+                <span class="text-[10px] font-semibold text-slate-200 text-center leading-tight">Chat with AI</span>
               </button>
-              <button
-                class="flex flex-col items-center justify-center p-2 rounded-lg border border-gray-100 hover:bg-gray-50 group">
-                <div class="bg-green-50 text-green-600 p-2 rounded mb-1 group-hover:scale-110 transition-transform">
-                  <svg class="w-4 h-4" fill="currentColor" viewbox="0 0 20 20">
-                    <path clip-rule="evenodd"
-                      d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z"
-                      fill-rule="evenodd"></path>
-                  </svg>
+
+              <button type="button" id="qa-clinical-notes" data-action="clinical-notes"
+                title="Add or update clinical observation notes for a patient"
+                class="clinical-subcard flex flex-col items-center justify-center p-2.5 rounded-xl hover:bg-slate-800/80 hover:border-teal-400/50 focus:outline-none focus:ring-2 focus:ring-cyan-500/40 cursor-pointer transition-all group">
+                <div
+                  class="bg-teal-500/15 text-teal-300 border border-teal-500/30 p-2 rounded-lg mb-1.5 group-hover:scale-105 transition-transform">
+                  <span class="material-symbols-outlined text-[18px] block">edit_note</span>
                 </div>
-                <span class="text-[9px] font-bold text-gray-600">Clinical Notes</span>
+                <span class="text-[10px] font-semibold text-slate-200 text-center leading-tight">Clinical Notes</span>
               </button>
-              <button
-                class="flex flex-col items-center justify-center p-2 rounded-lg border border-gray-100 hover:bg-gray-50 group">
-                <div class="bg-red-50 text-red-600 p-2 rounded mb-1 group-hover:scale-110 transition-transform">
-                  <svg class="w-4 h-4" fill="currentColor" viewbox="0 0 20 20">
-                    <path
-                      d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z">
-                    </path>
-                  </svg>
+
+              <button type="button" id="qa-alerts" data-action="alerts"
+                title="View hospital &amp; ICU alerts and notifications"
+                class="clinical-subcard flex flex-col items-center justify-center p-2.5 rounded-xl hover:bg-slate-800/80 hover:border-rose-400/50 focus:outline-none focus:ring-2 focus:ring-cyan-500/40 cursor-pointer transition-all group">
+                <div
+                  class="bg-rose-500/15 text-rose-300 border border-rose-500/30 p-2 rounded-lg mb-1.5 group-hover:scale-105 transition-transform">
+                  <span class="material-symbols-outlined text-[18px] block">notifications_active</span>
                 </div>
-                <span class="text-[9px] font-bold text-gray-600">Alerts</span>
+                <span class="text-[10px] font-semibold text-slate-200 text-center leading-tight">Alerts</span>
               </button>
             </div>
           </section>
         </div>
-        <!-- END: RightContentColumn -->
+      </div>
+    </main>
+
+    <footer class="mt-auto py-4 text-center border-t border-slate-800/80 bg-[#070d18]">
+      <p class="text-[11px] text-slate-500">&copy; 2026 Jeevan Setu &mdash; Intelligent Patient Transfer Decision
+        Support System.</p>
+    </footer>
+  </div>
+
+  <!-- Quick Action Patient Picker Modal -->
+  <div id="qa-patient-picker-modal"
+    class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+    role="dialog" aria-modal="true" aria-labelledby="qa-picker-title">
+    <div
+      class="bg-[#0b1324] rounded-2xl shadow-2xl border border-slate-700 w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+        <div>
+          <h3 id="qa-picker-title" class="text-sm font-bold font-headline text-white">Select Patient</h3>
+          <p id="qa-picker-subtitle" class="text-[11px] text-slate-400">Choose an assigned admitted patient to continue
+          </p>
+        </div>
+        <button type="button" id="qa-picker-close-btn"
+          class="w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center cursor-pointer"
+          aria-label="Close">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <div class="p-3 border-b border-slate-800">
+        <div class="relative">
+          <span
+            class="material-symbols-outlined text-[16px] text-slate-400 absolute left-3 top-1/2 -translate-y-1/2">search</span>
+          <input type="text" id="qa-picker-search" placeholder="Search by patient name, UHID, ward or bed..."
+            class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-700 bg-[#070d18] text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500" />
+        </div>
+      </div>
+      <div id="qa-picker-list" class="flex-1 overflow-y-auto divide-y divide-slate-800/70 p-2 space-y-1">
+        <div class="py-8 text-center text-xs text-slate-400">Loading assigned patients...</div>
+      </div>
+      <div class="px-5 py-3 border-t border-slate-800 bg-slate-950/50 flex justify-end">
+        <button type="button" id="qa-picker-cancel-btn"
+          class="px-3.5 py-1.5 rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-300 cursor-pointer">Cancel</button>
       </div>
     </div>
-    <!-- Footer -->
-    <footer class="mt-auto py-4 text-center border-t border-gray-100">
-      <p class="text-[10px] text-gray-400">© 2025 Jeevan Setu - Intelligent Patient Transfer Decision Support System.
-        All rights reserved.</p>
-    </footer>
-  </main>
+  </div>
+
+  <!-- Doctor Admit Patient Modal -->
+  <div id="doctor-admit-patient-modal"
+    class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+    role="dialog" aria-modal="true" aria-labelledby="admit-modal-title">
+    <div
+      class="bg-[#0b1324] rounded-2xl shadow-2xl border border-slate-700 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+        <div class="flex items-center gap-2.5">
+          <div
+            class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]">person_add</span>
+          </div>
+          <div>
+            <h3 id="admit-modal-title" class="text-sm font-bold font-headline text-white">Admit New Patient</h3>
+            <p class="text-[11px] text-slate-400">Registers patient record, bed assignment &amp; attendant in Jeevan
+              Setu</p>
+          </div>
+        </div>
+        <button type="button" id="admit-modal-close-btn"
+          class="w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center cursor-pointer"
+          aria-label="Close">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <form id="doctor-admit-form" class="flex-1 overflow-y-auto p-5 space-y-4">
+        <div id="admit-modal-alert" class="hidden rounded-lg px-3.5 py-2.5 text-xs font-medium"></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-300 mb-1" for="admit-uhid">Generated UHID</label>
+            <input id="admit-uhid" type="text" readonly
+              class="w-full px-3 py-2 text-xs font-mono bg-slate-950/80 border border-slate-800 rounded-xl text-cyan-300"
+              placeholder="Generating..." />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-300 mb-1" for="admit-admission-time">Admission Date /
+              Time</label>
+            <input id="admit-admission-time" type="text" readonly
+              class="w-full px-3 py-2 text-xs bg-slate-950/80 border border-slate-800 rounded-xl text-slate-300"
+              placeholder="Auto-generated" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-300 mb-1" for="admit-name">Patient Full Name *</label>
+            <input id="admit-name" type="text" required
+              class="w-full px-3 py-2 text-xs border border-slate-700 bg-[#070d18] text-white placeholder-slate-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500"
+              placeholder="e.g. Ramesh Kulkarni" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-300 mb-1" for="admit-age">Age (Years) *</label>
+              <input id="admit-age" type="number" min="0" max="130" required
+                class="w-full px-3 py-2 text-xs border border-slate-700 bg-[#070d18] text-white placeholder-slate-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500"
+                placeholder="54" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-300 mb-1" for="admit-gender">Gender *</label>
+              <select id="admit-gender" required
+                class="w-full px-3 py-2 text-xs border border-slate-700 bg-[#070d18] text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500">
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-300 mb-1" for="admit-diagnosis">Primary Diagnosis
+              *</label>
+            <input id="admit-diagnosis" type="text" required
+              class="w-full px-3 py-2 text-xs border border-slate-700 bg-[#070d18] text-white placeholder-slate-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500"
+              placeholder="e.g. Acute Coronary Syndrome" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-300 mb-1" for="admit-blood-group">Blood Group</label>
+            <select id="admit-blood-group"
+              class="w-full px-3 py-2 text-xs border border-slate-700 bg-[#070d18] text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500">
+              <option value="">Not specified</option>
+              <option value="O+">O+</option>
+              <option value="O-">O-</option>
+              <option value="A+">A+</option>
+              <option value="A-">A-</option>
+              <option value="B+">B+</option>
+              <option value="B-">B-</option>
+              <option value="AB+">AB+</option>
+              <option value="AB-">AB-</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-300 mb-1" for="admit-ward">Target Ward *</label>
+            <select id="admit-ward" required
+              class="w-full px-3 py-2 text-xs border border-slate-700 bg-[#070d18] text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500">
+              <option value="">Loading wards...</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-300 mb-1" for="admit-bed">Available Bed *</label>
+            <select id="admit-bed" required
+              class="w-full px-3 py-2 text-xs border border-slate-700 bg-[#070d18] text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500">
+              <option value="">Select ward first</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-300 mb-1" for="admit-doctor">Attending Doctor *</label>
+            <select id="admit-doctor" required
+              class="w-full px-3 py-2 text-xs border border-slate-700 bg-[#070d18] text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500">
+              <option value="">Loading doctors...</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-300 mb-1" for="admit-nurse">Assigned Nurse *</label>
+            <select id="admit-nurse" required
+              class="w-full px-3 py-2 text-xs border border-slate-700 bg-[#070d18] text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500">
+              <option value="">Loading nurses...</option>
+            </select>
+          </div>
+        </div>
+        <div class="pt-3 border-t border-slate-800">
+          <h4 class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2.5">Emergency Contact / Attendant
+          </h4>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-300 mb-1" for="admit-attendant-name">Attendant Name
+                *</label>
+              <input id="admit-attendant-name" type="text" required
+                class="w-full px-3 py-2 text-xs border border-slate-700 bg-[#070d18] text-white placeholder-slate-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500"
+                placeholder="e.g. Meera Kulkarni" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-300 mb-1" for="admit-attendant-rel">Relationship
+                *</label>
+              <select id="admit-attendant-rel" required
+                class="w-full px-3 py-2 text-xs border border-slate-700 bg-[#070d18] text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500">
+                <option value="Spouse">Spouse</option>
+                <option value="Son">Son</option>
+                <option value="Daughter">Daughter</option>
+                <option value="Parent">Parent</option>
+                <option value="Sibling">Sibling</option>
+                <option value="Guardian">Guardian</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-300 mb-1" for="admit-attendant-phone">Contact Phone
+                *</label>
+              <input id="admit-attendant-phone" type="tel" required
+                class="w-full px-3 py-2 text-xs border border-slate-700 bg-[#070d18] text-white placeholder-slate-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500"
+                placeholder="+91-9876543210" />
+            </div>
+          </div>
+        </div>
+        <div class="pt-3 border-t border-slate-800 flex items-center justify-end gap-2.5">
+          <button type="button" id="admit-cancel-btn"
+            class="px-4 py-2 rounded-xl border border-slate-700 bg-slate-900 text-xs font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer">Cancel</button>
+          <button type="submit" id="admit-submit-btn"
+            class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer">
+            <span class="material-symbols-outlined text-[16px]">check_circle</span>
+            <span>Admit Patient</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Quick Action Toast Container -->
+  <div id="doctor-qa-toast"
+    class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl shadow-2xl text-xs font-semibold text-white bg-slate-900 border border-slate-700">
+  </div>
+
+  <script src="/static/js/patient_context.js"></script>
   <script data-purpose="api-integration">
     // ─── Jeevan Setu: Authoritative Doctor Dashboard Synchronization ───
     const PATIENT_API = '/api/v1/patients';
     let searchTimeout = null;
+    let doctorPatientsCache = [];
+    let activeDoctorPatient = null;
+    let pendingQuickAction = null;
+    let cachedAdmissionOptions = null;
 
-    function getAuthToken() {
-      return localStorage.getItem('jeevan_setu_token') || sessionStorage.getItem('jeevan_setu_token') || localStorage.getItem('token') || '';
+    function updateWelcomeGreetingAndClock() {
+      const hour = new Date().getHours();
+      const greetEl = document.getElementById('doctor-greeting-prefix');
+      if (greetEl) {
+        greetEl.textContent = hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening';
+      }
+      const clockEl = document.getElementById('doctor-welcome-clock');
+      if (clockEl) {
+        clockEl.textContent = new Date().toLocaleDateString([], { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+      }
+    }
+    updateWelcomeGreetingAndClock();
+
+    function escapeDashHtml(val) {
+      if (val === null || val === undefined) return '';
+      return String(val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
-    // Extract doctor user_id from JWT token for filtering
+    function getAuthToken() {
+      if (window.JeevanSetuPortalHeader && typeof window.JeevanSetuPortalHeader.getPortalToken === 'function') {
+        return window.JeevanSetuPortalHeader.getPortalToken('doctor');
+      }
+      const check = (t) => {
+        if (!t || typeof t !== 'string' || t.split('.').length !== 3) return null;
+        try {
+          const p = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+          if (p && p.exp && Date.now() >= p.exp * 1000) return null;
+          return String(p.role || '').toLowerCase() === 'doctor' ? t : null;
+        } catch (e) { return null; }
+      };
+      for (const s of [localStorage, sessionStorage]) {
+        for (const k of ['jeevan_setu_doctor_token', 'jeevan_setu_token', 'token']) {
+          const t = check(s.getItem(k));
+          if (t) return t;
+        }
+      }
+      return '';
+    }
+
     function getDoctorIdFromToken() {
       const token = getAuthToken();
       if (!token) return null;
@@ -953,27 +1309,540 @@
       return headers;
     }
 
-    async function refreshDoctorDashboard() {
+    function showDoctorToast(message, variant = 'info') {
+      const toast = document.getElementById('doctor-qa-toast');
+      if (!toast) return;
+      const palette = {
+        success: 'bg-emerald-700 border-emerald-500 text-white',
+        error: 'bg-rose-800 border-rose-500 text-white',
+        info: 'bg-slate-900 border-slate-700 text-white'
+      };
+      toast.className = `fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl shadow-2xl text-xs font-semibold border ${palette[variant] || palette.info}`;
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.add('hidden'), 3500);
+    }
+
+    function getStoredActivePatientId() {
+      if (window.JeevanSetuPatientContext && typeof window.JeevanSetuPatientContext.getActivePatientId === 'function') {
+        return window.JeevanSetuPatientContext.getActivePatientId();
+      }
+      const raw = sessionStorage.getItem('jeevan_setu_active_patient_id');
+      const num = Number(raw);
+      return Number.isInteger(num) && num > 0 ? num : null;
+    }
+
+    function updateActivePatientUI() {
+      const labelEl = document.getElementById('qa-active-patient-label');
+      const pillEl = document.getElementById('qa-active-patient-pill');
+      const dotEl = document.getElementById('qa-active-patient-dot');
+      const clearBtn = document.getElementById('qa-clear-patient-btn');
+
+      if (activeDoctorPatient && activeDoctorPatient.patient_id) {
+        const pCode = activeDoctorPatient.patient_code || ('P' + String(activeDoctorPatient.patient_id).padStart(3, '0'));
+        if (labelEl) labelEl.textContent = `${activeDoctorPatient.name} (${pCode})`;
+        if (pillEl) pillEl.className = 'inline-flex items-center gap-1.5 max-w-[175px] px-2.5 py-1 rounded-full text-[10px] font-semibold bg-cyan-500/15 text-cyan-300 hover:bg-cyan-500/25 border border-cyan-500/35 transition-colors cursor-pointer truncate';
+        if (dotEl) dotEl.className = 'w-1.5 h-1.5 rounded-full bg-cyan-400 flex-shrink-0';
+        if (clearBtn) clearBtn.classList.remove('hidden'), clearBtn.classList.add('inline-flex');
+      } else {
+        if (labelEl) labelEl.textContent = 'Select Patient';
+        if (pillEl) pillEl.className = 'inline-flex items-center gap-1.5 max-w-[175px] px-2.5 py-1 rounded-full text-[10px] font-semibold bg-slate-900 text-slate-300 hover:bg-cyan-500/15 hover:text-cyan-300 border border-slate-700 transition-colors cursor-pointer truncate';
+        if (dotEl) dotEl.className = 'w-1.5 h-1.5 rounded-full bg-slate-400 flex-shrink-0';
+        if (clearBtn) clearBtn.classList.add('hidden'), clearBtn.classList.remove('inline-flex');
+      }
+
+      document.querySelectorAll('#doctor-patients-tbody tr[data-patient-id], #doctor-patients-mobile div[data-patient-id]').forEach(row => {
+        const isSelected = activeDoctorPatient && String(row.dataset.patientId) === String(activeDoctorPatient.patient_id);
+        row.classList.toggle('bg-cyan-500/15', Boolean(isSelected));
+      });
+
+      renderSelectedPatientSummary();
+    }
+
+    function renderSelectedPatientSummary() {
+      const p = activeDoctorPatient;
+      const setEl = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+      const profileLink = document.getElementById('summary-view-profile-link');
+      const avatarEl = document.getElementById('summary-patient-avatar');
+      const statusPill = document.getElementById('summary-status-pill');
+      const recEl = document.getElementById('summary-recommendation');
+      const ewsEl = document.getElementById('summary-ews-score');
+
+      if (!p || !p.patient_id) {
+        if (profileLink) profileLink.href = '../Doctor_my_patients/Doctor_my_patients.html';
+        if (avatarEl) avatarEl.className = 'w-10 h-10 rounded-xl bg-slate-800/80 border border-slate-700 text-slate-400 flex items-center justify-center flex-shrink-0';
+        setEl('summary-patient-name', 'No Patient Selected');
+        setEl('summary-patient-ward', 'Click a patient row');
+        if (statusPill) {
+          statusPill.textContent = 'Standby';
+          statusPill.className = 'status-pill bg-slate-800 text-slate-300 border border-slate-700 flex-shrink-0';
+        }
+        setEl('summary-age-gender', '--');
+        setEl('summary-diagnosis', '--');
+        setEl('summary-bed-no', '--');
+        setEl('summary-admission-date', '--');
+        setEl('summary-vitals-heading', 'Latest Vitals (--)');
+        setEl('summary-hr', '--');
+        setEl('summary-rr', '--');
+        setEl('summary-sbp', '--');
+        setEl('summary-temp', '--');
+        if (ewsEl) ewsEl.innerHTML = '-- <span class="text-xs text-slate-400 font-normal">/ 20</span>';
+        if (recEl) {
+          recEl.textContent = 'Select patient row';
+          recEl.className = 'text-xs font-bold text-slate-300';
+        }
+        return;
+      }
+
+      const pCode = p.patient_code || ('P' + String(p.patient_id).padStart(3, '0'));
+      if (profileLink) profileLink.href = `../Doctor_ews_trends/Doctor_ews_trends.html?patient_id=${p.patient_id}`;
+      setEl('summary-patient-name', `${p.name || 'Patient'} (${pCode})`);
+      setEl('summary-patient-ward', `${(p.ward_type || 'ICU').toUpperCase()} Ward`);
+      setEl('summary-age-gender', `${p.age ?? '--'} / ${p.gender || '--'}`);
+      setEl('summary-diagnosis', p.diagnosis || 'Unspecified');
+      setEl('summary-bed-no', p.bed_number || '--');
+
+      let admStr = '--';
+      if (p.admission_date) {
+        const d = new Date(p.admission_date);
+        admStr = !isNaN(d.getTime()) ? d.toLocaleDateString([], { day: '2-digit', month: 'short', year: 'numeric' }) : String(p.admission_date);
+      }
+      setEl('summary-admission-date', admStr);
+
+      const lv = p.latest_vitals || {};
+      const hr = lv.heart_rate !== null && lv.heart_rate !== undefined ? lv.heart_rate : '--';
+      const rr = lv.respiratory_rate !== null && lv.respiratory_rate !== undefined ? lv.respiratory_rate : '--';
+      const sbp = lv.systolic_bp !== null && lv.systolic_bp !== undefined ? lv.systolic_bp : '--';
+      const temp = lv.temperature !== null && lv.temperature !== undefined ? lv.temperature : '--';
+      let vitTime = '--';
+      if (lv.recorded_at) {
+        const vt = new Date(lv.recorded_at);
+        vitTime = !isNaN(vt.getTime()) ? vt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : String(lv.recorded_at);
+      }
+      setEl('summary-vitals-heading', `Latest Vitals (${vitTime})`);
+      setEl('summary-hr', String(hr));
+      setEl('summary-rr', String(rr));
+      setEl('summary-sbp', String(sbp));
+      setEl('summary-temp', String(temp));
+
+      const rawScore = p.ews_score !== undefined && p.ews_score !== null
+        ? Number(p.ews_score)
+        : (lv.ews_score !== undefined && lv.ews_score !== null ? Number(lv.ews_score) : null);
+      const condition = p.condition || (rawScore === null ? 'Pending' : rawScore >= 5 ? 'Critical' : rawScore >= 3 ? 'Moderate Risk' : 'Stable');
+
+      if (ewsEl) {
+        const scoreStr = rawScore !== null && !isNaN(rawScore) ? String(rawScore) : '--';
+        ewsEl.innerHTML = `${escapeDashHtml(scoreStr)} <span class="text-xs text-slate-400 font-normal">/ 20</span>`;
+      }
+
+      const isCrit = condition === 'Critical';
+      const isMod = condition === 'Moderate Risk';
+      if (avatarEl) {
+        avatarEl.className = isCrit
+          ? 'w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 flex items-center justify-center flex-shrink-0'
+          : isMod
+            ? 'w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 flex items-center justify-center flex-shrink-0'
+            : 'w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 flex items-center justify-center flex-shrink-0';
+      }
+      if (statusPill) {
+        statusPill.textContent = condition;
+        statusPill.className = isCrit
+          ? 'status-pill bg-rose-500/20 text-rose-300 border border-rose-500/40 flex-shrink-0'
+          : isMod
+            ? 'status-pill bg-amber-500/20 text-amber-300 border border-amber-500/40 flex-shrink-0'
+            : 'status-pill bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex-shrink-0';
+      }
+      if (recEl) {
+        const wardUpper = String(p.ward_type || '').toUpperCase();
+        const recText = rawScore === null
+          ? 'Awaiting Vitals'
+          : rawScore >= 5
+            ? 'Immediate Clinical Review'
+            : rawScore >= 3
+              ? 'Close Re-evaluation (2-4h)'
+              : (wardUpper === 'ICU' ? 'Stable / Evaluate HDU Step-down' : 'Clinically Stable');
+        recEl.textContent = recText;
+        recEl.className = isCrit ? 'text-xs font-bold text-rose-300' : isMod ? 'text-xs font-bold text-amber-300' : 'text-xs font-bold text-emerald-300';
+      }
+    }
+
+    function setActiveDoctorPatient(patient) {
+      if (!patient || !patient.patient_id) {
+        activeDoctorPatient = null;
+        if (window.JeevanSetuPatientContext && typeof window.JeevanSetuPatientContext.setActivePatientId === 'function') {
+          window.JeevanSetuPatientContext.setActivePatientId(null);
+        } else {
+          sessionStorage.removeItem('jeevan_setu_active_patient_id');
+        }
+      } else {
+        activeDoctorPatient = patient;
+        if (window.JeevanSetuPatientContext && typeof window.JeevanSetuPatientContext.setActivePatientId === 'function') {
+          window.JeevanSetuPatientContext.setActivePatientId(patient.patient_id);
+        } else {
+          sessionStorage.setItem('jeevan_setu_active_patient_id', String(patient.patient_id));
+        }
+      }
+      updateActivePatientUI();
+    }
+
+    async function refreshDoctorDashboardStats() {
+      try {
+        const res = await fetch('/api/v1/analytics/doctor-dashboard-summary', {
+          headers: getAuthHeaders(),
+          cache: 'no-store'
+        });
+        if (!res.ok) return;
+        const json = await res.json();
+        if (!json.success || !json.data) return;
+        const s = json.data;
+
+        const setText = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = val;
+        };
+
+        const totalIcu = Number(s.total_icu_patients || 0);
+        const trCount = Number((s.transfer_ready && s.transfer_ready.count) || 0);
+        const trPct = Number((s.transfer_ready && s.transfer_ready.pct) || 0).toFixed(1);
+        const reCount = Number((s.re_evaluate && s.re_evaluate.count) || 0);
+        const rePct = Number((s.re_evaluate && s.re_evaluate.pct) || 0).toFixed(1);
+        const ntCount = Number((s.not_transferable && s.not_transferable.count) || 0);
+        const ntPct = Number((s.not_transferable && s.not_transferable.pct) || 0).toFixed(1);
+        const avgEws = Number((s.average_ews && s.average_ews.score) || 0).toFixed(1);
+
+        const occ = s.icu_occupancy || {};
+        const occBeds = Number(occ.occupied_beds || 0);
+        const availBeds = Number(occ.available_beds || 0);
+        const resBeds = Number(occ.reserved_beds || 0);
+        const totalBeds = Number(occ.total_operational_beds || 0);
+        const occPctNum = Number(occ.occupancy_pct || 0);
+        const occPctStr = Number.isInteger(occPctNum) ? `${occPctNum}%` : `${occPctNum.toFixed(1)}%`;
+
+        setText('stat-total-icu', String(totalIcu));
+        setText('stat-transfer-ready', String(trCount));
+        setText('stat-transfer-ready-pct', `${trPct}% of ICU Patients`);
+        setText('stat-reevaluate', String(reCount));
+        setText('stat-reevaluate-pct', `${rePct}% of ICU Patients`);
+        setText('stat-not-transferable', String(ntCount));
+        setText('stat-not-transferable-pct', `${ntPct}% of ICU Patients`);
+        setText('stat-avg-ews', avgEws);
+        setText('stat-icu-occupancy-pct', occPctStr);
+        setText('stat-icu-occupancy-beds', `${occBeds} / ${totalBeds} Beds Occupied`);
+
+        setText('donut-total-icu', String(totalIcu));
+        setText('legend-transfer-ready', `${trCount} (${trPct}%)`);
+        setText('legend-reevaluate', `${reCount} (${rePct}%)`);
+        setText('legend-not-transferable', `${ntCount} (${ntPct}%)`);
+
+        const arcTr = document.getElementById('donut-arc-transfer');
+        const arcRe = document.getElementById('donut-arc-reeval');
+        const arcNt = document.getElementById('donut-arc-nontrans');
+        if (arcTr && arcRe && arcNt) {
+          const pTr = parseFloat(trPct);
+          const pRe = parseFloat(rePct);
+          const pNt = parseFloat(ntPct);
+          arcTr.setAttribute('stroke-dasharray', `${pTr}, 100`);
+          arcRe.setAttribute('stroke-dasharray', `${pRe}, 100`);
+          arcRe.setAttribute('stroke-dashoffset', `${-pTr}`);
+          arcNt.setAttribute('stroke-dasharray', `${pNt}, 100`);
+          arcNt.setAttribute('stroke-dashoffset', `${-(pTr + pRe)}`);
+        }
+
+        setText('gauge-icu-pct', occPctStr);
+        setText('gauge-icu-beds', `${occBeds} / ${totalBeds} Beds`);
+        setText('gauge-icu-occupied', String(occBeds));
+        setText('gauge-icu-available', String(availBeds));
+        setText('gauge-icu-reserved', String(resBeds));
+        const gaugeFill = document.getElementById('gauge-icu-fill');
+        if (gaugeFill) {
+          const clampedPct = Math.max(0, Math.min(100, occPctNum));
+          gaugeFill.style.clipPath = `polygon(0 0, 100% 0, 100% ${clampedPct}%, 0 ${clampedPct}%)`;
+        }
+      } catch (e) {
+        console.warn('Doctor dashboard stats sync failed:', e);
+      }
+    }
+
+    let doctorDashSeq = 0;
+    let isDoctorDashSyncing = false;
+    let pendingDoctorSearch = false;
+
+    function formatShortTime(ts) {
+      if (!ts) return '--';
+      const d = new Date(ts);
+      if (isNaN(d.getTime())) return String(ts);
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    async function refreshDoctorCriticalAlerts() {
+      const titleEl = document.getElementById('doctor-critical-alerts-title');
+      const listEl = document.getElementById('doctor-critical-alerts-list');
+      if (!listEl) return;
+      try {
+        const res = await fetch('/alerts/api/global-feed', { headers: getAuthHeaders(), cache: 'no-store' });
+        if (!res.ok) return;
+        const json = await res.json();
+        const alerts = Array.isArray(json.emergency_alerts) ? json.emergency_alerts : [];
+        const total = json.emergency_alerts_count !== undefined ? json.emergency_alerts_count : alerts.length;
+        if (titleEl) titleEl.textContent = `Critical Alerts (${total})`;
+
+        if (alerts.length === 0) {
+          listEl.innerHTML = `<div class="clinical-subcard rounded-xl p-3 text-[11px] text-slate-400 text-center">No active critical alerts for your assigned patients.</div>`;
+          return;
+        }
+        listEl.innerHTML = alerts.slice(0, 3).map(a => {
+          const pCode = a.patient_code || ('P' + String(a.patient_id || '').padStart(3, '0'));
+          const title = a.patient_name ? `${pCode} - ${a.patient_name}` : pCode;
+          const scoreVal = a.score ?? a.ews_score ?? '--';
+          const sevLabel = String(a.severity || 'Critical').toUpperCase();
+          const params = a.triggered_parameters || a.message || 'Critical threshold crossed';
+          const ts = formatShortTime(a.created_at || a.recorded_at || a.vitals_recorded_at);
+          return `
+            <a href="../Doctor_alerts_notifications/Doctor_alerts_notifications.html?patient_id=${encodeURIComponent(a.patient_id || '')}"
+              class="clinical-subcard rounded-xl p-3.5 border-l-4 border-l-rose-500 hover:border-rose-400/50 flex justify-between gap-2 transition-colors">
+              <div class="min-w-0">
+                <h4 class="text-xs font-bold text-rose-300 truncate">${escapeDashHtml(title)}</h4>
+                <p class="text-[11px] text-slate-300 mt-0.5">Score: ${escapeDashHtml(scoreVal)} (${escapeDashHtml(sevLabel)})</p>
+                <p class="text-[10px] font-mono text-slate-400 mt-1">${escapeDashHtml(ts)}</p>
+              </div>
+              <div class="text-right text-[10px] font-semibold text-slate-300 flex flex-col justify-between items-end max-w-[46%]">
+                <span class="line-clamp-2 text-right">${escapeDashHtml(params)}</span>
+                <span class="material-symbols-outlined text-[15px] text-slate-500 pt-1">chevron_right</span>
+              </div>
+            </a>`;
+        }).join('');
+      } catch (e) {
+        console.warn('Doctor critical alerts sync failed:', e);
+      }
+    }
+
+    async function refreshDoctorEwsTrend24h() {
+      const barsEl = document.getElementById('doctor-ews-trend-bars');
+      const labelsEl = document.getElementById('doctor-ews-trend-labels');
+      const subEl = document.getElementById('doctor-ews-trend-subtitle');
+      if (!barsEl || !labelsEl) return;
+      try {
+        const res = await fetch('/api/v1/analytics/doctor-ews-trends?range=24h', { headers: getAuthHeaders(), cache: 'no-store' });
+        if (!res.ok) return;
+        const json = await res.json();
+        const data = (json && json.data) || {};
+        const series = Array.isArray(data.aggregate_series) ? data.aggregate_series : [];
+        const summary = data.summary || {};
+
+        if (subEl) {
+          subEl.textContent = summary.cohort_avg_current_ews !== null && summary.cohort_avg_current_ews !== undefined
+            ? `Avg EWS ${summary.cohort_avg_current_ews} across ${summary.patients_with_readings || 0} patients`
+            : 'Assigned patients (24h)';
+        }
+
+        if (series.length === 0) {
+          barsEl.innerHTML = `<div class="w-full h-full flex items-center justify-center text-[11px] text-slate-400">No EWS readings recorded in last 24h</div>`;
+          labelsEl.innerHTML = `<span class="text-slate-500">24h window clear</span>`;
+          return;
+        }
+
+        const slice = series.slice(-6);
+        const maxVal = Math.max(8, ...slice.map(b => Number(b.avg_ews || 0)));
+        barsEl.innerHTML = slice.map(b => {
+          const avg = Number(b.avg_ews || 0);
+          const hPct = Math.max(12, Math.min(100, Math.round((avg / maxVal) * 100)));
+          const colorCls = avg >= 5
+            ? 'from-rose-500 to-rose-400'
+            : avg >= 3
+              ? 'from-amber-500 to-amber-300'
+              : 'from-cyan-500 to-emerald-400';
+          return `
+            <div class="flex-1 flex flex-col items-center justify-end h-full gap-1 group" title="${escapeDashHtml(b.label)}: Avg ${avg} (Max ${b.max_ews})">
+              <span class="text-[9px] font-mono text-slate-300 font-bold leading-none">${avg.toFixed(1)}</span>
+              <div class="w-full bg-gradient-to-t ${colorCls} rounded-t-md transition-all" style="height: ${hPct}%"></div>
+            </div>`;
+        }).join('');
+        labelsEl.innerHTML = slice.map(b => `<span class="truncate text-center flex-1">${escapeDashHtml(b.label || '--')}</span>`).join('');
+      } catch (e) {
+        console.warn('Doctor 24h EWS trend sync failed:', e);
+      }
+    }
+
+    async function refreshDoctorRecentExplanations() {
+      const listEl = document.getElementById('doctor-recent-explanations-list');
+      if (!listEl) return;
+      try {
+        const res = await fetch('/api/v1/explanation/recent?limit=2', { headers: getAuthHeaders(), cache: 'no-store' });
+        if (!res.ok) return;
+        const json = await res.json();
+        const items = Array.isArray(json.data) ? json.data : [];
+        if (items.length === 0) {
+          listEl.innerHTML = `<div class="clinical-subcard rounded-xl p-3 text-[11px] text-slate-400 text-center">No recent clinical explanations recorded.</div>`;
+          return;
+        }
+        listEl.innerHTML = items.map(ex => {
+          const score = Number(ex.ews_score ?? 0);
+          const dotColor = score >= 5 ? 'bg-rose-500' : score >= 3 ? 'bg-amber-400' : 'bg-emerald-400';
+          const pCode = ex.patient_code || ('P' + String(ex.patient_id || '').padStart(3, '0'));
+          const title = `${pCode} - ${ex.patient_name || 'Patient'}`;
+          const ts = formatShortTime(ex.timestamp);
+          const text = ex.summary_text || `EWS ${score} (${ex.condition || 'Evaluated'})`;
+          return `
+            <a href="../Doctor_patient_summary_ai/Doctor_patient_summary_ai.html?patient_id=${encodeURIComponent(ex.patient_id || '')}"
+              class="clinical-subcard rounded-xl p-3 flex items-start gap-2.5 hover:border-cyan-500/40 transition-colors">
+              <div class="w-2 h-2 ${dotColor} rounded-full mt-1.5 shrink-0"></div>
+              <div class="min-w-0 flex-1">
+                <div class="flex justify-between items-center gap-2">
+                  <p class="text-xs font-bold text-white truncate">${escapeDashHtml(title)}</p>
+                  <span class="text-[10px] font-mono text-slate-400 flex-shrink-0">${escapeDashHtml(ts)}</span>
+                </div>
+                <p class="text-[11px] text-slate-400 leading-relaxed mt-1 line-clamp-2">${escapeDashHtml(text)}</p>
+              </div>
+            </a>`;
+        }).join('');
+      } catch (e) {
+        console.warn('Doctor explanations sync failed:', e);
+      }
+    }
+
+    async function refreshDoctorPendingApprovals() {
+      const listEl = document.getElementById('doctor-pending-approvals-list');
+      if (!listEl) return;
+      try {
+        const res = await fetch('/api/v1/decision/pending', { headers: getAuthHeaders(), cache: 'no-store' });
+        if (!res.ok) return;
+        const json = await res.json();
+        const items = Array.isArray(json.data) ? json.data : [];
+        if (items.length === 0) {
+          listEl.innerHTML = `<div class="clinical-subcard rounded-xl p-3 text-[11px] text-slate-400 text-center">No pending transfer approvals.</div>`;
+          return;
+        }
+        listEl.innerHTML = items.slice(0, 2).map(rec => {
+          const flow = `${rec.from_ward || 'ICU'} \u2192 ${rec.to_ward || 'HDU'}`;
+          const pCode = rec.patient_code || ('P' + String(rec.patient_id || '').padStart(3, '0'));
+          const patientLabel = `${pCode} - ${rec.patient_name || 'Patient'}`;
+          const ts = rec.waiting_formatted ? `${rec.waiting_formatted} wait` : formatShortTime(rec.created_at);
+          return `
+            <div class="clinical-subcard rounded-xl p-3 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-white">${escapeDashHtml(flow)}</p>
+                <p class="text-[11px] text-slate-400 truncate">${escapeDashHtml(patientLabel)}</p>
+              </div>
+              <div class="flex flex-col items-end gap-1 flex-shrink-0">
+                <span class="text-[10px] font-mono text-slate-400">${escapeDashHtml(ts)}</span>
+                <a href="../Doctor_pending_approvals/Doctor_pending_approvals.html"
+                  class="text-[10px] bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 text-cyan-300 font-semibold px-2.5 py-0.5 rounded-lg">Review</a>
+              </div>
+            </div>`;
+        }).join('');
+      } catch (e) {
+        console.warn('Doctor pending approvals sync failed:', e);
+      }
+    }
+
+    async function refreshDoctorRecentReports() {
+      const listEl = document.getElementById('doctor-recent-reports-list');
+      if (!listEl) return;
+      try {
+        const res = await fetch('/api/v1/reports/history?limit=2', { headers: getAuthHeaders(), cache: 'no-store' });
+        if (!res.ok) return;
+        const json = await res.json();
+        const items = Array.isArray(json.data) ? json.data : [];
+        if (items.length === 0) {
+          listEl.innerHTML = `<div class="clinical-subcard rounded-xl p-3 text-[11px] text-slate-400 text-center">No recent reports generated.</div>`;
+          return;
+        }
+        listEl.innerHTML = items.map(rep => {
+          const title = rep.title || `${rep.report_type || 'Clinical'} Report`;
+          const pName = rep.patient_name || rep.patient_code || 'Hospital Summary';
+          const ts = formatShortTime(rep.created_at);
+          return `
+            <div class="clinical-subcard rounded-xl p-3 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-white truncate">${escapeDashHtml(title)}</p>
+                <p class="text-[11px] text-slate-400 truncate">${escapeDashHtml(pName)} | ${escapeDashHtml(ts)}</p>
+              </div>
+              <a href="../Doctor_patient_reports/Doctor_patient_reports.html?report_id=${encodeURIComponent(rep.report_id || '')}" title="Open Reports"
+                class="text-cyan-400 hover:bg-cyan-500/15 p-1.5 rounded-lg border border-transparent hover:border-cyan-500/30 transition-colors flex-shrink-0">
+                <span class="material-symbols-outlined text-[18px]">download</span>
+              </a>
+            </div>`;
+        }).join('');
+      } catch (e) {
+        console.warn('Doctor recent reports sync failed:', e);
+      }
+    }
+
+    async function refreshDoctorDashboard(forceSync = false) {
+      if (isDoctorDashSyncing && !forceSync) return;
+      if (isDoctorDashSyncing && forceSync) {
+        pendingDoctorSearch = true;
+        return;
+      }
+      isDoctorDashSyncing = true;
+      const mySeq = ++doctorDashSeq;
+
+      const icon = document.getElementById('dashboard-refresh-icon');
+      if (icon) icon.classList.add('animate-spin-sync');
+
+      // Run all dashboard panels in parallel from live APIs
+      const sidePanelsPromise = Promise.allSettled([
+        refreshDoctorDashboardStats(),
+        refreshDoctorCriticalAlerts(),
+        refreshDoctorEwsTrend24h(),
+        refreshDoctorRecentExplanations(),
+        refreshDoctorPendingApprovals(),
+        refreshDoctorRecentReports(),
+        typeof window.refreshDoctorSidebarBadges === 'function' ? window.refreshDoctorSidebarBadges() : Promise.resolve()
+      ]);
+
       try {
         const doctorId = getDoctorIdFromToken();
         const searchInput = document.getElementById('doctor-search-input');
         const query = searchInput ? searchInput.value.trim() : '';
         let url = query
           ? `${PATIENT_API}?status=admitted&search=${encodeURIComponent(query)}&limit=50`
-          : `${PATIENT_API}?status=admitted&limit=20`;
+          : `${PATIENT_API}?status=admitted&limit=50`;
         if (doctorId) url += `&doctor_id=${doctorId}`;
 
-        const res = await fetch(url, { headers: getAuthHeaders() });
-        if (!res.ok) return;
+        const res = await fetch(url, { headers: getAuthHeaders(), cache: 'no-store' });
+        if (mySeq !== doctorDashSeq || !res.ok) {
+          await sidePanelsPromise;
+          return;
+        }
         const json = await res.json();
-        if (!json.success || !json.data) return;
+        if (mySeq !== doctorDashSeq || !json.success || !json.data) {
+          await sidePanelsPromise;
+          return;
+        }
+
+        if (!query) {
+          doctorPatientsCache = json.data;
+          const storedPid = activeDoctorPatient ? activeDoctorPatient.patient_id : getStoredActivePatientId();
+          if (storedPid) {
+            const matched = doctorPatientsCache.find(p => String(p.patient_id) === String(storedPid));
+            activeDoctorPatient = matched || null;
+            if (!matched && window.JeevanSetuPatientContext) {
+              window.JeevanSetuPatientContext.setActivePatientId(null);
+            }
+          }
+        } else if (doctorPatientsCache.length === 0) {
+          doctorPatientsCache = json.data;
+        }
 
         const tbody = document.getElementById('doctor-patients-tbody');
-        if (!tbody) return;
+        const mobileWrap = document.getElementById('doctor-patients-mobile');
+        if (!tbody) {
+          await sidePanelsPromise;
+          return;
+        }
 
         tbody.innerHTML = '';
+        if (mobileWrap) mobileWrap.innerHTML = '';
+
         if (json.data.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="12" class="text-center py-6 text-gray-500 font-medium">No matching patients found.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="12" class="text-center py-8 text-slate-400 font-medium">No matching patients found.</td></tr>`;
+          if (mobileWrap) mobileWrap.innerHTML = `<div class="py-6 text-center text-xs text-slate-400">No matching patients found.</div>`;
+          updateActivePatientUI();
           return;
         }
 
@@ -986,8 +1855,8 @@
           const ewsScore = rawScore !== null ? rawScore : 0;
           const ewsDisplay = rawScore !== null ? rawScore : '--';
           const ewsColorClass = rawScore !== null
-            ? (rawScore >= 7 ? 'text-red-600 font-black' : rawScore >= 5 ? 'text-orange-600 font-bold' : rawScore >= 3 ? 'text-amber-600 font-bold' : 'text-emerald-600 font-bold')
-            : 'text-gray-400 font-normal';
+            ? (rawScore >= 7 ? 'text-rose-400 font-extrabold' : rawScore >= 5 ? 'text-orange-300 font-bold' : rawScore >= 3 ? 'text-amber-300 font-bold' : 'text-emerald-300 font-bold')
+            : 'text-slate-500 font-normal';
           const condition = p.condition || (ewsScore >= 5 ? 'Critical' : ewsScore >= 3 ? 'Moderate Risk' : 'Stable');
 
           let hr = '--', rr = '--', sbp = '--', temp = '--', timeStr = '--';
@@ -1003,60 +1872,499 @@
             }
           }
 
-          const condPillColor = condition === 'Critical' ? 'bg-red-100 text-red-700' : condition === 'Moderate Risk' ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700';
+          const condPillColor = condition === 'Critical'
+            ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+            : condition === 'Moderate Risk'
+              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+              : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/35';
 
+          const isRowSelected = activeDoctorPatient && String(activeDoctorPatient.patient_id) === String(p.patient_id);
           const tr = document.createElement('tr');
-          tr.className = 'hover:bg-gray-50 transition-colors';
+          tr.dataset.patientId = p.patient_id;
+          tr.title = 'Click row to select active patient for Quick Actions';
+          tr.className = `hover:bg-slate-800/50 transition-colors cursor-pointer ${isRowSelected ? 'bg-cyan-500/15' : ''}`;
           tr.innerHTML = `
-          <td class="font-medium text-gray-600 px-2 py-1.5">${pCode}</td>
-          <td class="font-bold px-2 py-1.5">${p.name}</td>
-          <td class="px-2 py-1.5">${bedStr}</td>
-          <td class="px-2 py-1.5">${p.age || '--'} / ${p.gender === 'Female' ? 'F' : 'M'}</td>
-          <td class="px-2 py-1.5 font-semibold">${hr}</td>
-          <td class="px-2 py-1.5 font-semibold">${rr}</td>
-          <td class="px-2 py-1.5 font-semibold">${sbp}</td>
-          <td class="px-2 py-1.5 font-semibold">${temp}</td>
-          <td class="px-2 py-1.5 ${ewsColorClass}">${ewsDisplay}</td>
-          <td class="px-2 py-1.5"><span class="status-pill ${condPillColor} font-bold">${condition}</span></td>
-          <td class="text-gray-500 px-2 py-1.5">${timeStr}</td>
-          <td class="px-2 py-1.5">
-            <a href="../Doctor_ews_trends/Doctor_ews_trends.html?patient_id=${p.patient_id}" class="text-blue-600 hover:text-blue-800 inline-block" title="View Patient EWS Trends">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
-            </a>
-          </td>
-        `;
+            <td class="pid-cell font-mono text-[10px] tracking-tight text-cyan-300 font-semibold pl-3 pr-1.5 py-2.5 whitespace-nowrap" title="${escapeDashHtml(pCode)}">${escapeDashHtml(pCode)}</td>
+            <td class="font-bold text-white text-[11px] px-2 py-2.5" title="${escapeDashHtml(p.name)}"><span class="patient-name-clamp">${escapeDashHtml(p.name)}</span></td>
+            <td class="px-1.5 py-2.5 text-center whitespace-nowrap">
+              <span class="bed-pill inline-block px-1.5 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-slate-200 text-[9.5px] font-medium">${escapeDashHtml(bedStr)}</span>
+            </td>
+            <td class="px-1 py-2.5 text-center text-[10.5px] text-slate-300 tabular-nums whitespace-nowrap">${p.age || '--'}/${p.gender === 'Female' ? 'F' : 'M'}</td>
+            <td class="px-1 py-2.5 text-center font-mono text-[11px] font-semibold text-slate-200 tabular-nums whitespace-nowrap">${escapeDashHtml(hr)}</td>
+            <td class="px-1 py-2.5 text-center font-mono text-[11px] font-semibold text-slate-200 tabular-nums whitespace-nowrap">${escapeDashHtml(rr)}</td>
+            <td class="px-1 py-2.5 text-center font-mono text-[11px] font-semibold text-slate-200 tabular-nums whitespace-nowrap">${escapeDashHtml(sbp)}</td>
+            <td class="px-1 py-2.5 text-center font-mono text-[11px] font-semibold text-slate-200 tabular-nums whitespace-nowrap">${escapeDashHtml(temp)}</td>
+            <td class="px-1 py-2.5 text-center font-mono text-[11px] tabular-nums whitespace-nowrap ${ewsColorClass}">${escapeDashHtml(ewsDisplay)}</td>
+            <td class="px-1.5 py-2.5 text-center whitespace-nowrap"><span class="status-pill ${condPillColor}">${escapeDashHtml(condition)}</span></td>
+            <td class="text-slate-400 font-mono text-[9.5px] tracking-tight px-1 py-2.5 text-center tabular-nums whitespace-nowrap">${escapeDashHtml(timeStr)}</td>
+            <td class="pl-1 pr-3 py-2.5 text-center whitespace-nowrap">
+              <a href="../Doctor_ews_trends/Doctor_ews_trends.html?patient_id=${p.patient_id}"
+                class="inline-flex items-center justify-center p-1 rounded-lg bg-slate-900 hover:bg-cyan-500/20 border border-slate-700 text-cyan-300 transition-colors"
+                title="View Patient EWS Trends">
+                <span class="material-symbols-outlined text-[14px]">visibility</span>
+              </a>
+            </td>
+          `;
+          tr.addEventListener('click', (e) => {
+            if (e.target.closest('a')) return;
+            setActiveDoctorPatient(p);
+          });
           tbody.appendChild(tr);
+
+          if (mobileWrap) {
+            const card = document.createElement('div');
+            card.dataset.patientId = p.patient_id;
+            card.className = `clinical-subcard rounded-xl p-3 space-y-2 cursor-pointer transition-colors ${isRowSelected ? 'bg-cyan-500/15 border-cyan-500/40' : ''}`;
+            card.innerHTML = `
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="font-bold text-white text-xs truncate">${escapeDashHtml(p.name)}</p>
+                  <p class="text-[11px] text-slate-400 font-mono">${escapeDashHtml(pCode)} &bull; ${escapeDashHtml(bedStr)} &bull; ${p.age || '--'}/${p.gender === 'Female' ? 'F' : 'M'}</p>
+                </div>
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                  <span class="font-mono text-xs ${ewsColorClass}">EWS ${escapeDashHtml(ewsDisplay)}</span>
+                  <span class="status-pill ${condPillColor}">${escapeDashHtml(condition)}</span>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] text-slate-300 font-mono pt-1.5 border-t border-slate-800/80">
+                <span>HR ${escapeDashHtml(hr)} &bull; RR ${escapeDashHtml(rr)} &bull; SBP ${escapeDashHtml(sbp)} &bull; ${escapeDashHtml(temp)}&deg;C</span>
+                <a href="../Doctor_ews_trends/Doctor_ews_trends.html?patient_id=${p.patient_id}" class="text-cyan-300 font-sans font-semibold">Trends &rarr;</a>
+              </div>
+            `;
+            card.addEventListener('click', (e) => {
+              if (e.target.closest('a')) return;
+              setActiveDoctorPatient(p);
+            });
+            mobileWrap.appendChild(card);
+          }
         });
+
+        const syncedEl = document.getElementById('doctor-welcome-synced');
+        if (syncedEl) {
+          syncedEl.textContent = `Synced: ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+        }
+        updateActivePatientUI();
+        await sidePanelsPromise;
       } catch (e) {
         console.error('[Jeevan Setu] Doctor dashboard sync error:', e);
+      } finally {
+        isDoctorDashSyncing = false;
+        if (icon) icon.classList.remove('animate-spin-sync');
+        if (pendingDoctorSearch) {
+          pendingDoctorSearch = false;
+          refreshDoctorDashboard(true);
+        }
       }
     }
 
-    // Bind live search input
-    const searchInput = document.getElementById('doctor-search-input');
-    if (searchInput) {
-      searchInput.addEventListener('input', function () {
-        clearTimeout(searchTimeout);
-        searchTimeout = setTimeout(refreshDoctorDashboard, 300);
+    // ─── Quick Actions Implementation ───
+    function buildPatientUrl(baseUrl, patientId, extraParams = {}) {
+      const params = new URLSearchParams();
+      if (patientId) params.set('patient_id', String(patientId));
+      Object.entries(extraParams).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') params.set(k, String(v));
       });
-      searchInput.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') {
-          clearTimeout(searchTimeout);
-          refreshDoctorDashboard();
+      const qs = params.toString();
+      return qs ? `${baseUrl}?${qs}` : baseUrl;
+    }
+
+    function executeQuickActionWithPatient(action, patient) {
+      const pid = patient ? patient.patient_id : null;
+      switch (action) {
+        case 'enter-vitals':
+          window.location.href = buildPatientUrl('../Doctor_ews_calculator/Doctor_ews_calculator.html', pid, { focus: 'vitals' });
+          break;
+        case 'clinical-notes':
+          window.location.href = buildPatientUrl('../Doctor_ews_calculator/Doctor_ews_calculator.html', pid, { focus: 'notes' });
+          break;
+        case 'clinical-assistant':
+          window.location.href = buildPatientUrl('../Doctor_patient_summary_ai/Doctor_patient_summary_ai.html', pid, { mode: 'patient' });
+          break;
+        case 'ews-calculator':
+          window.location.href = buildPatientUrl('../Doctor_ews_calculator/Doctor_ews_calculator.html', pid);
+          break;
+        case 'transfer-request':
+          window.location.href = buildPatientUrl('../Doctor_transfer_recommendations/Doctor_transfer_recommendations.html', pid);
+          break;
+        case 'generate-report':
+          window.location.href = buildPatientUrl('../Doctor_patient_reports/Doctor_patient_reports.html', pid);
+          break;
+        default:
+          break;
+      }
+    }
+
+    function renderPatientPickerList(filterText = '') {
+      const listEl = document.getElementById('qa-picker-list');
+      if (!listEl) return;
+      const q = filterText.trim().toLowerCase();
+      const filtered = doctorPatientsCache.filter(p => {
+        if (!q) return true;
+        const pCode = (p.patient_code || `P${String(p.patient_id).padStart(3, '0')}`).toLowerCase();
+        const name = (p.name || '').toLowerCase();
+        const bed = (p.bed_number || '').toLowerCase();
+        const ward = (p.ward_type || p.ward_name || '').toLowerCase();
+        return name.includes(q) || pCode.includes(q) || bed.includes(q) || ward.includes(q);
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="py-8 text-center text-xs text-slate-400">No assigned admitted patients match your filter.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = '';
+      filtered.forEach(p => {
+        const pCode = p.patient_code || ('P' + String(p.patient_id).padStart(3, '0'));
+        const bedStr = p.bed_number || (p.ward_type || 'ICU');
+        const score = p.ews_score !== undefined && p.ews_score !== null ? p.ews_score : (p.latest_vitals?.ews_score ?? 0);
+        const badgeClass = score >= 5
+          ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+          : score >= 3
+            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+            : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/35';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-800/80 transition-colors flex items-center justify-between gap-3 cursor-pointer';
+        btn.innerHTML = `
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-white truncate">${escapeDashHtml(p.name)}</div>
+            <div class="text-[11px] text-slate-400 truncate">${escapeDashHtml(pCode)} &bull; ${escapeDashHtml(p.ward_type || p.ward_name || 'Ward')} &bull; ${escapeDashHtml(bedStr)} &bull; ${p.age || '--'}y/${escapeDashHtml(p.gender || '--')}</div>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono flex-shrink-0 ${badgeClass}">EWS ${score}</span>
+        `;
+        btn.addEventListener('click', () => {
+          setActiveDoctorPatient(p);
+          const actionToRun = pendingQuickAction;
+          closePatientPickerModal();
+          if (actionToRun && actionToRun !== 'select-only') {
+            executeQuickActionWithPatient(actionToRun, p);
+          }
+        });
+        listEl.appendChild(btn);
+      });
+    }
+
+    async function openPatientPickerModal(action, subtitle) {
+      pendingQuickAction = action;
+      const modal = document.getElementById('qa-patient-picker-modal');
+      const titleEl = document.getElementById('qa-picker-title');
+      const subEl = document.getElementById('qa-picker-subtitle');
+      const searchEl = document.getElementById('qa-picker-search');
+      if (!modal) return;
+
+      const actionTitles = {
+        'enter-vitals': 'Enter Vitals — Select Patient',
+        'clinical-notes': 'Clinical Notes — Select Patient',
+        'clinical-assistant': 'Clinical Assistant — Select Patient',
+        'select-only': 'Select Active Patient'
+      };
+      if (titleEl) titleEl.textContent = actionTitles[action] || 'Select Patient';
+      if (subEl) subEl.textContent = subtitle || 'Choose an assigned admitted patient to continue';
+      if (searchEl) searchEl.value = '';
+      modal.classList.remove('hidden');
+
+      if (doctorPatientsCache.length === 0) {
+        await refreshDoctorDashboard();
+      }
+      renderPatientPickerList('');
+      if (searchEl) setTimeout(() => searchEl.focus(), 50);
+    }
+
+    function closePatientPickerModal() {
+      const modal = document.getElementById('qa-patient-picker-modal');
+      if (modal) modal.classList.add('hidden');
+      pendingQuickAction = null;
+    }
+
+    function populateBedsForWard(wardId) {
+      const bedSelect = document.getElementById('admit-bed');
+      if (!bedSelect || !cachedAdmissionOptions) return;
+      const beds = (cachedAdmissionOptions.available_beds || []).filter(b => String(b.ward_id) === String(wardId));
+      bedSelect.innerHTML = '';
+      if (beds.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'No available beds in selected ward';
+        bedSelect.appendChild(opt);
+        return;
+      }
+      beds.forEach(b => {
+        const opt = document.createElement('option');
+        opt.value = b.bed_id;
+        opt.textContent = `${b.bed_number} (${b.ward_name || b.ward_type || 'Bed'})`;
+        bedSelect.appendChild(opt);
+      });
+    }
+
+    function showAdmitAlert(msg, isError = true) {
+      const box = document.getElementById('admit-modal-alert');
+      if (!box) return;
+      if (!msg) {
+        box.classList.add('hidden');
+        box.textContent = '';
+        return;
+      }
+      box.className = isError
+        ? 'rounded-xl px-3.5 py-2.5 text-xs font-medium bg-rose-950/60 text-rose-200 border border-rose-500/40'
+        : 'rounded-xl px-3.5 py-2.5 text-xs font-medium bg-emerald-950/60 text-emerald-200 border border-emerald-500/40';
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    async function openAdmitPatientModal() {
+      const modal = document.getElementById('doctor-admit-patient-modal');
+      const form = document.getElementById('doctor-admit-form');
+      if (!modal || !form) return;
+      form.reset();
+      showAdmitAlert('');
+      modal.classList.remove('hidden');
+
+      try {
+        const res = await fetch('/api/v1/patients/admission-options', { headers: getAuthHeaders() });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.success) {
+          showAdmitAlert(json.error || `Unable to load admission options (HTTP ${res.status}).`, true);
+          return;
+        }
+        const data = json.data || {};
+        cachedAdmissionOptions = data;
+
+        const uhidInput = document.getElementById('admit-uhid');
+        const admTimeInput = document.getElementById('admit-admission-time');
+        const wardSelect = document.getElementById('admit-ward');
+        const docSelect = document.getElementById('admit-doctor');
+        const nurseSelect = document.getElementById('admit-nurse');
+
+        if (uhidInput) uhidInput.value = data.next_uhid || '';
+        if (admTimeInput) admTimeInput.value = data.admission_datetime || new Date().toLocaleString();
+
+        if (wardSelect) {
+          wardSelect.innerHTML = '';
+          (data.wards || []).forEach(w => {
+            const opt = document.createElement('option');
+            opt.value = w.ward_id;
+            opt.textContent = `${w.name} (${w.ward_type}) — ${w.available_beds} free`;
+            wardSelect.appendChild(opt);
+          });
+          if (wardSelect.value) populateBedsForWard(wardSelect.value);
+        }
+
+        const currentDocId = getDoctorIdFromToken();
+        if (docSelect) {
+          docSelect.innerHTML = '';
+          (data.doctors || []).forEach(d => {
+            const opt = document.createElement('option');
+            opt.value = d.user_id;
+            opt.textContent = `${d.full_name}${d.specialization ? ` (${d.specialization})` : ''}`;
+            if (currentDocId && String(d.user_id) === String(currentDocId)) {
+              opt.selected = true;
+            }
+            docSelect.appendChild(opt);
+          });
+        }
+
+        if (nurseSelect) {
+          nurseSelect.innerHTML = '';
+          (data.nurses || []).forEach(n => {
+            const opt = document.createElement('option');
+            opt.value = n.user_id;
+            opt.textContent = `${n.full_name}${n.ward_assignment ? ` (${n.ward_assignment})` : ''}`;
+            nurseSelect.appendChild(opt);
+          });
+        }
+      } catch (err) {
+        console.error('[Quick Actions] Admission options load failed:', err);
+        showAdmitAlert('Network error loading hospital wards, beds, and staff lists.', true);
+      }
+    }
+
+    function closeAdmitPatientModal() {
+      const modal = document.getElementById('doctor-admit-patient-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function handleQuickAction(action) {
+      if (doctorPatientsCache.length === 0 && getStoredActivePatientId()) {
+        await refreshDoctorDashboard();
+      }
+      const patientId = activeDoctorPatient ? activeDoctorPatient.patient_id : null;
+      switch (action) {
+        case 'enter-vitals':
+          if (patientId) {
+            executeQuickActionWithPatient('enter-vitals', activeDoctorPatient);
+          } else {
+            openPatientPickerModal('enter-vitals', 'Choose a patient before recording vital signs');
+          }
+          break;
+        case 'add-patient':
+          openAdmitPatientModal();
+          break;
+        case 'ews-calculator':
+          executeQuickActionWithPatient('ews-calculator', activeDoctorPatient);
+          break;
+        case 'transfer-request':
+          executeQuickActionWithPatient('transfer-request', activeDoctorPatient);
+          break;
+        case 'generate-report':
+          executeQuickActionWithPatient('generate-report', activeDoctorPatient);
+          break;
+        case 'clinical-assistant':
+          if (patientId) {
+            executeQuickActionWithPatient('clinical-assistant', activeDoctorPatient);
+          } else {
+            openPatientPickerModal('clinical-assistant', 'Choose a patient to launch the AI Clinical Assistant');
+          }
+          break;
+        case 'chat-ai':
+          window.location.href = '../Doctor_patient_summary_ai/Doctor_patient_summary_ai.html?mode=general';
+          break;
+        case 'clinical-notes':
+          if (patientId) {
+            executeQuickActionWithPatient('clinical-notes', activeDoctorPatient);
+          } else {
+            openPatientPickerModal('clinical-notes', 'Choose a patient before adding clinical notes');
+          }
+          break;
+        case 'alerts':
+          window.location.href = '../Doctor_alerts_notifications/Doctor_alerts_notifications.html';
+          break;
+        default:
+          break;
+      }
+    }
+
+    function bindQuickActionsAndModals() {
+      document.querySelectorAll('#quick-actions-section button[data-action]').forEach(btn => {
+        btn.addEventListener('click', () => handleQuickAction(btn.dataset.action));
+      });
+
+      const activePill = document.getElementById('qa-active-patient-pill');
+      if (activePill) {
+        activePill.addEventListener('click', () => {
+          openPatientPickerModal('select-only', 'Select an active patient for quick navigation');
+        });
+      }
+
+      const clearBtn = document.getElementById('qa-clear-patient-btn');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setActiveDoctorPatient(null);
+        });
+      }
+
+      const pickerSearch = document.getElementById('qa-picker-search');
+      if (pickerSearch) {
+        pickerSearch.addEventListener('input', () => renderPatientPickerList(pickerSearch.value));
+      }
+      document.getElementById('qa-picker-close-btn')?.addEventListener('click', closePatientPickerModal);
+      document.getElementById('qa-picker-cancel-btn')?.addEventListener('click', closePatientPickerModal);
+      document.getElementById('qa-patient-picker-modal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'qa-patient-picker-modal') closePatientPickerModal();
+      });
+
+      document.getElementById('admit-ward')?.addEventListener('change', (e) => populateBedsForWard(e.target.value));
+      document.getElementById('admit-modal-close-btn')?.addEventListener('click', closeAdmitPatientModal);
+      document.getElementById('admit-cancel-btn')?.addEventListener('click', closeAdmitPatientModal);
+      document.getElementById('doctor-admit-patient-modal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'doctor-admit-patient-modal') closeAdmitPatientModal();
+      });
+
+      document.getElementById('doctor-admit-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        showAdmitAlert('');
+        const submitBtn = document.getElementById('admit-submit-btn');
+        const payload = {
+          patient_code: (document.getElementById('admit-uhid')?.value || '').trim() || undefined,
+          name: (document.getElementById('admit-name')?.value || '').trim(),
+          age: Number(document.getElementById('admit-age')?.value),
+          gender: document.getElementById('admit-gender')?.value || 'Male',
+          diagnosis: (document.getElementById('admit-diagnosis')?.value || '').trim(),
+          blood_group: document.getElementById('admit-blood-group')?.value || null,
+          ward_id: Number(document.getElementById('admit-ward')?.value),
+          bed_id: Number(document.getElementById('admit-bed')?.value),
+          assigned_doctor: Number(document.getElementById('admit-doctor')?.value),
+          assigned_nurse: Number(document.getElementById('admit-nurse')?.value),
+          attendant_name: (document.getElementById('admit-attendant-name')?.value || '').trim(),
+          attendant_relationship: document.getElementById('admit-attendant-rel')?.value || 'Guardian',
+          attendant_contact: (document.getElementById('admit-attendant-phone')?.value || '').trim()
+        };
+
+        if (!payload.ward_id || !payload.bed_id) {
+          showAdmitAlert('Please select an available ward and bed before admitting.', true);
+          return;
+        }
+
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.classList.add('opacity-70', 'cursor-not-allowed');
+        }
+        try {
+          const res = await fetch('/api/v1/patients/admit', {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(payload)
+          });
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok || !json.success) {
+            showAdmitAlert(json.error || `Admission failed (HTTP ${res.status}).`, true);
+            return;
+          }
+          const createdPatient = json.data && json.data.patient ? json.data.patient : null;
+          closeAdmitPatientModal();
+          await refreshDoctorDashboard();
+          if (createdPatient && createdPatient.patient_id) {
+            const matched = doctorPatientsCache.find(p => String(p.patient_id) === String(createdPatient.patient_id)) || createdPatient;
+            setActiveDoctorPatient(matched);
+          }
+          showDoctorToast(`Patient "${payload.name}" admitted (${json.data?.patient_code || 'UHID assigned'}).`, 'success');
+        } catch (err) {
+          console.error('[Quick Actions] Admit patient failed:', err);
+          showAdmitAlert('Network error submitting patient admission.', true);
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('opacity-70', 'cursor-not-allowed');
+          }
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closePatientPickerModal();
+          closeAdmitPatientModal();
         }
       });
     }
 
-    // Centralized 5-second auto-refresh
+    bindQuickActionsAndModals();
+
+    const searchInput = document.getElementById('doctor-search-input');
+    if (searchInput) {
+      searchInput.addEventListener('input', function () {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => refreshDoctorDashboard(true), 250);
+      });
+      searchInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          clearTimeout(searchTimeout);
+          refreshDoctorDashboard(true);
+        }
+      });
+    }
+
+    window.addEventListener('jeevanSetuAlertsUpdated', () => refreshDoctorDashboard(true));
+
     if (window.AutoRefreshManager) {
-      window.AutoRefreshManager.start('doctor_dashboard', refreshDoctorDashboard, 5000);
+      window.AutoRefreshManager.start('doctor_dashboard', () => refreshDoctorDashboard(false), 5000);
     } else {
-      refreshDoctorDashboard();
-      setInterval(refreshDoctorDashboard, 5000);
+      refreshDoctorDashboard(false);
+      setInterval(() => refreshDoctorDashboard(false), 5000);
     }
   </script>
-  <script src="/auto_refresh_manager.js"></script>
   <script src="../global_alert_manager.js"></script>
+  <script src="/static/js/portal_header.js"></script>
   <script src="../doctor_sidebar.js"></script>
 </body>
 

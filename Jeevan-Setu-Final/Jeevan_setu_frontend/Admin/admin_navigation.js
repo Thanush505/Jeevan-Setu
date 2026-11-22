@@ -89,13 +89,6 @@
           icon: 'settings'
         },
         {
-          id: 'notification_settings',
-          label: 'Notifications',
-          href: '../Admin_notification_settings/Admin_notification_settings.html',
-          match: ['admin_notification_settings', 'notification_settings', 'notifications'],
-          icon: 'notifications'
-        },
-        {
           id: 'backup_restore',
           label: 'Backup & Restore',
           href: '../Admin_backup_restore/Admin_backup_restore.html',
@@ -116,39 +109,49 @@
     if (path.includes('admin_clinical_reports') || path.includes('clinical_reports') || path.includes('reports')) return 'reports';
     if (path.includes('admin_audit_logs') || path.includes('audit_logs')) return 'audit_logs';
     if (path.includes('admin_system_settings') || path.includes('system_settings')) return 'system_settings';
-    if (path.includes('admin_notification_settings') || path.includes('notification_settings')) return 'notification_settings';
     if (path.includes('admin_backup_restore') || path.includes('backup_restore')) return 'backup_restore';
     if (path.includes('administrator_dashboard') || path.includes('dashboard')) return 'dashboard';
     return 'dashboard';
   }
 
   function getStoredAdminUser() {
-    try {
-      const u = localStorage.getItem('jeevan_setu_user') || sessionStorage.getItem('jeevan_setu_user');
-      if (u) {
-        const parsed = JSON.parse(u);
+    const token = typeof window.getAdminAuthToken === 'function' ? window.getAdminAuthToken() : '';
+    const jwtPayload = token ? parseJwtPayload(token) : null;
+    const jwtSub = jwtPayload && jwtPayload.sub !== undefined ? String(jwtPayload.sub) : null;
+
+    const candidates = [
+      localStorage.getItem('jeevan_setu_admin_user'),
+      sessionStorage.getItem('jeevan_setu_admin_user'),
+      localStorage.getItem('jeevan_setu_user'),
+      sessionStorage.getItem('jeevan_setu_user')
+    ];
+
+    for (const raw of candidates) {
+      if (!raw) continue;
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') continue;
         const role = String(parsed.role || '').toLowerCase();
-        // Strict guard: In the Admin Portal, NEVER display non-admin (doctor/nurse/attendant) credentials
-        if (role === 'admin' || role === 'administrator' || role === 'superadmin' || role === 'system_admin') {
-          return {
-            id: parsed.id || parsed.user_id || 1,
-            name: parsed.full_name || parsed.username || 'System Administrator',
-            username: parsed.username || 'admin_js',
-            role: 'Administrator',
-            email: parsed.email || 'admin@jeevansetu.in',
-            avatar: parsed.avatar_url || DEFAULT_ADMIN_AVATAR
-          };
-        }
-      }
-    } catch (e) {
-      console.warn('Could not parse stored admin user:', e);
+        const isAdminRole = role === 'admin' || role === 'administrator' || role === 'superadmin' || role === 'system_admin';
+        if (!isAdminRole) continue;
+        const uid = parsed.id !== undefined && parsed.id !== null ? String(parsed.id) : (parsed.user_id !== undefined && parsed.user_id !== null ? String(parsed.user_id) : null);
+        if (jwtSub && uid && uid !== jwtSub) continue;
+        return {
+          id: parsed.id || parsed.user_id || null,
+          name: parsed.full_name || parsed.username || 'Administrator',
+          username: parsed.username || '',
+          role: 'Administrator',
+          email: parsed.email || '',
+          avatar: parsed.avatar_url || DEFAULT_ADMIN_AVATAR
+        };
+      } catch (e) { }
     }
     return {
-      id: 1,
-      name: 'System Administrator',
-      username: 'admin_js',
+      id: jwtSub,
+      name: (jwtPayload && jwtPayload.username) || 'Administrator',
+      username: (jwtPayload && jwtPayload.username) || '',
       role: 'Administrator',
-      email: 'admin@jeevansetu.in',
+      email: (jwtPayload && jwtPayload.email) || '',
       avatar: DEFAULT_ADMIN_AVATAR
     };
   }
@@ -657,26 +660,15 @@
     const initials = (user.name || 'Admin').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() || 'AD';
 
     header.innerHTML = `
-      <!-- ROW 1: [☰ Menu] [Brand / Page Title] [Mobile Profile Avatar] -->
+      <!-- ROW 1: [☰ Menu] [Mobile Profile Avatar] -->
       <div class="admin-header-row-1 flex items-center justify-between w-full">
-        <!-- Left: Hamburger Toggle + Brand / Logo -->
+        <!-- Left: Hamburger Toggle -->
         <div class="flex items-center gap-2.5 sm:gap-3 flex-shrink-0">
           <button id="admin-sidebar-toggle" class="border border-slate-700 hover:border-slate-500 bg-slate-800/80 hover:bg-slate-700 p-2 rounded-lg text-slate-300 hover:text-white transition-all cursor-pointer flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-blue-500/50 flex-shrink-0" title="Toggle Sidebar">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path d="M4 6h16M4 12h16M4 18h16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
             </svg>
           </button>
-
-          <div class="flex items-center gap-2 sm:gap-2.5">
-            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-sm flex-shrink-0">
-              <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-              </svg>
-            </div>
-            <div>
-              <h1 class="font-bold text-white text-sm sm:text-base leading-tight tracking-tight">JEEVAN SETU <span class="text-xs text-blue-400 font-normal hidden sm:inline">• Admin</span></h1>
-            </div>
-          </div>
         </div>
 
         <!-- Right (Mobile Only): Profile Avatar with Online indicator -->
@@ -748,7 +740,7 @@
                 <!-- Notifications populated dynamically -->
               </div>
               <div class="p-2.5 bg-slate-900/90 border-t border-slate-800 text-center">
-                <a href="../Admin_notification_settings/Admin_notification_settings.html" class="text-xs text-slate-400 hover:text-slate-200 transition-colors block py-1">View All Notification Settings &rarr;</a>
+                <a href="../Admin_system_settings/Admin_system_settings.html" class="text-xs text-slate-400 hover:text-slate-200 transition-colors block py-1">Notification Preferences in System Settings &rarr;</a>
               </div>
             </div>
           </div>
@@ -812,11 +804,6 @@
               <a href="../Admin_system_settings/Admin_system_settings.html" class="flex items-center space-x-2.5 px-3 py-2 text-xs text-slate-300 hover:text-white hover:bg-slate-800/80 rounded-lg transition-colors">
                 <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
                 <span>System Settings</span>
-              </a>
-
-              <a href="../Admin_notification_settings/Admin_notification_settings.html" class="flex items-center space-x-2.5 px-3 py-2 text-xs text-slate-300 hover:text-white hover:bg-slate-800/80 rounded-lg transition-colors">
-                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-                <span>Notification Preferences</span>
               </a>
 
               <a href="../Admin_audit_logs/Admin_audit_logs.html" class="flex items-center space-x-2.5 px-3 py-2 text-xs text-slate-300 hover:text-white hover:bg-slate-800/80 rounded-lg transition-colors">
@@ -1206,6 +1193,21 @@
             <div class="space-y-1">
         `;
         data.results.users.forEach(u => {
+          const uRole = (u.role || '').toLowerCase();
+          const avail = (u.availability || '').toLowerCase();
+          const isAccDisabled = u.is_active === false || u.is_active === 0;
+          let dutyPill = '';
+          if (isAccDisabled) {
+            dutyPill = '<span class="text-[10px] bg-rose-500/15 text-rose-300 font-medium px-2 py-0.5 rounded border border-rose-500/30">Disabled</span>';
+          } else if (uRole === 'doctor' || uRole === 'nurse') {
+            if (avail === 'inactive') {
+              dutyPill = '<span class="text-[10px] bg-rose-500/15 text-rose-300 font-medium px-2 py-0.5 rounded border border-rose-500/30">Inactive</span>';
+            } else if (avail === 'active') {
+              dutyPill = '<span class="text-[10px] bg-emerald-500/15 text-emerald-300 font-medium px-2 py-0.5 rounded border border-emerald-500/30">Active</span>';
+            } else {
+              dutyPill = '<span class="text-[10px] bg-amber-500/15 text-amber-300 font-medium px-2 py-0.5 rounded border border-amber-500/30">Unknown</span>';
+            }
+          }
           html += `
             <a href="../Admin_users_roles/Admin_users_roles.html?search=${encodeURIComponent(u.username)}" class="admin-search-item block p-2 rounded-lg hover:bg-slate-800 transition-colors">
               <div class="flex items-center justify-between">
@@ -1217,7 +1219,8 @@
                     <p class="text-xs font-medium text-slate-200">${escapeHtml(u.name)} <span class="text-[10px] text-slate-400">(@${escapeHtml(u.username)})</span></p>
                   </div>
                 </div>
-                <div class="flex-shrink-0">
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                  ${dutyPill}
                   <span class="text-[10px] bg-slate-800 text-purple-300 font-medium px-2 py-0.5 rounded capitalize border border-slate-700">${escapeHtml(u.role)}</span>
                 </div>
               </div>
@@ -1312,8 +1315,7 @@
 
   async function markAllNotificationsRead() {
     try {
-      const token = localStorage.getItem('jeevan_setu_token') || sessionStorage.getItem('jeevan_setu_token');
-      const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+      const headers = window.getAdminAuthHeaders ? window.getAdminAuthHeaders() : {};
       await fetch('/api/v1/notifications/read-all', { method: 'POST', headers });
       fetchLiveNotifications();
     } catch (e) {
@@ -1433,8 +1435,17 @@
       const token = window.getAdminAuthToken();
       if (!token) return;
       const res = await fetch('/api/v1/auth/me', {
-        headers: window.getAdminAuthHeaders()
+        headers: window.getAdminAuthHeaders(),
+        cache: 'no-store'
       });
+      if (res.status === 401 || res.status === 403) {
+        localStorage.removeItem('jeevan_setu_admin_token');
+        sessionStorage.removeItem('jeevan_setu_admin_token');
+        localStorage.removeItem('jeevan_setu_admin_user');
+        sessionStorage.removeItem('jeevan_setu_admin_user');
+        window.location.href = '../../Login/Login.html';
+        return;
+      }
       if (res.ok) {
         const json = await res.json();
         if (json.success && json.data) {
@@ -1443,13 +1454,16 @@
           if (role === 'admin' || role === 'administrator') {
             const adminObj = {
               id: user.id,
-              full_name: user.full_name || 'System Administrator',
-              username: user.username || 'admin_js',
-              email: user.email || 'admin@jeevansetu.in',
+              user_id: user.id,
+              full_name: user.full_name || user.username || 'Administrator',
+              username: user.username || '',
+              email: user.email || '',
               role: 'admin',
               avatar_url: user.avatar_url || DEFAULT_ADMIN_AVATAR
             };
-            localStorage.setItem('jeevan_setu_user', JSON.stringify(adminObj));
+            // Store strictly under admin-scoped keys so Doctor/Nurse/Attendant tabs are never overwritten
+            localStorage.setItem('jeevan_setu_admin_user', JSON.stringify(adminObj));
+            sessionStorage.setItem('jeevan_setu_admin_user', JSON.stringify(adminObj));
 
             // Update UI elements in header and sidebar
             const headerName = document.getElementById('header-admin-name');
@@ -1466,7 +1480,7 @@
             if (sidebarName) sidebarName.textContent = adminObj.full_name;
             if (sidebarRole) sidebarRole.textContent = 'Administrator';
             const row3Admin = document.getElementById('admin-row3-name-role');
-            if (row3Admin) row3Admin.textContent = `${adminObj.full_name} • System Administrator`;
+            if (row3Admin) row3Admin.textContent = `${adminObj.full_name} • Administrator`;
           }
         }
       }
@@ -1542,29 +1556,7 @@
       const existing = window.getAdminAuthToken();
       if (existing) return existing;
     }
-
-    try {
-      const res = await fetch('/api/v1/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: 'admin_js', password: 'Admin@123' })
-      });
-      if (res.ok) {
-        const json = await res.json();
-        if (json.success && json.data && json.data.token) {
-          const token = json.data.token;
-          localStorage.setItem('jeevan_setu_admin_token', token);
-          localStorage.setItem('jeevan_setu_token', token);
-          if (json.data.user) {
-            localStorage.setItem('jeevan_setu_admin_user', JSON.stringify(json.data.user));
-            localStorage.setItem('jeevan_setu_user', JSON.stringify(json.data.user));
-          }
-          return token;
-        }
-      }
-    } catch (e) {
-      console.warn('[Jeevan Setu] Admin session bootstrap warning:', e);
-    }
+    // Never silently authenticate using hardcoded admin credentials or overwrite other portal tokens
     return null;
   };
 
@@ -1577,17 +1569,53 @@
     return Object.assign(headers, extra);
   };
 
+  window.resolveAdminAuthHeaders = async function (extra = {}) {
+    let token = window.getAdminAuthToken();
+    if (!token && typeof window.ensureAdminSession === 'function') {
+      token = await window.ensureAdminSession();
+    }
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) {
+      headers['Authorization'] = 'Bearer ' + token;
+    }
+    return Object.assign(headers, extra);
+  };
+
   // Global Logout helper
-  window.logoutAdmin = function () {
-    localStorage.clear();
-    sessionStorage.clear();
+  window.logoutAdmin = async function () {
+    const token = window.getAdminAuthToken ? window.getAdminAuthToken() : '';
+    try {
+      if (token) {
+        await fetch('/api/v1/auth/logout', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + token }
+        }).catch(() => { });
+      }
+    } catch (e) { }
+    localStorage.removeItem('jeevan_setu_admin_token');
+    sessionStorage.removeItem('jeevan_setu_admin_token');
+    localStorage.removeItem('jeevan_setu_admin_user');
+    sessionStorage.removeItem('jeevan_setu_admin_user');
+    const sharedTok = localStorage.getItem('jeevan_setu_token') || sessionStorage.getItem('jeevan_setu_token');
+    if (sharedTok && isAdminToken(sharedTok)) {
+      localStorage.removeItem('jeevan_setu_token');
+      sessionStorage.removeItem('jeevan_setu_token');
+      localStorage.removeItem('token');
+      localStorage.removeItem('jeevan_setu_user');
+      sessionStorage.removeItem('jeevan_setu_user');
+      localStorage.removeItem('user');
+    }
     window.location.href = '../../Login/Login.html';
   };
 
   // Run on DOMContentLoaded or immediately
-  function initAdminPortal() {
+  async function initAdminPortal() {
     renderSidebarNav();
     renderSharedAdminHeader();
+    if (!window.getAdminAuthToken()) {
+      window.location.href = '../../Login/Login.html';
+      return;
+    }
     fetchAdminProfileLive();
 
     if (window.AutoRefreshManager) {

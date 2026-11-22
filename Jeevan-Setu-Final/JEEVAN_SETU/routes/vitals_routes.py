@@ -252,7 +252,17 @@ def get_latest_vitals(patient_id):
             'data': None
         }), 200
 
-    ews_info = EWSScore.get_latest(patient_id)
+    ews_info = None
+    if vitals.get('vital_id') is not None:
+        from database.db import db
+        ews_rows = db.execute_query(
+            "SELECT * FROM ews_scores WHERE vital_id = %s ORDER BY ews_id DESC LIMIT 1",
+            (vitals['vital_id'],), fetch=True
+        )
+        if ews_rows:
+            ews_info = ews_rows[0]
+    if not ews_info:
+        ews_info = EWSScore.get_latest(patient_id)
 
     return jsonify({
         'success': True,
@@ -451,13 +461,14 @@ def submit_patient_vitals(patient_id):
 
             # 8c. Insert recommendation record
             from_ward = patient.get('ward_type', 'ICU')
-            to_ward = 'HDU' if condition == 'Stable' else from_ward
+            to_ward = 'HDU' if (condition == 'Stable' and from_ward == 'ICU') else from_ward
+            rec_text = recommendation if (condition != 'Stable' or from_ward == 'ICU') else f"Continue {from_ward} Care"
             cursor.execute(
                 """INSERT INTO recommendations (patient_id, vital_id, ews_id,
                    from_ward, to_ward, score, recommendation_text, reason, status)
                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
                 (patient_id, vital_id, ews_id, from_ward, to_ward,
-                 total_score, recommendation,
+                 total_score, rec_text,
                  f'EWS Total: {total_score} — Condition: {condition}',
                  'auto')
             )
@@ -513,6 +524,10 @@ def submit_patient_vitals(patient_id):
                  f'(EWS: {total_score} — {condition})')
             )
 
+            cursor.execute("SELECT recorded_at FROM vitals WHERE vital_id = %s", (vital_id,))
+            ts_row = cursor.fetchone()
+            recorded_at_str = str(ts_row['recorded_at']) if ts_row and ts_row.get('recorded_at') else None
+
     except Exception as e:
         logger.exception("Error saving vitals transaction for patient %s: %s", patient_id, e)
         # Transaction is automatically rolled back by db.transaction() context manager
@@ -528,6 +543,8 @@ def submit_patient_vitals(patient_id):
         'data': {
             'patient_id': patient_id,
             'vital_id': vital_id,
+            'ews_id': ews_id,
+            'risk_level': risk_level,
             'vitals': {
                 'respiratory_rate': parsed['respiratory_rate'],
                 'heart_rate': parsed['heart_rate'],
@@ -544,7 +561,7 @@ def submit_patient_vitals(patient_id):
             'condition': condition,
             'recommendation': recommendation,
             'abnormal_parameters': ews_result['abnormal_parameters'],
-            'recorded_at': None  # Will be set by MySQL CURRENT_TIMESTAMP
+            'recorded_at': recorded_at_str
         }
     }), 201
 
@@ -586,8 +603,17 @@ def get_patient_latest_status(patient_id):
             'data': None
         }), 200
 
-    # Get latest EWS breakdown
-    ews_info = EWSScore.get_latest(patient_id)
+    # Get latest EWS breakdown matched strictly to the latest vital_id first
+    ews_info = None
+    if vitals.get('vital_id') is not None:
+        ews_rows = db.execute_query(
+            "SELECT * FROM ews_scores WHERE vital_id = %s ORDER BY ews_id DESC LIMIT 1",
+            (vitals['vital_id'],), fetch=True
+        )
+        if ews_rows:
+            ews_info = ews_rows[0]
+    if not ews_info:
+        ews_info = EWSScore.get_latest(patient_id)
 
     # Determine condition and recommendation from total score
     total_score = ews_info['total_score'] if ews_info else (vitals.get('ews_score', 0) or 0)
@@ -598,9 +624,14 @@ def get_patient_latest_status(patient_id):
         'patient_id': patient_id,
         'data': {
             'patient_id': patient_id,
+            'patient_code': patient.get('patient_code'),
             'patient_name': patient.get('name'),
             'ward_type': patient.get('ward_type'),
             'bed_number': patient.get('bed_number'),
+            'vital_id': vitals.get('vital_id'),
+            'ews_id': ews_info.get('ews_id') if ews_info else None,
+            'ews_vital_id': ews_info.get('vital_id') if ews_info else None,
+            'risk_level': ews_info.get('risk_level') if ews_info else None,
             'latest_vitals': {
                 'respiratory_rate': vitals.get('respiratory_rate'),
                 'heart_rate': vitals.get('heart_rate'),
@@ -614,9 +645,11 @@ def get_patient_latest_status(patient_id):
                 'temperature': ews_info.get('temp_score', 0) if ews_info else 0
             },
             'total_score': total_score,
+            'ews_score': total_score,
             'condition': decision['condition'],
             'recommendation': decision['recommendation'],
-            'recorded_at': str(vitals.get('recorded_at', ''))
+            'recorded_at': str(vitals.get('recorded_at', '')),
+            'calculated_at': str(ews_info.get('calculated_at', '')) if ews_info else None
         }
     }), 200
 
@@ -653,7 +686,8 @@ def get_patient_vitals_history(patient_id):
     # Join vitals with ews_scores for complete records
     records = db.execute_query(
         """SELECT v.vital_id, v.patient_id, v.respiratory_rate, v.heart_rate,
-                  v.blood_pressure_sys, v.temperature, v.ews_score, v.recorded_at,
+                  v.blood_pressure_sys, v.blood_pressure_dia, v.temperature, v.spo2, v.consciousness,
+                  v.ews_score, v.recorded_at,
                   e.rr_score, e.hr_score, e.bp_score, e.temp_score,
                   e.total_score, e.risk_level
            FROM vitals v
@@ -674,7 +708,12 @@ def get_patient_vitals_history(patient_id):
             'respiratory_rate': rec.get('respiratory_rate'),
             'heart_rate': rec.get('heart_rate'),
             'systolic_bp': rec.get('blood_pressure_sys'),
+            'diastolic_bp': rec.get('blood_pressure_dia'),
+            'blood_pressure_sys': rec.get('blood_pressure_sys'),
+            'blood_pressure_dia': rec.get('blood_pressure_dia'),
             'temperature': rec.get('temperature'),
+            'spo2': rec.get('spo2'),
+            'consciousness': rec.get('consciousness'),
             'scores': {
                 'respiratory_rate': rec.get('rr_score', 0) or 0,
                 'heart_rate': rec.get('hr_score', 0) or 0,
@@ -682,6 +721,7 @@ def get_patient_vitals_history(patient_id):
                 'temperature': rec.get('temp_score', 0) or 0
             },
             'total_score': total,
+            'risk_level': rec.get('risk_level'),
             'condition': decision['condition'],
             'recommendation': decision['recommendation'],
             'recorded_at': str(rec.get('recorded_at', ''))

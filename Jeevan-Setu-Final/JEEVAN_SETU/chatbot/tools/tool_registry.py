@@ -160,10 +160,10 @@ class ToolRegistry:
     ) -> List[ToolDefinition]:
         """
         Return only the tools permitted for `chat_mode` and `user_role`.
-        In `general` mode, MySQL patient tools are strictly excluded.
+        In `general` mode, all backend tools (MySQL patient and ChromaDB) are strictly excluded (LLM-only).
         """
         mode_norm = str(chat_mode or "").strip().lower()
-        if mode_norm not in ("patient", "general"):
+        if mode_norm != "patient":
             return []
 
         role_norm = str(user_role or "").strip().lower() if user_role else None
@@ -171,9 +171,6 @@ class ToolRegistry:
 
         for tool in self._tools.values():
             if mode_norm not in tool.allowed_chat_modes:
-                continue
-            # Double-lock: never expose mysql_patient tools in general mode
-            if mode_norm == "general" and tool.authorization_requirements.get("source_type") == "mysql_patient":
                 continue
             if role_norm:
                 allowed_roles = tool.authorization_requirements.get("allowed_roles", ALL_CLINICAL_ROLES)
@@ -223,11 +220,15 @@ class ToolRegistry:
         if mode_norm not in ("patient", "general"):
             return False, f"Invalid chat_mode '{chat_mode}'.", {}
 
-        # 1. Enforce chat-mode allowlist
-        if mode_norm not in tool_def.allowed_chat_modes or (
-            mode_norm == "general"
-            and tool_def.authorization_requirements.get("source_type") == "mysql_patient"
-        ):
+        # 1. Enforce chat-mode allowlist: General Chat is strictly LLM-only (zero tools)
+        if mode_norm == "general":
+            return (
+                False,
+                f"Tool '{clean_name}' is not permitted in '{mode_norm}' chat mode (LLM-only).",
+                {},
+            )
+
+        if mode_norm not in tool_def.allowed_chat_modes:
             return (
                 False,
                 f"Tool '{clean_name}' is not permitted in '{mode_norm}' chat mode.",
@@ -687,7 +688,7 @@ class ToolRegistry:
                     "requires_patient_auth": False,
                     "source_type": "chroma_knowledge",
                 },
-                allowed_chat_modes=("patient", "general"),
+                allowed_chat_modes=("patient",),
                 execution_fn=search_knowledge_base,
             )
         )
@@ -730,7 +731,7 @@ class ToolRegistry:
                     "requires_patient_auth": False,
                     "source_type": "chroma_knowledge",
                 },
-                allowed_chat_modes=("patient", "general"),
+                allowed_chat_modes=("patient",),
                 execution_fn=search_clinical_protocols,
             )
         )
@@ -773,7 +774,7 @@ class ToolRegistry:
                     "requires_patient_auth": False,
                     "source_type": "chroma_knowledge",
                 },
-                allowed_chat_modes=("patient", "general"),
+                allowed_chat_modes=("patient",),
                 execution_fn=search_hospital_sops,
             )
         )
@@ -816,7 +817,7 @@ class ToolRegistry:
                     "requires_patient_auth": False,
                     "source_type": "chroma_knowledge",
                 },
-                allowed_chat_modes=("patient", "general"),
+                allowed_chat_modes=("patient",),
                 execution_fn=search_approved_guidelines,
             )
         )
@@ -859,7 +860,7 @@ class ToolRegistry:
                     "requires_patient_auth": False,
                     "source_type": "chroma_knowledge",
                 },
-                allowed_chat_modes=("patient", "general"),
+                allowed_chat_modes=("patient",),
                 execution_fn=get_document_source,
             )
         )

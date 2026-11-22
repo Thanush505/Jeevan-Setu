@@ -72,12 +72,22 @@ def calculate_ews(vitals_data):
 
 
 def get_risk_level(score):
-    """Determine risk level based on EWS score."""
-    if score >= 7:
+    """Determine risk level based on authoritative persisted EWS thresholds."""
+    crit_th, high_th, med_th = 7, 5, 3
+    try:
+        from services.clinical_config_service import get_ews_thresholds
+        th = get_ews_thresholds()
+        crit_th = int(th.get('ews_critical_threshold', 7))
+        high_th = int(th.get('ews_high_threshold', 5))
+        med_th = int(th.get('ews_medium_threshold', 3))
+    except Exception:
+        pass
+
+    if score >= crit_th:
         return 'critical'
-    elif score >= 5:
+    elif score >= high_th:
         return 'high'
-    elif score >= 3:
+    elif score >= med_th:
         return 'medium'
     elif score >= 1:
         return 'low'

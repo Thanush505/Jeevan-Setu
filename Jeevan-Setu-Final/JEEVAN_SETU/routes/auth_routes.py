@@ -85,6 +85,18 @@ def logout():
     return redirect(url_for('auth.login'))
 
 
+@auth_bp.route('/forgot-password', methods=['GET'])
+def forgot_password_page():
+    """Render Forgot Password request page."""
+    return render_template('Login/Forgot_password.html')
+
+
+@auth_bp.route('/reset-password', methods=['GET'])
+def reset_password_page():
+    """Render Reset Password completion page."""
+    return render_template('Login/Reset_password.html')
+
+
 # ─────────────────────────────────────────────
 # User Management (Admin Only)
 # ─────────────────────────────────────────────

@@ -448,6 +448,9 @@
     // 6. DASHBOARD INTERCEPTOR HOOK (Connects to jeevan_setu_rag_chatbot.js)
     // ─────────────────────────────────────────────────────────────────────────
     function updateDashboardFromContext(context, text) {
+        if (typeof window.getCurrentChatMode === 'function' && window.getCurrentChatMode() === 'general') {
+            return;
+        }
         if (!context) return;
         currentPatientContext = context;
         if (context.patient) renderPatientOverview(context.patient);
@@ -460,22 +463,158 @@
     // 7. RESPONSIVE SEGMENT SWITCHER (For Mobile & Tablet < 1024px)
     // ─────────────────────────────────────────────────────────────────────────
     function switchMobileTab(tab) {
+        if (typeof window.getCurrentChatMode === 'function' && window.getCurrentChatMode() === 'general') {
+            return;
+        }
         const summaryCol = el('left-dashboard-column');
         const chatCol = el('right-chatbot-column');
         const tabSummaryBtn = el('mobile-tab-summary-btn');
         const tabChatBtn = el('mobile-tab-chat-btn');
+        const isDarkDoctor = dashboardRole === 'doctor' || dashboardRole === 'nurse';
+        const activeBtnClass = isDarkDoctor
+            ? 'flex-1 py-1.5 text-xs font-bold bg-blue-600 text-white shadow-xs rounded-lg transition-colors flex items-center justify-center gap-1'
+            : 'flex-1 py-2 text-xs font-bold bg-white text-blue-700 shadow-xs rounded-lg transition-colors flex items-center justify-center gap-1';
+        const inactiveBtnClass = isDarkDoctor
+            ? 'flex-1 py-1.5 text-xs font-semibold text-slate-400 hover:text-slate-200 transition-colors flex items-center justify-center gap-1'
+            : 'flex-1 py-2 text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors flex items-center justify-center gap-1';
 
         if (tab === 'chat') {
-            if (summaryCol) summaryCol.classList.add('hidden', 'lg:flex');
-            if (chatCol) chatCol.classList.remove('hidden');
-            if (tabSummaryBtn) tabSummaryBtn.className = 'flex-1 py-2 text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors';
-            if (tabChatBtn) tabChatBtn.className = 'flex-1 py-2 text-xs font-bold bg-white text-blue-700 shadow-xs rounded-lg transition-colors';
+            if (summaryCol) {
+                summaryCol.classList.add('hidden');
+                summaryCol.classList.add('lg:flex');
+                summaryCol.classList.remove('flex');
+            }
+            if (chatCol) {
+                chatCol.classList.remove('hidden');
+                chatCol.classList.add('flex');
+            }
+            if (tabSummaryBtn) tabSummaryBtn.className = inactiveBtnClass;
+            if (tabChatBtn) tabChatBtn.className = activeBtnClass;
         } else {
-            if (summaryCol) summaryCol.classList.remove('hidden');
-            if (chatCol) chatCol.classList.add('hidden', 'lg:flex');
-            if (tabSummaryBtn) tabSummaryBtn.className = 'flex-1 py-2 text-xs font-bold bg-white text-blue-700 shadow-xs rounded-lg transition-colors';
-            if (tabChatBtn) tabChatBtn.className = 'flex-1 py-2 text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors';
+            if (summaryCol) {
+                summaryCol.classList.remove('hidden');
+                summaryCol.classList.add('flex');
+            }
+            if (chatCol) {
+                chatCol.classList.add('hidden', 'lg:flex');
+                chatCol.classList.remove('flex');
+            }
+            if (tabSummaryBtn) tabSummaryBtn.className = activeBtnClass;
+            if (tabChatBtn) tabChatBtn.className = inactiveBtnClass;
         }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 7b. ADJUSTABLE HORIZONTAL SPLIT PANEL RESIZER (Desktop >= 1024px)
+    // ─────────────────────────────────────────────────────────────────────────
+    function initSplitPanelResizer(role) {
+        const container = el('main-workspace-container');
+        const leftCol = el('left-dashboard-column');
+        const rightCol = el('right-chatbot-column');
+        const divider = el('split-panel-divider');
+        if (!container || !leftCol || !rightCol || !divider) return;
+
+        const MIN_LEFT_PCT = 35;
+        const MAX_LEFT_PCT = 70;
+        const storageKey = `jeevan_setu_${role || 'doctor'}_split_left_pct`;
+
+        function clampPct(pct) {
+            return Math.min(MAX_LEFT_PCT, Math.max(MIN_LEFT_PCT, pct));
+        }
+
+        function applySplitPct(pct, persist = false) {
+            if (window.innerWidth < 1024) {
+                leftCol.style.flex = '';
+                leftCol.style.width = '';
+                rightCol.style.flex = '';
+                rightCol.style.minWidth = '';
+                return;
+            }
+            const clamped = clampPct(pct);
+            leftCol.style.flex = `0 0 ${clamped.toFixed(2)}%`;
+            leftCol.style.minWidth = '0';
+            rightCol.style.flex = '1 1 0%';
+            rightCol.style.minWidth = '0';
+            divider.setAttribute('aria-valuenow', String(Math.round(clamped)));
+            if (persist) {
+                try {
+                    localStorage.setItem(storageKey, String(clamped.toFixed(2)));
+                } catch (e) { }
+            }
+        }
+
+        function loadInitialSplit() {
+            let saved = 50;
+            try {
+                const raw = localStorage.getItem(storageKey);
+                if (raw !== null) {
+                    const parsed = parseFloat(raw);
+                    if (!isNaN(parsed)) saved = clampPct(parsed);
+                }
+            } catch (e) { }
+            applySplitPct(saved, false);
+        }
+
+        let isDragging = false;
+
+        function onPointerMove(e) {
+            if (!isDragging) return;
+            const rect = container.getBoundingClientRect();
+            if (!rect.width) return;
+            const clientX = e.clientX !== undefined ? e.clientX : (e.touches && e.touches[0] ? e.touches[0].clientX : 0);
+            const rawPct = ((clientX - rect.left) / rect.width) * 100;
+            applySplitPct(rawPct, false);
+        }
+
+        function stopDragging(e) {
+            if (!isDragging) return;
+            isDragging = false;
+            document.body.classList.remove('is-resizing-split');
+            divider.classList.remove('is-dragging');
+            window.removeEventListener('mousemove', onPointerMove);
+            window.removeEventListener('mouseup', stopDragging);
+            window.removeEventListener('pointermove', onPointerMove);
+            window.removeEventListener('pointerup', stopDragging);
+
+            const rect = container.getBoundingClientRect();
+            const leftRect = leftCol.getBoundingClientRect();
+            if (rect.width > 0) {
+                const finalPct = (leftRect.width / rect.width) * 100;
+                applySplitPct(finalPct, true);
+            }
+        }
+
+        divider.addEventListener('mousedown', (e) => {
+            if (window.innerWidth < 1024) return;
+            e.preventDefault();
+            isDragging = true;
+            document.body.classList.add('is-resizing-split');
+            divider.classList.add('is-dragging');
+            window.addEventListener('mousemove', onPointerMove);
+            window.addEventListener('mouseup', stopDragging);
+        });
+
+        divider.addEventListener('dblclick', () => {
+            if (window.innerWidth < 1024) return;
+            applySplitPct(50, true);
+        });
+
+        divider.addEventListener('keydown', (e) => {
+            if (window.innerWidth < 1024) return;
+            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+            e.preventDefault();
+            const rect = container.getBoundingClientRect();
+            const leftRect = leftCol.getBoundingClientRect();
+            const curPct = rect.width > 0 ? (leftRect.width / rect.width) * 100 : 50;
+            const delta = e.key === 'ArrowLeft' ? -2 : 2;
+            applySplitPct(curPct + delta, true);
+        });
+
+        window.addEventListener('resize', () => {
+            loadInitialSplit();
+        });
+
+        loadInitialSplit();
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -483,6 +622,7 @@
     // ─────────────────────────────────────────────────────────────────────────
     function initPatientSummaryAiDashboard(role = 'doctor') {
         dashboardRole = (role || 'doctor').toLowerCase();
+        initSplitPanelResizer(dashboardRole);
 
         // Bind copy & refresh buttons
         const copyBtn = el('dash-copy-summary-btn');
@@ -503,9 +643,9 @@
                         if (data && data.success && data.context) {
                             updateDashboardFromContext(data.context, data.text);
                         }
-                    }).catch(() => {});
+                    }).catch(() => { });
                 }
-            } catch (e) {}
+            } catch (e) { }
             return response;
         };
     }
@@ -518,4 +658,3 @@
     window.switchMobileTab = switchMobileTab;
 
 })(window);
-

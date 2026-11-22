@@ -276,28 +276,75 @@ class PatientQRToken:
                FROM patient_qr_tokens t
                JOIN patients p ON t.patient_id = p.patient_id
                LEFT JOIN users u ON p.assigned_doctor = u.user_id
-               WHERE t.token_hash = %s OR t.access_code = %s OR p.patient_code = %s
+               WHERE t.token_hash = %s OR t.access_code = %s
                ORDER BY t.is_active DESC, t.token_id DESC""",
-            (h, token_clean, token_clean), fetch=True
+            (h, token_clean), fetch=True
         )
 
+        token_ref = hashlib.sha256(token_clean.encode('utf-8')).hexdigest()[:12]
+
         if not records:
+            try:
+                AuditLog.log(
+                    action='qr_validation_failed',
+                    entity_type='qr_token',
+                    description=f"Invalid QR/access token attempt (ref:{token_ref})"
+                )
+            except Exception:
+                pass
             return {
                 'valid': False,
                 'status': 'not_found',
-                'error': 'This QR code is not recognized. Please contact hospital staff.',
+                'error': 'Invalid or expired patient access pass. Please contact hospital staff for a new pass.',
                 'token_data': None
             }
 
         token = dict(records[0])
 
+        # Enforce strict patient_id binding if token encodes JS-QR-P<id>-...
+        if token_clean.startswith("JS-QR-P"):
+            try:
+                prefix_pid = int(token_clean.split("JS-QR-P", 1)[1].split("-", 1)[0])
+                if prefix_pid != int(token['patient_id']):
+                    try:
+                        AuditLog.log(
+                            action='qr_validation_mismatch',
+                            entity_type='patient',
+                            entity_id=token['patient_id'],
+                            description=f"QR token patient mismatch detected (ref:{token_ref})"
+                        )
+                    except Exception:
+                        pass
+                    return {
+                        'valid': False,
+                        'status': 'not_found',
+                        'error': 'Invalid or expired patient access pass. Please contact hospital staff for a new pass.',
+                        'token_data': None
+                    }
+            except (ValueError, IndexError):
+                return {
+                    'valid': False,
+                    'status': 'not_found',
+                    'error': 'Invalid or expired patient access pass. Please contact hospital staff for a new pass.',
+                    'token_data': None
+                }
+
         # Check if QR has expired
         exp = token.get('expires_at')
         if exp and isinstance(exp, datetime) and exp < datetime.now():
+            try:
+                AuditLog.log(
+                    action='qr_validation_expired',
+                    entity_type='patient',
+                    entity_id=token['patient_id'],
+                    description=f"Expired QR access attempt for Patient #{token['patient_id']} (ref:{token_ref})"
+                )
+            except Exception:
+                pass
             return {
                 'valid': False,
                 'status': 'expired',
-                'error': 'This QR code has expired. Please contact hospital staff.',
+                'error': 'Invalid or expired patient access pass. Please contact hospital staff for a new pass.',
                 'token_data': token,
                 'patient_id': token['patient_id'],
                 'patient_code': token.get('patient_code')
@@ -305,10 +352,19 @@ class PatientQRToken:
 
         # Check if QR was explicitly revoked or replaced
         if not token.get('is_active'):
+            try:
+                AuditLog.log(
+                    action='qr_validation_revoked',
+                    entity_type='patient',
+                    entity_id=token['patient_id'],
+                    description=f"Revoked QR access attempt for Patient #{token['patient_id']} (ref:{token_ref})"
+                )
+            except Exception:
+                pass
             return {
                 'valid': False,
                 'status': 'revoked',
-                'error': 'This patient access QR has been disabled, revoked or replaced. Please contact hospital staff.',
+                'error': 'Invalid or expired patient access pass. Please contact hospital staff for a new pass.',
                 'token_data': token,
                 'patient_id': token['patient_id'],
                 'patient_code': token.get('patient_code')
@@ -316,10 +372,19 @@ class PatientQRToken:
 
         # Check patient admission status
         if token.get('patient_status') != 'admitted':
+            try:
+                AuditLog.log(
+                    action='qr_validation_discharged',
+                    entity_type='patient',
+                    entity_id=token['patient_id'],
+                    description=f"QR access attempt for discharged Patient #{token['patient_id']} (ref:{token_ref})"
+                )
+            except Exception:
+                pass
             return {
                 'valid': False,
                 'status': 'patient_discharged',
-                'error': 'Patient has been discharged. QR access session cannot be opened.',
+                'error': 'Invalid or expired patient access pass. Please contact hospital staff for a new pass.',
                 'token_data': token,
                 'patient_id': token['patient_id'],
                 'patient_code': token.get('patient_code')

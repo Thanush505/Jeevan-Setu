@@ -170,8 +170,8 @@ def approve_decision(recommendation_id):
     if not rec:
         return jsonify({'success': False, 'error': f'Recommendation with ID {recommendation_id} not found'}), 404
 
-    # Check stale status
-    if rec.get('status') != 'pending':
+    # Check already-decided status (allow 'pending' and 'auto')
+    if rec.get('status') in ('approved', 'rejected'):
         return jsonify({
             'success': False,
             'error': f'This transfer recommendation is no longer pending approval (current status: {rec.get("status")}).'
@@ -205,7 +205,8 @@ def approve_decision(recommendation_id):
     current_condition = decision.get('condition')
 
     # If recommendation is transfer to HDU but patient condition is no longer Stable:
-    if 'HDU' in str(rec.get('recommendation_text', '')) and current_condition != 'Stable':
+    is_hdu_transfer = (rec.get('to_ward') == 'HDU' or 'HDU' in str(rec.get('recommendation_text', '')))
+    if is_hdu_transfer and current_condition != 'Stable':
         AuditLog.log(
             action='DECISION_APPROVAL_REJECTED_STALE',
             user_id=user_id,
@@ -220,22 +221,91 @@ def approve_decision(recommendation_id):
             'error': "Transfer approval is no longer valid because the patient's current clinical status has changed."
         }), 409
 
-    # 4. Perform atomic approval transaction
-    Recommendation.update_status(recommendation_id, status='approved', decided_by=user_id)
+    # 4. Perform atomic approval & execute transfer if ICU -> HDU with allocated bed
+    from models.transfer_model import Transfer
 
-    # Sync any linked transfer record
+    dest_ward = rec.get('to_ward') or 'HDU'
+    transfer_exec = None
+    data = request.get_json(silent=True) or {}
+    remarks = data.get('remarks') or 'Approved by attending doctor'
+
+    # Check if there is an open pending transfer for this patient
+    pending_tf = db.execute_query(
+        """SELECT transfer_id FROM transfers
+           WHERE patient_id = %s AND status = 'pending'
+           ORDER BY transfer_id DESC LIMIT 1""",
+        (patient_id,), fetch='one'
+    )
+
+    if is_hdu_transfer and patient.get('ward_type') == 'ICU':
+        tf_id = pending_tf['transfer_id'] if pending_tf else None
+        if not tf_id and patient.get('bed_id'):
+            tf_id = Transfer.request_transfer(
+                patient_id=patient_id,
+                from_ward='ICU',
+                to_ward=dest_ward,
+                requested_by=user_id,
+                recommendation_id=recommendation_id,
+                reason=remarks
+            )
+        if tf_id:
+            try:
+                transfer_exec = Transfer.approve_transfer(
+                    transfer_id=tf_id,
+                    approved_by=user_id,
+                    to_ward=dest_ward,
+                    remarks=remarks
+                )
+            except ValueError as e:
+                err_msg = str(e)
+                status_code = 409 if ('already' in err_msg.lower() or 'no longer pending' in err_msg.lower()) else 400
+                return jsonify({'success': False, 'error': err_msg}), status_code
+
+    # Ensure linked recommendation and all open matching recommendations for patient are approved
     db.execute_query(
-        """UPDATE transfers 
+        """UPDATE recommendations
+           SET status = 'approved', decided_by = %s, decided_at = NOW()
+           WHERE patient_id = %s
+             AND (
+                 recommendation_id = %s
+                 OR (status IN ('pending', 'auto') AND (to_ward = %s OR recommendation_text LIKE '%%HDU%%'))
+             )""",
+        (user_id, patient_id, recommendation_id, dest_ward)
+    )
+
+    # Sync any remaining pending transfer record
+    db.execute_query(
+        """UPDATE transfers
            SET status = 'approved', approved_by = %s, completed_at = NOW(), updated_at = NOW()
            WHERE (recommendation_id = %s OR patient_id = %s) AND status = 'pending'""",
         (user_id, recommendation_id, patient_id)
     )
 
-    # Acknowledge / resolve any pending transfer alerts for this patient
+    # Acknowledge & dismiss pending transfer alerts for this patient
     db.execute_query(
-        """UPDATE alerts SET is_acknowledged = TRUE, acknowledged_by = %s, acknowledged_at = NOW()
-           WHERE patient_id = %s AND parameter = 'transfer_pending' AND is_acknowledged = FALSE""",
-        (user_id, patient_id)
+        """UPDATE alerts
+           SET is_acknowledged = TRUE,
+               acknowledged_by = %s,
+               acknowledged_at = NOW(),
+               is_dismissed = TRUE,
+               dismissed_by = %s,
+               dismissed_at = NOW(),
+               status = 'DISMISSED'
+           WHERE patient_id = %s
+             AND (parameter = 'transfer_pending' OR alert_type = 'TRANSFER')
+             AND (is_acknowledged = FALSE OR is_dismissed = FALSE)""",
+        (user_id, user_id, patient_id)
+    )
+
+    # Mark prior pending-transfer notifications read
+    db.execute_query(
+        """UPDATE notifications
+           SET is_read = 1, read_at = NOW()
+           WHERE patient_id = %s
+             AND type = 'transfer'
+             AND title NOT LIKE '%%TRANSFER APPROVED%%'
+             AND is_read = 0""",
+        (patient_id,)
     )
 
     doctor_name = getattr(user, 'full_name', 'Doctor')
@@ -244,31 +314,34 @@ def approve_decision(recommendation_id):
         user_id=user_id,
         entity_type='recommendation',
         entity_id=recommendation_id,
-        new_value={'status': 'approved'},
+        new_value={'status': 'approved', 'transfer_id': transfer_exec.get('transfer_id') if transfer_exec else None},
         ip_address=request.remote_addr,
         description=f"Approved transfer recommendation #{recommendation_id} for patient {patient.get('name')} by Dr. {doctor_name}"
     )
 
-    # 5. Notify assigned nurse of approval
-    try:
-        assigned_nurse = patient.get('assigned_nurse')
-        if assigned_nurse:
-            Notification.create(
-                user_id=assigned_nurse,
-                title=f"[TRANSFER APPROVED] {patient.get('name')}",
-                message=f"Transfer recommendation for {patient.get('name')} (#{patient.get('patient_code', '')}) has been approved by Dr. {doctor_name}.",
-                notif_type='TRANSFER',
-                patient_id=patient_id,
-                severity='TRANSFER'
-            )
-    except Exception as e:
-        print(f"[DECISION APPROVE] Warning notifying nurse: {e}")
+    # 5. Notify assigned nurse of approval if Transfer.approve_transfer didn't already send one
+    if not transfer_exec:
+        try:
+            assigned_nurse = patient.get('assigned_nurse')
+            if assigned_nurse:
+                Notification.create(
+                    user_id=assigned_nurse,
+                    title=f"[TRANSFER APPROVED] {patient.get('name')}",
+                    message=f"Transfer recommendation for {patient.get('name')} (#{patient.get('patient_code', '')}) has been approved by Dr. {doctor_name}.",
+                    notif_type='TRANSFER',
+                    patient_id=patient_id,
+                    severity='TRANSFER'
+                )
+        except Exception as e:
+            print(f"[DECISION APPROVE] Warning notifying nurse: {e}")
 
     return jsonify({
         'success': True,
         'message': f"Transfer recommendation #{recommendation_id} for {patient.get('name')} approved successfully by Dr. {doctor_name}",
         'status': 'approved',
-        'recommendation_id': recommendation_id
+        'recommendation_id': recommendation_id,
+        'transfer_id': transfer_exec.get('transfer_id') if transfer_exec else None,
+        'assigned_bed': transfer_exec.get('to_bed_number') if transfer_exec else None
     }), 200
 
 

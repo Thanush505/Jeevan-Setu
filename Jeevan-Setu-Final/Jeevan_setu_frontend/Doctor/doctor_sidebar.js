@@ -12,16 +12,14 @@
     if (path.includes('doctor_dashboard')) return 'dashboard';
     if (path.includes('doctor_my_patients')) return 'my_patients';
     if (path.includes('doctor_all_patients')) return 'all_patients';
-    if (path.includes('doctor_patient_search')) return 'patient_search';
     if (path.includes('doctor_ews_calculator')) return 'ews_calculator';
+    if (path.includes('doctor_medication_orders')) return 'medication_orders';
     if (path.includes('doctor_transfer_recommendations')) return 'transfer_recommendations';
     if (path.includes('doctor_ews_trends')) return 'ews_trends';
     if (path.includes('doctor_patient_summary_ai')) return 'patient_summary_ai';
     if (path.includes('doctor_pending_approvals')) return 'pending_approvals';
     if (path.includes('doctor_alerts_notifications')) return 'alerts_notifications';
     if (path.includes('doctor_patient_reports')) return 'patient_reports';
-    if (path.includes('doctor_transfer_reports')) return 'transfer_reports';
-    if (path.includes('doctor_audit_logs')) return 'audit_logs';
     if (path.includes('doctor_settings_jeevan')) return 'settings';
     return '';
   }
@@ -32,6 +30,13 @@
       link.id = 'jeevan-responsive-unified-styles';
       link.rel = 'stylesheet';
       link.href = '/static/css/responsive_unified.css';
+      document.head.appendChild(link);
+    }
+    if (!document.getElementById('jeevan-portal-header-css')) {
+      const link = document.createElement('link');
+      link.id = 'jeevan-portal-header-css';
+      link.rel = 'stylesheet';
+      link.href = '/static/css/portal_header.css';
       document.head.appendChild(link);
     }
     if (!document.getElementById('jeevan-dropdown-enhancer-js')) {
@@ -72,8 +77,11 @@
         }
         body.doctor-sidebar-collapsed .pl-64,
         body.doctor-sidebar-collapsed .lg\\:pl-64,
-        body.doctor-sidebar-collapsed .md\\:pl-64 {
+        body.doctor-sidebar-collapsed .md\\:pl-64,
+        body.doctor-sidebar-collapsed .ml-64,
+        body.doctor-sidebar-collapsed .lg\\:ml-64 {
           padding-left: 0 !important;
+          margin-left: 0 !important;
         }
         body.doctor-sidebar-collapsed .left-64,
         body.doctor-sidebar-collapsed header.fixed {
@@ -181,13 +189,36 @@
     document.head.appendChild(style);
   }
 
-  window.toggleMobileDoctorSidebar = function (event) {
-    if (event) event.stopPropagation();
+  let lastDoctorToggleTime = 0;
+
+  window.openMobileDoctorSidebar = function () {
     const backdrop = document.getElementById('doctor-sidebar-backdrop');
+    document.body.classList.add('sidebar-mobile-open');
+    if (backdrop) backdrop.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  };
+
+  window.closeMobileDoctorSidebar = function () {
+    const backdrop = document.getElementById('doctor-sidebar-backdrop');
+    document.body.classList.remove('sidebar-mobile-open');
+    if (backdrop) backdrop.classList.add('hidden');
+    document.body.style.overflow = '';
+  };
+
+  window.toggleMobileDoctorSidebar = function (event) {
+    if (event) {
+      if (typeof event.stopPropagation === 'function') event.stopPropagation();
+      if (typeof event.preventDefault === 'function') event.preventDefault();
+    }
+    const now = Date.now();
+    if (now - lastDoctorToggleTime < 280) return;
+    lastDoctorToggleTime = now;
+
     if (window.innerWidth <= 1024) {
-      const isOpen = document.body.classList.toggle('sidebar-mobile-open');
-      if (backdrop) {
-        backdrop.classList.toggle('hidden', !isOpen);
+      if (document.body.classList.contains('sidebar-mobile-open')) {
+        window.closeMobileDoctorSidebar();
+      } else {
+        window.openMobileDoctorSidebar();
       }
     } else {
       document.body.classList.toggle('doctor-sidebar-collapsed');
@@ -207,10 +238,10 @@
     if (!backdrop) {
       backdrop = document.createElement('div');
       backdrop.id = 'doctor-sidebar-backdrop';
-      backdrop.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 lg:hidden hidden transition-opacity';
-      backdrop.addEventListener('click', () => {
-        document.body.classList.remove('sidebar-mobile-open');
-        backdrop.classList.add('hidden');
+      backdrop.className = 'fixed inset-0 bg-[#0b1528]/80 backdrop-blur-sm z-50 lg:hidden hidden transition-opacity';
+      backdrop.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.closeMobileDoctorSidebar();
       });
       document.body.appendChild(backdrop);
     }
@@ -225,7 +256,10 @@
       closeBtn.className = 'lg:hidden text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer';
       closeBtn.setAttribute('aria-label', 'Close navigation menu');
       closeBtn.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>`;
-      closeBtn.addEventListener('click', window.toggleMobileDoctorSidebar);
+      closeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.closeMobileDoctorSidebar();
+      });
       brandBar.appendChild(closeBtn);
     }
 
@@ -233,15 +267,24 @@
     aside.querySelectorAll('a.sidebar-nav-item').forEach(link => {
       link.addEventListener('click', () => {
         if (window.innerWidth <= 1024) {
-          document.body.classList.remove('sidebar-mobile-open');
-          if (backdrop) backdrop.classList.add('hidden');
+          window.closeMobileDoctorSidebar();
         }
       });
     });
 
-    // 3. Ensure every page's top header has a working mobile hamburger button
+    // Close on Escape key
+    if (!window._doctorDrawerEscapeBound) {
+      window._doctorDrawerEscapeBound = true;
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && document.body.classList.contains('sidebar-mobile-open')) {
+          window.closeMobileDoctorSidebar();
+        }
+      });
+    }
+
+    // 3. Ensure header has a working mobile hamburger button without duplicate event bindings
     const header = document.querySelector('header');
-    if (header) {
+    if (header && !header.hasAttribute('data-portal-common-header')) {
       let existingHamburger = null;
       const buttons = header.querySelectorAll('button');
       buttons.forEach(btn => {
@@ -249,7 +292,7 @@
         const d = svgPath ? (svgPath.getAttribute('d') || '') : '';
         const iconSpan = btn.querySelector('.material-symbols-outlined');
         const iconText = iconSpan ? iconSpan.textContent.trim() : '';
-        if (d.includes('M4 6h16') || d.includes('M3 12') || iconText === 'menu') {
+        if (d.includes('M4 6h16') || d.includes('M3 12') || iconText === 'menu' || btn.id === 'doctor-mobile-menu-btn' || btn.id === 'doctor-sidebar-toggle') {
           existingHamburger = btn;
         }
       });
@@ -258,6 +301,7 @@
         existingHamburger.id = 'doctor-mobile-menu-btn';
         existingHamburger.setAttribute('aria-label', 'Toggle navigation menu');
         existingHamburger.classList.add('cursor-pointer');
+        existingHamburger.removeAttribute('onclick'); // Eliminate inline onclick to prevent double-firing!
         if (!existingHamburger.hasAttribute('data-mobile-bound')) {
           existingHamburger.setAttribute('data-mobile-bound', 'true');
           existingHamburger.addEventListener('click', window.toggleMobileDoctorSidebar);
@@ -269,7 +313,7 @@
         hamburgerBtn.type = 'button';
         hamburgerBtn.setAttribute('aria-label', 'Toggle navigation menu');
         hamburgerBtn.setAttribute('data-mobile-bound', 'true');
-        hamburgerBtn.className = 'lg:hidden p-2 mr-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors focus:outline-none cursor-pointer flex-shrink-0';
+        hamburgerBtn.className = 'lg:hidden p-2 mr-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors focus:outline-none cursor-pointer flex-shrink-0';
         hamburgerBtn.innerHTML = `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>`;
         hamburgerBtn.addEventListener('click', window.toggleMobileDoctorSidebar);
 
@@ -291,7 +335,24 @@
     });
   }
 
+  function ensureMedicationOrdersNavLink() {
+    if (document.querySelector('.sidebar-nav-item[data-page="medication_orders"]')) return;
+    const ewsLink = document.querySelector('.sidebar-nav-item[data-page="ews_calculator"]');
+    const ewsLi = ewsLink ? ewsLink.closest('li') : null;
+    if (!ewsLi || !ewsLi.parentElement) return;
+    const li = document.createElement('li');
+    li.innerHTML = `
+      <a href="../Doctor_medication_orders/Doctor_medication_orders.html" data-page="medication_orders"
+        class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
+        <span class="material-symbols-outlined mr-3 text-[20px] text-slate-400 group-hover:text-cyan-400 transition-colors">medication</span>
+        <span>Medication Orders</span>
+      </a>
+    `;
+    ewsLi.parentElement.insertBefore(li, ewsLi.nextSibling);
+  }
+
   function highlightActiveSidebarItem() {
+    ensureMedicationOrdersNavLink();
     const activeKey = detectActivePage();
     if (!activeKey) return;
 
@@ -318,7 +379,25 @@
   }
 
   function getAuthToken() {
-    return localStorage.getItem('jeevan_setu_token') || localStorage.getItem('token') || sessionStorage.getItem('jeevan_setu_token') || sessionStorage.getItem('token') || '';
+    if (window.JeevanSetuPortalHeader && typeof window.JeevanSetuPortalHeader.getPortalToken === 'function') {
+      return window.JeevanSetuPortalHeader.getPortalToken('doctor');
+    }
+    const isDoctorJwt = (t) => {
+      if (!t || typeof t !== 'string' || t.split('.').length !== 3) return false;
+      try {
+        const b64 = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+        const payload = JSON.parse(atob(b64));
+        if (payload.exp && Date.now() >= payload.exp * 1000) return false;
+        return String(payload.role || '').toLowerCase() === 'doctor';
+      } catch (e) { return false; }
+    };
+    for (const store of [localStorage, sessionStorage]) {
+      for (const key of ['jeevan_setu_doctor_token', 'jeevan_setu_token', 'token']) {
+        const candidate = store.getItem(key);
+        if (isDoctorJwt(candidate)) return candidate;
+      }
+    }
+    return '';
   }
 
   function getAuthHeaders() {
@@ -334,11 +413,13 @@
   let isDoctorAvailabilityUpdating = false;
 
   try {
-    const cached = localStorage.getItem('jeevan_setu_user');
+    const cached = localStorage.getItem('jeevan_setu_doctor_user') || sessionStorage.getItem('jeevan_setu_doctor_user') || localStorage.getItem('jeevan_setu_user');
     if (cached) {
       const cachedUser = JSON.parse(cached);
-      if (cachedUser.availability) currentDoctorAvailability = cachedUser.availability;
-      else if (cachedUser.doctor_details && cachedUser.doctor_details.availability) currentDoctorAvailability = cachedUser.doctor_details.availability;
+      if (String(cachedUser.role || '').toLowerCase() === 'doctor') {
+        if (cachedUser.availability) currentDoctorAvailability = cachedUser.availability;
+        else if (cachedUser.doctor_details && cachedUser.doctor_details.availability) currentDoctorAvailability = cachedUser.doctor_details.availability;
+      }
     }
   } catch (e) { }
 
@@ -389,16 +470,14 @@
       'dashboard': 'Doctor Dashboard',
       'my_patients': 'My Assigned Patients',
       'all_patients': 'All Patients Directory',
-      'patient_search': 'Patient Search',
       'ews_calculator': 'EWS Calculator',
+      'medication_orders': 'Medication Orders',
       'transfer_recommendations': 'Transfer DSS',
       'ews_trends': 'EWS Trends & Vitals',
       'patient_summary_ai': 'Clinical AI Assistant',
       'pending_approvals': 'Pending ICU Transfers',
       'alerts_notifications': 'Alerts & Notifications',
       'patient_reports': 'Patient Clinical Reports',
-      'transfer_reports': 'Transfer DSS Reports',
-      'audit_logs': 'System Audit Logs',
       'settings': 'Doctor Profile & Settings'
     };
     if (titleMap[activeKey]) return titleMap[activeKey];
@@ -408,145 +487,49 @@
   }
 
   function getStoredDoctorUser() {
-    try {
-      const raw = localStorage.getItem('jeevan_setu_user') || sessionStorage.getItem('jeevan_setu_user');
+    if (window.JeevanSetuPortalHeader) {
+      const raw = window.JeevanSetuPortalHeader.getStoredPortalUser('doctor');
       if (raw) {
-        const u = JSON.parse(raw);
-        const rawName = u.full_name || u.name || u.username || 'Dr. Thanush H';
-        const formattedName = rawName.startsWith('Dr.') ? rawName : `Dr. ${rawName}`;
-        const specialization = (u.doctor_details && u.doctor_details.specialization) || u.specialization || u.department || 'General Medicine';
+        const rawName = raw.full_name || raw.name || raw.username || 'Doctor';
+        const formattedName = /^dr\.?\s/i.test(rawName) ? rawName : `Dr. ${rawName}`;
+        const specialization = (raw.doctor_details && raw.doctor_details.specialization) || raw.specialization || raw.department || 'Consultant Intensivist';
         let avail = currentDoctorAvailability || 'active';
-        if (u.availability) avail = u.availability;
-        else if (u.doctor_details && u.doctor_details.availability) avail = u.doctor_details.availability;
-        const avatar = u.avatar || 'https://lh3.googleusercontent.com/aida-public/AB6AXuDMEbtSCl4pEF41D5sTxFOToWhBlcIEOBQjfl1K2nHP6aRqaABpczGfDsSDBmg2I1XtDztWaaFaMkIPzuo4g0PjfBw2GwnJoOLiLL3ZkNVB595rBpr-CmvzwhjzLpLSgYHFttDeW1wz13KJLhsrtGXyQEr0uKQ7_TJ6feRDAojxvos5gEWmk2bV96eoeG8262vMS0v1-wWhNvm1RpwjO0bs_Y5R1bfuSxzjm_rlLotdR6LG1TX15vUtrRIBPHD-4alPvgARBNNYmg';
+        if (raw.availability) avail = raw.availability;
+        else if (raw.doctor_details && raw.doctor_details.availability) avail = raw.doctor_details.availability;
         return {
           name: formattedName,
           dept: specialization,
-          avatar: avatar,
+          avatar: raw.avatar || '',
           availability: avail
         };
       }
-    } catch (e) { }
+    }
     return {
-      name: 'Dr. Thanush H',
-      dept: 'General Medicine',
-      avatar: 'https://lh3.googleusercontent.com/aida-public/AB6AXuDMEbtSCl4pEF41D5sTxFOToWhBlcIEOBQjfl1K2nHP6aRqaABpczGfDsSDBmg2I1XtDztWaaFaMkIPzuo4g0PjfBw2GwnJoOLiLL3ZkNVB595rBpr-CmvzwhjzLpLSgYHFttDeW1wz13KJLhsrtGXyQEr0uKQ7_TJ6feRDAojxvos5gEWmk2bV96eoeG8262vMS0v1-wWhNvm1RpwjO0bs_Y5R1bfuSxzjm_rlLotdR6LG1TX15vUtrRIBPHD-4alPvgARBNNYmg',
+      name: 'Doctor',
+      dept: 'ICU Clinical Portal',
+      avatar: '',
       availability: currentDoctorAvailability || 'active'
     };
   }
 
   function renderSharedDoctorHeader() {
     injectDoctorResponsiveStyles();
-
-    let header = document.querySelector('header.doctor-top-header, header[data-purpose="doctor-header"], header');
-    if (!header) {
-      const mainContainer = document.querySelector('main, .pl-64, body > div');
-      header = document.createElement('header');
-      if (mainContainer) mainContainer.insertBefore(header, mainContainer.firstChild);
-      else document.body.insertBefore(header, document.body.firstChild);
+    if (window.JeevanSetuPortalHeader) {
+      window.JeevanSetuPortalHeader.renderCommonHeader('doctor');
+      return;
     }
-
-    // Preserve any custom selected ward value if one existed
-    let selectedWard = 'ICU - General Ward';
-    const existingSelect = header.querySelector('select');
-    if (existingSelect && existingSelect.value) {
-      selectedWard = existingSelect.value;
+    if (!document.getElementById('jeevan-portal-header-js')) {
+      const scr = document.createElement('script');
+      scr.id = 'jeevan-portal-header-js';
+      scr.src = '/static/js/portal_header.js';
+      scr.onload = function () {
+        if (window.JeevanSetuPortalHeader) {
+          window.JeevanSetuPortalHeader.renderCommonHeader('doctor');
+          syncLiveDoctorHeader();
+        }
+      };
+      document.head.appendChild(scr);
     }
-
-    header.className = 'doctor-top-header portal-header bg-[#0b1528] text-white border-b border-slate-700/80 sticky top-0 z-40 transition-all duration-300 shadow-md';
-    header.setAttribute('data-purpose', 'doctor-header');
-
-    const pageTitle = getDoctorPageTitle();
-    const doc = getStoredDoctorUser();
-    const isActive = (currentDoctorAvailability || doc.availability) === 'active';
-
-    header.innerHTML = `
-      <!-- ROW 1: [☰ Menu] [Logo / Page Title] [Mobile Profile Avatar] -->
-      <div class="doctor-header-row-1 flex items-center justify-between w-full">
-        <!-- Left: Hamburger Toggle + Brand / Page Title -->
-        <div class="flex items-center gap-2.5 sm:gap-3 flex-shrink-0">
-          <button id="doctor-sidebar-toggle" type="button" class="text-slate-300 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition-colors focus:outline-none cursor-pointer flex-shrink-0" aria-label="Toggle navigation menu" onclick="window.toggleMobileDoctorSidebar(event)">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-            </svg>
-          </button>
-          <div class="flex items-center gap-2">
-            <img src="/assets/jeevan_setu_logo.png" class="w-6 h-6 object-contain hidden sm:inline-block flex-shrink-0" alt="Logo" onerror="this.onerror=null; this.src='../../assets/jeevan_setu_logo.png';" />
-            <h2 id="doctor-page-title" class="font-bold text-white text-base sm:text-lg tracking-tight truncate">${escapeHtml(pageTitle)}</h2>
-          </div>
-        </div>
-
-        <!-- Right (Mobile Only): Profile Avatar with Online indicator -->
-        <div class="doctor-header-mobile-profile">
-          <div class="relative cursor-pointer p-0.5" id="doctor-mobile-avatar-trigger" title="${escapeHtml(doc.name)} (${escapeHtml(doc.dept)})">
-            <img id="doctor-mobile-avatar-img" class="w-8 h-8 rounded-full object-cover ring-2 ring-cyan-500/50 shadow-sm" src="${doc.avatar}" alt="${escapeHtml(doc.name)}" onerror="this.onerror=null; this.src='https://lh3.googleusercontent.com/aida-public/AB6AXuDMEbtSCl4pEF41D5sTxFOToWhBlcIEOBQjfl1K2nHP6aRqaABpczGfDsSDBmg2I1XtDztWaaFaMkIPzuo4g0PjfBw2GwnJoOLiLL3ZkNVB595rBpr-CmvzwhjzLpLSgYHFttDeW1wz13KJLhsrtGXyQEr0uKQ7_TJ6feRDAojxvos5gEWmk2bV96eoeG8262vMS0v1-wWhNvm1RpwjO0bs_Y5R1bfuSxzjm_rlLotdR6LG1TX15vUtrRIBPHD-4alPvgARBNNYmg';" />
-            <span id="doctor-mobile-avatar-dot" class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full ${isActive ? 'bg-emerald-500' : 'bg-rose-500'} ring-2 ring-[#0b1528]"></span>
-          </div>
-        </div>
-      </div>
-
-      <!-- ROW 2: [Ward Selector] [Active/Inactive Availability] [Sync Indicator] [Desktop Profile] -->
-      <div class="doctor-header-row-2 flex items-center justify-between w-full">
-        <!-- Left: Ward Selector -->
-        <div class="doctor-header-ward-wrap relative flex items-center">
-          <select id="doctor-ward-select" class="bg-slate-800 text-slate-200 border border-slate-700 text-xs rounded-lg px-2.5 py-1.5 focus:ring-1 focus:ring-cyan-500 focus:outline-none cursor-pointer">
-            <option value="ICU - General Ward" ${selectedWard === 'ICU - General Ward' ? 'selected' : ''}>ICU - General Ward</option>
-            <option value="HDU - Cardiac" ${selectedWard === 'HDU - Cardiac' ? 'selected' : ''}>HDU - Cardiac</option>
-            <option value="ICU - Trauma" ${selectedWard === 'ICU - Trauma' ? 'selected' : ''}>ICU - Trauma</option>
-            <option value="HDU - Step-down" ${selectedWard === 'HDU - Step-down' ? 'selected' : ''}>HDU - Step-down</option>
-          </select>
-        </div>
-
-        <!-- Right: Availability + Sync Indicator + Desktop Profile -->
-        <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0">
-          <!-- Availability Controls -->
-          <div id="doctor-availability-wrapper" class="flex items-center flex-shrink-0">
-            <div id="doctor-availability-container" class="flex items-center bg-slate-800/80 p-0.5 rounded-lg border border-slate-700 shadow-2xs select-none" data-availability="${currentDoctorAvailability}">
-              <button id="doc-btn-active" type="button" onclick="window.changeDoctorAvailability('active')"
-                class="flex items-center gap-1.5 px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md transition-all duration-200 cursor-pointer shadow-xs ${isActive ? 'bg-emerald-600 text-white border border-emerald-600' : 'text-slate-400 hover:text-white hover:bg-white/10 border border-transparent'} focus:outline-none" title="Set working availability to Active">
-                <span class="w-2 h-2 rounded-full ${isActive ? 'bg-white animate-pulse' : 'bg-emerald-500 hidden'}"></span>
-                <span>Active</span>
-              </button>
-              <button id="doc-btn-inactive" type="button" onclick="window.changeDoctorAvailability('inactive')"
-                class="flex items-center gap-1.5 px-2 sm:px-2.5 py-1 text-xs font-medium rounded-md transition-all duration-200 cursor-pointer ${!isActive ? 'bg-rose-600 text-white border border-rose-600' : 'text-slate-400 hover:text-white hover:bg-white/10 border border-transparent'} focus:outline-none" title="Set working availability to Inactive">
-                <span class="w-2 h-2 rounded-full ${!isActive ? 'bg-white animate-pulse' : 'bg-rose-500 hidden'}"></span>
-                <span>Inactive</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Live Sync Freshness -->
-          <div id="doctor-sync-indicator-wrap" class="flex items-center">
-            <div id="doctor-sync-indicator" class="js-sync-indicator inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 cursor-pointer select-none transition-all shadow-xs hover:bg-emerald-500/20" title="Data automatically refreshing every 5s • Click to sync now">
-              <span data-sync-dot class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span data-sync-text id="doctor-sync-text">Live</span>
-            </div>
-          </div>
-
-          <!-- Desktop Profile Block (Hidden on mobile via responsive_unified.css) -->
-          <div class="doctor-header-desktop-profile flex items-center space-x-3 border-l border-slate-700/80 pl-3 sm:pl-4">
-            <div class="text-right">
-              <p class="text-xs sm:text-sm font-bold text-white leading-tight"><span id="header-doctor-name" class="doctor-profile-name">${escapeHtml(doc.name)}</span></p>
-              <p class="text-[11px] text-slate-400 leading-tight mt-0.5"><span id="header-doctor-dept" class="doctor-profile-dept">${escapeHtml(doc.dept)}</span></p>
-              <div class="flex items-center justify-end">
-                <span id="doctor-desktop-dot" class="w-2 h-2 rounded-full ${isActive ? 'bg-emerald-500' : 'bg-rose-500'} mr-1"></span>
-                <span id="doctor-desktop-online-label" class="text-[10px] text-slate-400">${isActive ? 'Online' : 'Offline'}</span>
-              </div>
-            </div>
-            <img id="desktop-doctor-avatar" alt="Doctor Portrait" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover border-2 border-slate-700 shadow-sm" src="${doc.avatar}" onerror="this.onerror=null; this.src='https://lh3.googleusercontent.com/aida-public/AB6AXuDMEbtSCl4pEF41D5sTxFOToWhBlcIEOBQjfl1K2nHP6aRqaABpczGfDsSDBmg2I1XtDztWaaFaMkIPzuo4g0PjfBw2GwnJoOLiLL3ZkNVB595rBpr-CmvzwhjzLpLSgYHFttDeW1wz13KJLhsrtGXyQEr0uKQ7_TJ6feRDAojxvos5gEWmk2bV96eoeG8262vMS0v1-wWhNvm1RpwjO0bs_Y5R1bfuSxzjm_rlLotdR6LG1TX15vUtrRIBPHD-4alPvgARBNNYmg';" />
-          </div>
-        </div>
-      </div>
-
-      <!-- ROW 3: Secondary info (Doctor Name • Dept • Online Status) -->
-      <div class="doctor-header-row-3 flex items-center justify-between w-full text-[11px] pt-1 text-slate-400 border-t border-slate-700/60">
-        <span id="doctor-row3-name-dept" class="truncate font-medium">${escapeHtml(doc.name)} • ${escapeHtml(doc.dept)}</span>
-        <span id="doctor-row3-status" class="flex items-center gap-1.5 font-semibold ${isActive ? 'text-emerald-400' : 'text-rose-400'}">
-          <span class="w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-400' : 'bg-rose-400'} animate-pulse"></span>
-          <span>${isActive ? 'Duty Active' : 'Duty Inactive'}</span>
-        </span>
-      </div>
-    `;
   }
 
   function injectDoctorAvailabilityControls() {
@@ -625,10 +608,22 @@
       }
     }
 
-    // Update mobile avatar status dot
+    // Update mobile & common portal status indicators
     const mobileDot = document.getElementById('doctor-mobile-avatar-dot');
     if (mobileDot) {
       mobileDot.className = `absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full ${status === 'active' ? 'bg-emerald-500' : 'bg-rose-500'} ring-2 ring-[#0b1528]`;
+    }
+    const portalAvatarDot = document.getElementById('portal-avatar-online-dot');
+    if (portalAvatarDot) {
+      portalAvatarDot.className = `portal-avatar-online-dot ${status === 'active' ? 'bg-emerald-500' : 'bg-rose-500'}`;
+    }
+    const portalOnlineDot = document.getElementById('portal-online-dot');
+    if (portalOnlineDot) {
+      portalOnlineDot.className = `portal-profile-status-dot ${status === 'active' ? 'bg-emerald-400' : 'bg-rose-400'}`;
+    }
+    const portalOnlineLabel = document.getElementById('portal-online-label');
+    if (portalOnlineLabel) {
+      portalOnlineLabel.textContent = status === 'active' ? 'Online' : 'Offline';
     }
 
     // Update desktop status dot & text
@@ -1105,133 +1100,112 @@
     });
   }
 
-  window.changeDoctorAvailability = function (targetStatus) {
+  window.changeDoctorAvailability = async function (targetStatus) {
     if (isDoctorAvailabilityUpdating) return;
     if (targetStatus === currentDoctorAvailability) return;
 
-    showAvailabilityConfirmModal({
-      roleTitle: 'Doctor',
-      targetStatus: targetStatus,
-      onConfirm: async () => {
-        isDoctorAvailabilityUpdating = true;
-        updateDoctorAvailabilityUI(targetStatus, true);
+    const previousStatus = currentDoctorAvailability;
+    const token = getAuthToken();
+    if (!token) {
+      updateDoctorAvailabilityUI(previousStatus, false);
+      showAvailabilityToast('Doctor session expired or missing. Please sign in again.', 'error');
+      setTimeout(() => {
+        if (!window.location.pathname.toLowerCase().includes('login')) {
+          window.location.href = '../../Login/Login.html';
+        }
+      }, 900);
+      return;
+    }
 
-        const token = getAuthToken();
-        const res = await fetch('/api/doctor/availability', {
+    isDoctorAvailabilityUpdating = true;
+
+    // Optimistically update the UI to feel instant and responsive
+    updateDoctorAvailabilityUI(targetStatus, true);
+
+    try {
+      const headers = {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Authorization': `Bearer ${token}`
+      };
+
+      let res = await fetch('/api/doctor/availability', {
+        method: 'PATCH',
+        headers: headers,
+        body: JSON.stringify({ availability: targetStatus })
+      });
+
+      if (!res.ok && res.status === 404) {
+        res = await fetch('/api/v1/doctor/availability', {
           method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': token ? `Bearer ${token}` : ''
-          },
-          credentials: 'include',
+          headers: headers,
           body: JSON.stringify({ availability: targetStatus })
         });
+      }
 
-        const data = await res.json().catch(() => ({}));
+      const data = await res.json().catch(() => ({}));
+      const confirmedStatus = String(data.availability || (data.data && data.data.availability) || '').trim().toLowerCase();
 
-        if (res.ok && data.success) {
-          currentDoctorAvailability = targetStatus;
-          updateDoctorAvailabilityUI(targetStatus, false);
+      if (res.ok && data.success && (confirmedStatus === 'active' || confirmedStatus === 'inactive')) {
+        currentDoctorAvailability = confirmedStatus;
+        updateDoctorAvailabilityUI(confirmedStatus, false);
 
-          // Update cached user in storage
+        // Update cached user in storage using backend-confirmed status
+        for (const store of [localStorage, sessionStorage]) {
           try {
-            const uStr = localStorage.getItem('jeevan_setu_user');
-            if (uStr) {
-              const u = JSON.parse(uStr);
-              u.availability = targetStatus;
-              if (u.doctor_details) u.doctor_details.availability = targetStatus;
-              localStorage.setItem('jeevan_setu_user', JSON.stringify(u));
+            for (const key of ['jeevan_setu_doctor_user', 'jeevan_setu_user', 'user']) {
+              const uStr = store.getItem(key);
+              if (uStr) {
+                const u = JSON.parse(uStr);
+                if (key !== 'jeevan_setu_doctor_user' && u.role && String(u.role).toLowerCase() !== 'doctor') continue;
+                u.availability = confirmedStatus;
+                if (u.doctor_details) u.doctor_details.availability = confirmedStatus;
+                store.setItem(key, JSON.stringify(u));
+              }
             }
           } catch (e) { }
-
-          const targetLabel = targetStatus === 'active' ? 'Active' : 'Inactive';
-          showAvailabilityToast(`Doctor availability set to ${targetLabel}.`, 'success');
-          isDoctorAvailabilityUpdating = false;
-        } else {
-          isDoctorAvailabilityUpdating = false;
-          updateDoctorAvailabilityUI(currentDoctorAvailability, false);
-          const errorMsg = data.error || data.message || `Server returned status ${res.status}`;
-          showAvailabilityToast(`Failed to update availability: ${errorMsg}`, 'error');
-          throw new Error(errorMsg);
         }
-      },
-      onCancel: () => {
-        updateDoctorAvailabilityUI(currentDoctorAvailability, false);
+
+        const targetLabel = confirmedStatus === 'active' ? 'Active' : 'Inactive';
+        showAvailabilityToast(`Doctor duty availability set to ${targetLabel}.`, 'success');
+      } else {
+        // Rollback on rejection or unconfirmed backend response
+        currentDoctorAvailability = previousStatus;
+        updateDoctorAvailabilityUI(previousStatus, false);
+        const errorMsg = data.error || data.message || `Server returned status ${res.status} without confirmed availability`;
+        showAvailabilityToast(`Failed to update availability: ${errorMsg}`, 'error');
+        if (res.status === 401) {
+          setTimeout(() => {
+            if (!window.location.pathname.toLowerCase().includes('login')) {
+              window.location.href = '../../Login/Login.html';
+            }
+          }, 1200);
+        }
       }
-    });
+    } catch (err) {
+      // Rollback on error
+      currentDoctorAvailability = previousStatus;
+      updateDoctorAvailabilityUI(previousStatus, false);
+      showAvailabilityToast(`Failed to update availability: ${err.message || 'Network error'}`, 'error');
+    } finally {
+      isDoctorAvailabilityUpdating = false;
+    }
   };
 
   function applyDoctorProfileToDOM(user) {
     if (!user) return;
-
-    const rawName = user.full_name || user.username || 'Doctor';
-    const formattedName = rawName.startsWith('Dr.') ? rawName : `Dr. ${rawName}`;
-    const specialization = (user.doctor_details && user.doctor_details.specialization) || user.specialization || user.department || 'Consultant Intensivist';
-    const initials = rawName.replace(/^Dr\.\s*/i, '').trim().split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase() || 'DR';
-
-    // 1. Update Name elements
-    const nameSelectors = [
-      '#header-doctor-name',
-      '#top-doctor-name',
-      '.doctor-profile-name',
-      '#sidebar-doctor-name'
-    ];
-    document.querySelectorAll(nameSelectors.join(', ')).forEach(el => {
-      el.textContent = formattedName;
-    });
-
-    const row3NameDept = document.getElementById('doctor-row3-name-dept');
-    if (row3NameDept) row3NameDept.textContent = `${formattedName} • ${specialization}`;
-
-    if (user.avatar) {
-      const dAvatar = document.getElementById('desktop-doctor-avatar');
-      if (dAvatar) dAvatar.src = user.avatar;
-      const mAvatar = document.getElementById('doctor-mobile-avatar-img');
-      if (mAvatar) mAvatar.src = user.avatar;
+    if (window.JeevanSetuPortalHeader) {
+      window.JeevanSetuPortalHeader.applyPortalProfileToDOM(user);
     }
 
-    // 2. Update Role / Dept elements
-    const deptSelectors = [
-      '#header-doctor-dept',
-      '#top-doctor-role',
-      '.doctor-profile-dept',
-      '#sidebar-doctor-dept'
-    ];
-    document.querySelectorAll(deptSelectors.join(', ')).forEach(el => {
-      el.textContent = specialization;
-    });
+    const rawName = user.full_name || user.username || 'Doctor';
+    const formattedName = /^dr\.?\s/i.test(rawName) ? rawName : `Dr. ${rawName}`;
+    const specialization = (user.doctor_details && user.doctor_details.specialization) || user.specialization || user.department || 'Consultant Intensivist';
 
-    // 3. Update Avatar / Initials elements
-    const avatarSelectors = [
-      '#header-avatar-circle',
-      '.doctor-profile-avatar',
-      '#header-avatar-initials'
-    ];
-    document.querySelectorAll(avatarSelectors.join(', ')).forEach(el => {
-      el.textContent = initials;
-    });
-
-    // 4. Update Header Profile Container (in case page doesn't have specific IDs yet)
-    const headerProfileContainers = document.querySelectorAll('header .border-l, header .pl-md, header .pl-lg, header .pl-4');
-    headerProfileContainers.forEach(container => {
-      const nameDiv = container.querySelector('.font-bold, .text-on-surface, .text-label-md, .text-label-sm, p.text-sm');
-      const deptDiv = container.querySelector('.text-[10px], .text-[11px], .text-[12px], .text-on-surface-variant, p.text-xs');
-      if (nameDiv && !nameDiv.closest('#header-doctor-name')) {
-        nameDiv.textContent = formattedName;
-      }
-      if (deptDiv && !deptDiv.closest('#header-doctor-dept')) {
-        deptDiv.textContent = specialization;
-      }
-      const avatarDiv = container.querySelector('.w-10.h-10, .w-9.h-9, .w-8.h-8');
-      if (avatarDiv && !avatarDiv.querySelector('img') && !avatarDiv.id) {
-        avatarDiv.innerHTML = `<span class="font-bold text-sm text-white">${initials}</span>`;
-      }
-    });
-
-    // 5. Populate Settings Page Fields if on Doctor_settings_jeevan.html
+    // Populate Settings Page Fields if on Doctor_settings_jeevan.html
     hydrateSettingsPage(user, formattedName, specialization);
 
-    // 6. Update Doctor Availability Selector
+    // Update Doctor Availability Selector
     if (user.availability) {
       currentDoctorAvailability = user.availability;
     } else if (user.doctor_details && user.doctor_details.availability) {
@@ -1282,10 +1256,11 @@
 
   async function syncLiveDoctorHeader() {
     try {
-      const cached = localStorage.getItem('jeevan_setu_user');
-      if (cached) {
-        const cachedUser = JSON.parse(cached);
-        applyDoctorProfileToDOM(cachedUser);
+      const stored = window.JeevanSetuPortalHeader
+        ? window.JeevanSetuPortalHeader.getStoredPortalUser('doctor')
+        : null;
+      if (stored && String(stored.role || '').toLowerCase() === 'doctor') {
+        applyDoctorProfileToDOM(stored);
       }
     } catch (e) { }
 
@@ -1298,63 +1273,81 @@
       return;
     }
 
+    if (window.JeevanSetuPortalHeader) {
+      const user = await window.JeevanSetuPortalHeader.syncLivePortalProfile();
+      if (user && String(user.role || '').toLowerCase() === 'doctor') {
+        applyDoctorProfileToDOM(user);
+      }
+      return;
+    }
+
     try {
-      const res = await fetch('/api/v1/auth/me', { headers: getAuthHeaders() });
+      const res = await fetch('/api/v1/auth/me', { headers: getAuthHeaders(), cache: 'no-store' });
       if (res.ok) {
         const json = await res.json();
-        if (json.success && json.data) {
+        if (json.success && json.data && String(json.data.role || '').toLowerCase() === 'doctor') {
           const user = json.data;
-          localStorage.setItem('jeevan_setu_user', JSON.stringify(user));
-          localStorage.setItem('user', JSON.stringify(user));
-          localStorage.setItem('userName', user.full_name || user.username);
-          localStorage.setItem('user_id', String(user.id));
-          localStorage.setItem('role', user.role);
-
+          const store = localStorage.getItem('jeevan_setu_doctor_token') ? localStorage : sessionStorage;
+          store.setItem('jeevan_setu_doctor_user', JSON.stringify(user));
+          store.setItem('jeevan_setu_user', JSON.stringify(user));
           applyDoctorProfileToDOM(user);
+        } else if (json.success && json.data) {
+          window.location.href = '../../Login/Login.html';
         }
       } else if (res.status === 401 || res.status === 403) {
         console.warn('[Doctor Sidebar] Session expired or invalid token');
+        window.location.href = '../../Login/Login.html';
       }
     } catch (e) {
       console.warn('[Doctor Sidebar] Could not sync live doctor header:', e);
     }
   }
+  window.syncLiveDoctorHeader = syncLiveDoctorHeader;
 
   async function fetchSidebarBadgeCounts() {
     try {
-      const res = await fetch('/api/v1/decision/pending', { headers: getAuthHeaders() });
+      const res = await fetch('/api/v1/decision/pending', { headers: getAuthHeaders(), cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
-        const pendingList = Array.isArray(data) ? data : (data.pending_transfers || data.recommendations || []);
-        const total = pendingList.length;
+        const pendingList = Array.isArray(data)
+          ? data
+          : (Array.isArray(data.data) ? data.data : (data.pending_transfers || data.recommendations || []));
+        const total = typeof data.count === 'number' ? data.count : pendingList.length;
         const badge = document.getElementById('sidebar-pending-count');
         if (badge) {
-          badge.textContent = total;
+          badge.textContent = total > 99 ? '99+' : String(total);
           badge.style.display = total > 0 ? 'inline-block' : 'none';
         }
       }
     } catch (e) { }
 
     try {
-      const res = await fetch('/api/v1/notifications/unread-count', { headers: getAuthHeaders() });
+      const res = await fetch('/api/v1/notifications/unread-count', { headers: getAuthHeaders(), cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         const count = typeof data.unread_count === 'number' ? data.unread_count : (data.count || 0);
         const badge = document.getElementById('sidebar-alerts-count');
         if (badge) {
-          badge.textContent = count;
+          badge.textContent = count > 99 ? '99+' : String(count);
           badge.style.display = count > 0 ? 'inline-block' : 'none';
         }
       }
     } catch (e) { }
   }
+  window.refreshDoctorSidebarBadges = fetchSidebarBadgeCounts;
 
   async function syncDoctorAvailability() {
     if (isDoctorAvailabilityUpdating) return;
+    const token = getAuthToken();
+    if (!token) return;
     try {
       const res = await fetch('/api/doctor/availability', {
-        headers: getAuthHeaders(),
-        credentials: 'include'
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        cache: 'no-store'
       });
       if (res.ok) {
         const json = await res.json();
@@ -1362,15 +1355,20 @@
         if (avail && avail !== currentDoctorAvailability && !isDoctorAvailabilityUpdating) {
           currentDoctorAvailability = avail;
           updateDoctorAvailabilityUI(avail, false);
-          try {
-            const uStr = localStorage.getItem('jeevan_setu_user');
-            if (uStr) {
-              const u = JSON.parse(uStr);
-              u.availability = avail;
-              if (u.doctor_details) u.doctor_details.availability = avail;
-              localStorage.setItem('jeevan_setu_user', JSON.stringify(u));
-            }
-          } catch (e) { }
+          for (const store of [localStorage, sessionStorage]) {
+            try {
+              for (const key of ['jeevan_setu_doctor_user', 'jeevan_setu_user']) {
+                const uStr = store.getItem(key);
+                if (!uStr) continue;
+                const u = JSON.parse(uStr);
+                if (key === 'jeevan_setu_doctor_user' || String(u.role || '').toLowerCase() === 'doctor') {
+                  u.availability = avail;
+                  if (u.doctor_details) u.doctor_details.availability = avail;
+                  store.setItem(key, JSON.stringify(u));
+                }
+              }
+            } catch (e) { }
+          }
         }
       }
     } catch (e) {
@@ -1381,10 +1379,17 @@
   window.handleDoctorLogout = async function (event) {
     if (event) event.preventDefault();
     try {
-      await fetch('/api/v1/auth/logout', { method: 'POST', headers: getAuthHeaders() }).catch(() => { });
+      const headers = getAuthHeaders();
+      await fetch('/api/v1/auth/logout', { method: 'POST', headers }).catch(() => { });
+      await fetch('/auth/logout', { method: 'POST' }).catch(() => { });
     } catch (e) { }
-    localStorage.clear();
-    sessionStorage.clear();
+    if (window.JeevanSetuPortalHeader && typeof window.JeevanSetuPortalHeader.clearPortalSession === 'function') {
+      window.JeevanSetuPortalHeader.clearPortalSession('doctor');
+    } else {
+      for (const store of [localStorage, sessionStorage]) {
+        ['jeevan_setu_doctor_token', 'jeevan_setu_doctor_user', 'jeevan_setu_token', 'jeevan_setu_user', 'token', 'user', 'userName', 'user_id', 'role'].forEach(k => store.removeItem(k));
+      }
+    }
     window.location.href = '../../Login/Login.html';
   };
 

@@ -3,6 +3,8 @@ services/auth_service.py — Core Authentication, JWT Token, and Password Reset 
 """
 
 import uuid
+import secrets
+import time
 import hashlib
 from datetime import datetime, timezone, timedelta
 import jwt
@@ -10,6 +12,7 @@ from config import get_config
 from database.db import db
 from models.user_model import User, hash_pw, verify_pw
 from models.audit_log_model import AuditLog
+from utils.validators import validate_password_strength
 
 
 class AuthService:
@@ -33,6 +36,7 @@ class AuthService:
             'patient_id': getattr(user, 'patient_id', None) or (user.get('patient_id') if isinstance(user, dict) else None),
             'jti': jti,
             'iat': now,
+            'iat_ms': int(now.timestamp() * 1000),
             'exp': now + timedelta(seconds=expires_in)
         }
 
@@ -68,6 +72,17 @@ class AuthService:
             jti = payload.get('jti')
             if jti and AuthService.is_token_blacklisted(jti):
                 return None, 'Token has been revoked/logged out'
+
+            # Check if user had a password-reset cutoff invalidating prior tokens
+            sub = payload.get('sub')
+            iat_ms = payload.get('iat_ms')
+            if iat_ms is None and payload.get('iat') is not None:
+                try:
+                    iat_ms = int(float(payload.get('iat')) * 1000)
+                except (TypeError, ValueError):
+                    iat_ms = None
+            if sub is not None and iat_ms is not None and AuthService.is_token_invalidated_by_password_reset(sub, iat_ms):
+                return None, 'Token invalidated after password reset. Please log in again.'
 
             return payload, None
         except jwt.ExpiredSignatureError:
@@ -152,14 +167,47 @@ class AuthService:
         return user_obj, None
 
     @staticmethod
+    def is_token_invalidated_by_password_reset(user_id, token_iat_ms):
+        """Return True if user reset their password strictly after this token was issued."""
+        try:
+            uid = int(user_id)
+        except (TypeError, ValueError):
+            return False
+        try:
+            rows = db.execute_query(
+                """SELECT token_jti FROM token_blacklist
+                   WHERE user_id = %s AND token_jti LIKE 'PW_RESET_BEFORE:%%' AND expires_at > NOW()""",
+                (uid,), fetch=True
+            )
+            if not rows:
+                return False
+            for r in rows:
+                parts = str(r.get('token_jti', '')).split(':')
+                if len(parts) >= 3:
+                    try:
+                        cutoff_ms = int(parts[2])
+                        if int(token_iat_ms) < cutoff_ms:
+                            return True
+                    except (TypeError, ValueError):
+                        continue
+            return False
+        except Exception:
+            return False
+
+    @staticmethod
     def create_password_reset_token(email_or_username):
         """
-        Generate a secure time-limited password reset token.
+        Generate a cryptographically secure, single-use, time-limited password reset token.
+        Stores only SHA-256 hash in password_reset_tokens and invalidates prior active tokens.
         Returns: (raw_token, user_dict, error)
         """
-        user_row = User.get_by_email(email_or_username)
-        if not user_row:
-            user_row = User.get_by_username(email_or_username)
+        identifier = (email_or_username or '').strip()
+        if not identifier:
+            return None, None, 'Email address is required'
+
+        user_row = User.get_by_email(identifier)
+        if not user_row and '@' not in identifier:
+            user_row = User.get_by_username(identifier)
 
         if not user_row:
             return None, None, 'User not found with provided identifier'
@@ -168,7 +216,7 @@ class AuthService:
             return None, None, 'Account is deactivated'
 
         config = get_config()
-        raw_token = f"RESET-{user_row['user_id']}-{uuid.uuid4().hex}"
+        raw_token = secrets.token_urlsafe(32)
         token_hash = hashlib.sha256(raw_token.encode('utf-8')).hexdigest()
         expires_at = datetime.now() + timedelta(seconds=config.PASSWORD_RESET_TIMEOUT)
 
@@ -178,7 +226,7 @@ class AuthService:
             (user_row['user_id'],)
         )
 
-        # Insert new reset token
+        # Insert hashed reset token only (raw token is never persisted)
         db.execute_query(
             """INSERT INTO password_reset_tokens (user_id, token_hash, expires_at, is_used)
                VALUES (%s, %s, %s, FALSE)""",
@@ -188,55 +236,118 @@ class AuthService:
         return raw_token, user_row, None
 
     @staticmethod
+    def verify_reset_token_detailed(raw_token):
+        """
+        Validate password reset token and classify reason when invalid.
+        Returns: (user_id, reason_code, error_message)
+          reason_code is None when valid, or one of: 'missing', 'invalid', 'used', 'expired', 'inactive'.
+        """
+        if not raw_token or not isinstance(raw_token, str):
+            return None, 'missing', 'Reset token is required.'
+
+        cleaned_token = raw_token.strip()
+        if not cleaned_token or len(cleaned_token) > 512:
+            return None, 'invalid', 'This password reset link is invalid.'
+
+        token_hash = hashlib.sha256(cleaned_token.encode('utf-8')).hexdigest()
+        result = db.execute_query(
+            """SELECT prt.user_id, prt.expires_at, prt.is_used, u.is_active
+               FROM password_reset_tokens prt
+               JOIN users u ON prt.user_id = u.user_id
+               WHERE prt.token_hash = %s
+               LIMIT 1""",
+            (token_hash,), fetch=True
+        )
+
+        if not result:
+            return None, 'invalid', 'This password reset link is invalid or unrecognized.'
+
+        row = result[0]
+        if row.get('is_used'):
+            return None, 'used', 'This password reset link has already been used. Please request a new reset link.'
+
+        exp = row.get('expires_at')
+        if exp is None or exp <= datetime.now():
+            return None, 'expired', 'This password reset link has expired. Please request a new reset link.'
+
+        if not row.get('is_active', True):
+            return None, 'inactive', 'This account is deactivated and cannot reset its password.'
+
+        return row['user_id'], None, None
+
+    @staticmethod
     def verify_reset_token(raw_token):
         """
         Verify password reset token validity.
         Returns: (user_id, error_message)
         """
-        if not raw_token:
-            return None, 'Token is required'
-
-        token_hash = hashlib.sha256(raw_token.encode('utf-8')).hexdigest()
-        result = db.execute_query(
-            """SELECT * FROM password_reset_tokens 
-               WHERE token_hash = %s AND is_used = FALSE AND expires_at > NOW()""",
-            (token_hash,), fetch=True
-        )
-
-        if not result:
-            return None, 'Password reset token is invalid or has expired'
-
-        return result[0]['user_id'], None
+        user_id, _, err = AuthService.verify_reset_token_detailed(raw_token)
+        return user_id, err
 
     @staticmethod
     def reset_password_with_token(raw_token, new_password, ip_address=None):
         """
         Reset user password using token in an atomic transaction.
+        Enforces password policy, prevents token replay, syncs role tables,
+        and revokes existing JWT access tokens for that user.
         """
-        if not new_password or len(new_password) < 6:
-            return False, 'Password must be at least 6 characters long'
+        is_strong, pw_errors = validate_password_strength(new_password)
+        if not is_strong:
+            return False, pw_errors[0]
 
-        user_id, err = AuthService.verify_reset_token(raw_token)
+        user_id, _, err = AuthService.verify_reset_token_detailed(raw_token)
         if err:
             return False, err
 
-        token_hash = hashlib.sha256(raw_token.encode('utf-8')).hexdigest()
+        cleaned_token = raw_token.strip()
+        token_hash = hashlib.sha256(cleaned_token.encode('utf-8')).hexdigest()
         pw_hash = hash_pw(new_password)
+        config = get_config()
+        cutoff_ms = int(time.time() * 1000)
+        revocation_jti = f"PW_RESET_BEFORE:{user_id}:{cutoff_ms}:{secrets.token_hex(4)}"
+        revocation_expires = datetime.now() + timedelta(seconds=config.JWT_ACCESS_TOKEN_EXPIRES + 60)
 
         with db.transaction() as cursor:
-            # Update password
+            # Atomically consume this token only if unused & unexpired (prevents concurrent replay)
+            cursor.execute(
+                """UPDATE password_reset_tokens
+                   SET is_used = TRUE
+                   WHERE token_hash = %s AND is_used = FALSE AND expires_at > NOW()""",
+                (token_hash,)
+            )
+            if cursor.rowcount != 1:
+                return False, 'This password reset link has expired or was already used.'
+
+            # Update primary user credentials
             cursor.execute(
                 "UPDATE users SET password_hash = %s WHERE user_id = %s",
                 (pw_hash, user_id)
             )
 
-            # Mark token as used
+            # Sync password hash on role-specific tables if rows exist
             cursor.execute(
-                "UPDATE password_reset_tokens SET is_used = TRUE WHERE token_hash = %s",
-                (token_hash,)
+                "UPDATE doctors SET password_hash = %s WHERE user_id = %s",
+                (pw_hash, user_id)
+            )
+            cursor.execute(
+                "UPDATE nurses SET password_hash = %s WHERE user_id = %s",
+                (pw_hash, user_id)
             )
 
-        # Log to audit trail
+            # Invalidate any other pending unused reset tokens for this user
+            cursor.execute(
+                "UPDATE password_reset_tokens SET is_used = TRUE WHERE user_id = %s AND is_used = FALSE",
+                (user_id,)
+            )
+
+            # Record JWT revocation cutoff marker in existing token_blacklist table
+            cursor.execute(
+                """INSERT INTO token_blacklist (token_jti, token_type, user_id, expires_at)
+                   VALUES (%s, 'access', %s, %s)""",
+                (revocation_jti, user_id, revocation_expires)
+            )
+
+        # Log to audit trail (never log tokens or passwords)
         try:
             AuditLog.log(
                 action='password_reset_token_success',
@@ -244,7 +355,7 @@ class AuthService:
                 entity_type='user',
                 entity_id=user_id,
                 ip_address=ip_address,
-                description='Password reset successfully using reset token'
+                description='Password reset successfully using single-use reset token'
             )
         except Exception:
             pass

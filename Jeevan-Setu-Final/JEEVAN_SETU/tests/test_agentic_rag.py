@@ -277,18 +277,20 @@ def test_02_general_chat_isolation_and_chroma_only_tools(fictional_guideline_chu
     assert result["context"]["patient_context"] is None
     assert result["context"]["context_metadata"]["patient_data_included"] is False
 
-    # Verify zero MySQL tools were advertised in the schema sent to OpenRouter
+    # Verify zero tools were advertised in the schema sent to OpenRouter (General Chat is LLM-only)
     assert "get_patient_vitals" not in captured_tools
     assert "get_patient_summary" not in captured_tools
-    assert "search_approved_guidelines" in captured_tools
+    assert "search_approved_guidelines" not in captured_tools
+    assert len(captured_tools) == 0
 
-    # Verify the illegal MySQL tool call was blocked and provider was never called
+    # Verify both tool calls were blocked because General Chat is strictly LLM-only
     mysql_provider_spy.assert_not_called()
     assert result["tools_invoked"][0]["tool_name"] == "get_patient_vitals"
     assert result["tools_invoked"][0]["success"] is False
     assert result["tools_invoked"][0]["status"] == "unauthorized_mode"
     assert result["tools_invoked"][1]["tool_name"] == "search_approved_guidelines"
-    assert result["tools_invoked"][1]["success"] is True
+    assert result["tools_invoked"][1]["success"] is False
+    assert result["tools_invoked"][1]["status"] == "unauthorized_mode"
 
 
 def test_03_infinite_loop_prevention_and_round_limits(fictional_patient, ref_now):
@@ -382,7 +384,9 @@ def test_04_structured_output_fallback_in_agentic_workflow(fictional_guideline_c
         question="What EWS score is required for HDU step-down?",
         user_id=10,
         user_role="doctor",
-        chat_mode="general",
+        chat_mode="patient",
+        patient_id=701,
+        authorization_fn=lambda u, pid: (True, ""),
         llm_caller=fallback_llm_caller,
         retriever_fn=lambda **kw: fictional_guideline_chunks,
         save_conversation=False,

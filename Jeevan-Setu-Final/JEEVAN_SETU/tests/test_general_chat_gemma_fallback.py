@@ -41,32 +41,22 @@ class TestGeneralChatGemmaFallback(unittest.TestCase):
         self.registry = get_default_tool_registry()
 
     # -------------------------------------------------------------------------
-    # Scenario 1: General Chat with relevant ChromaDB results
+    # Scenario 1: General Chat strictly avoids ChromaDB retrieval
     # -------------------------------------------------------------------------
     @patch("chatbot.rag.rag_chatbot.is_ai_configured", return_value=True)
     @patch("chatbot.rag.rag_chatbot._retrieve_chroma_chunks")
     @patch("chatbot.rag.rag_chatbot.query_openrouter_gemini")
     def test_01_general_chat_with_relevant_chromadb_results(self, mock_llm, mock_chroma, mock_ai_cfg):
-        """General Chat incorporates approved ChromaDB documents and provides verified citations."""
-        mock_chroma.return_value = [
-            {
-                "content": "ICU admission requires invasive mechanical ventilation or severe shock with EWS >= 7.",
-                "source": "hospital_icu_admission_sop_v2.pdf",
-                "category": "clinical_protocol",
-                "page_number": 3,
-                "relevance_score": 0.89,
-                "document_title": "ICU Admission SOP",
-            }
-        ]
+        """General Chat strictly uses LLM general knowledge only and never queries ChromaDB."""
         mock_llm.return_value = (
             True,
-            "Based on the hospital's approved ICU admission protocol, admission requires invasive mechanical ventilation or severe shock.",
+            "Based on general clinical knowledge, ICU admission is indicated for invasive ventilation or severe circulatory collapse.",
             {"model": "google/gemma-4-31b-it:free", "provider": "openrouter"}
         )
 
         resp = query_rag_chatbot(
             user_id=1,
-            message="What is the hospital's approved ICU admission protocol?",
+            message="What is the general indication for ICU admission?",
             active_patient_id=None,
             user_role="doctor",
             mode="general",
@@ -75,10 +65,11 @@ class TestGeneralChatGemmaFallback(unittest.TestCase):
         self.assertTrue(resp["success"])
         self.assertEqual(resp["mode"], "general")
         self.assertIsNone(resp["patient_id"])
-        self.assertEqual(len(resp["rag_sources"]), 1)
-        self.assertEqual(resp["rag_sources"][0]["document_title"], "ICU Admission SOP")
-        self.assertIn("hospital's approved ICU admission protocol", resp["text"])
+        mock_chroma.assert_not_called()
+        self.assertEqual(len(resp["rag_sources"]), 0)
         self.assertEqual(len(resp["mysql_sources"]), 0)
+        self.assertEqual(len(resp["tools_invoked"]), 0)
+        self.assertEqual(resp.get("architecture_indicator"), "General Knowledge · Gemma 4")
 
     # -------------------------------------------------------------------------
     # Scenario 2: General Chat with no ChromaDB results -> Gemma answers using general knowledge
@@ -382,9 +373,8 @@ class TestGeneralChatGemmaFallback(unittest.TestCase):
 
         # General Chat prompt checks
         self.assertIn("GENERAL CHAT MODE", GENERAL_CHAT_PROMPT)
-        self.assertIn("SUPPLEMENTARY context, NOT a mandatory prerequisite", GENERAL_CHAT_PROMPT)
-        self.assertIn("answer directly, thoroughly, and helpfully using your general medical knowledge", GENERAL_CHAT_PROMPT)
-        self.assertIn("NEVER invent or fabricate citations", GENERAL_CHAT_PROMPT)
+        self.assertIn("Primary General Knowledge (LLM ONLY)", GENERAL_CHAT_PROMPT)
+        self.assertIn("NO ChromaDB knowledge-base queries", GENERAL_CHAT_PROMPT)
         self.assertIn("ZERO ACCESS to patient records", GENERAL_CHAT_PROMPT)
 
         # Patient Chat prompt checks

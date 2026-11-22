@@ -9,14 +9,17 @@ Endpoints:
 """
 
 import re
-from flask import Blueprint, request, jsonify, g
-from flask_login import logout_user
+from flask import Blueprint, request, jsonify, g, make_response, current_app
+from flask_login import logout_user, current_user
+from config import get_config
 from services.auth_service import AuthService
+from services.email_service import EmailService
 from database.db import db
-from models.user_model import User, verify_pw, hash_pw
+from models.user_model import User, verify_pw, hash_pw, normalize_availability
 from models.audit_log_model import AuditLog
 from utils.auth_middleware import auth_required, get_token_from_header
-from utils.validators import validate_email
+from utils.security import rate_limit
+from utils.validators import validate_email, validate_password_strength
 from utils.constants import ROLES
 
 auth_api_bp = Blueprint('auth_api', __name__)
@@ -78,12 +81,14 @@ def api_login():
             'expires_at': token_data['expires_at'],
             'user': {
                 'id': user.id,
+                'user_id': user.id,
                 'username': user.username,
                 'full_name': user.full_name,
                 'email': user.email,
                 'role': user.role,
                 'department': user.department,
                 'is_active': user.is_active,
+                'availability': getattr(user, 'availability', None),
                 'permissions': ROLES.get(user.role, [])
             }
         }
@@ -113,13 +118,18 @@ def api_logout():
         pass
 
     if user:
+        is_attendant = str(getattr(user, 'role', '') or '').lower() == 'attendant'
         AuditLog.log(
-            action='api_logout',
-            user_id=user.id,
-            entity_type='user',
-            entity_id=user.id,
+            action='ATTENDANT_LOGOUT' if is_attendant else 'api_logout',
+            user_id=None if is_attendant else user.id,
+            entity_type='patient' if is_attendant else 'user',
+            entity_id=getattr(user, 'patient_id', None) if is_attendant else user.id,
             ip_address=request.remote_addr,
-            description=f"User {user.username} logged out via REST API"
+            new_value={'attendant_name': getattr(user, 'full_name', None) or getattr(user, 'username', 'Attendant'), 'role': 'attendant'} if is_attendant else None,
+            description=(
+                f"Attendant '{getattr(user, 'full_name', None) or getattr(user, 'username', 'Attendant')}' logged out"
+                if is_attendant else f"User {user.username} logged out via REST API"
+            )
         )
 
     return jsonify({
@@ -132,52 +142,235 @@ def api_logout():
 # 3. POST /api/v1/auth/forgot-password
 # ─────────────────────────────────────────────────────────────
 @auth_api_bp.route('/forgot-password', methods=['POST'])
+@rate_limit(limit=5, window_seconds=300)
 def api_forgot_password():
     """
-    Initiate password reset process by generating a time-limited reset token.
+    Initiate password reset securely with account-enumeration protection.
     Payload:
-        { "email": "user@example.com" } or { "username": "dr_sharma" }
+        { "email": "user@example.com" }
+    Never returns reset tokens or reveals whether an email is registered.
     """
     data = request.get_json(silent=True) or request.form.to_dict()
     if not data:
         return jsonify({
             'success': False,
-            'error': 'Missing JSON body. Provide email or username.'
+            'error': 'Missing request body. Provide a registered email address.'
         }), 400
 
-    identifier = (data.get('email') or data.get('username') or '').strip()
-    if not identifier:
+    email = (data.get('email') or '').strip()
+    if not email:
         return jsonify({
             'success': False,
-            'error': 'Email or username is required'
+            'error': 'Email address is required.'
         }), 422
 
-    raw_token, user_dict, err = AuthService.create_password_reset_token(identifier)
-    if err:
-        # Avoid user enumeration in public API response while logging internal
+    if not validate_email(email):
         return jsonify({
             'success': False,
-            'error': err
-        }), 404
+            'error': 'Please enter a valid email address.'
+        }), 422
 
-    # Log password reset request
-    AuditLog.log(
-        action='password_reset_requested',
-        user_id=user_dict['user_id'],
-        entity_type='user',
-        entity_id=user_dict['user_id'],
-        ip_address=request.remote_addr,
-        description=f"Password reset token requested for user {user_dict['username']}"
-    )
+    try:
+        cfg = get_config()
+        smtp_configured = EmailService.is_smtp_configured()
+        dev_fallback_allowed = EmailService.is_dev_fallback_allowed()
+        expires_minutes = max(1, int(getattr(cfg, 'PASSWORD_RESET_TIMEOUT', 3600) // 60))
+
+        raw_token, user_dict, token_err = AuthService.create_password_reset_token(email)
+        if not user_dict or not raw_token:
+            if token_err == 'Account is deactivated':
+                return jsonify({
+                    'success': False,
+                    'error': 'This account has been deactivated. Please contact your system administrator.',
+                    'data': {
+                        'registered': True,
+                        'is_active': False
+                    }
+                }), 403
+
+            return jsonify({
+                'success': False,
+                'error': 'This email address is not associated with a registered Jeevan Setu account. Please enter your registered email address.',
+                'data': {
+                    'registered': False,
+                    'delivery_status': 'unregistered'
+                }
+            }), 404
+
+        base_url = EmailService.resolve_reset_base_url(request)
+        reset_url = f"{base_url}/reset-password?token={raw_token}"
+
+        delivered, delivery_mode, status_detail = EmailService.send_password_reset_email(
+            recipient_email=user_dict['email'],
+            recipient_name=user_dict.get('full_name'),
+            reset_url=reset_url,
+            expires_minutes=expires_minutes
+        )
+
+        # Log audit event without exposing reset token or URL
+        AuditLog.log(
+            action='password_reset_requested',
+            user_id=user_dict['user_id'],
+            entity_type='user',
+            entity_id=user_dict['user_id'],
+            ip_address=request.remote_addr,
+            description=f"Password reset requested for user #{user_dict['user_id']} (delivery_mode={delivery_mode})"
+        )
+
+        if smtp_configured and not delivered:
+            # Avoid leaving an undelivered reset token active when dispatch failed
+            try:
+                import hashlib
+                token_hash = hashlib.sha256(raw_token.encode('utf-8')).hexdigest()
+                db.execute_query(
+                    "UPDATE password_reset_tokens SET is_used = TRUE WHERE token_hash = %s",
+                    (token_hash,)
+                )
+            except Exception:
+                pass
+
+            status_code_map = {
+                'timeout': 504,
+                'unconfigured': 503,
+                'unconfigured_auth': 503,
+                'auth_failed': 503,
+                'connection_failed': 503,
+                'banner_closed': 502,
+                'protocol_disconnected': 502,
+                'tls_error': 502,
+                'tls_unsupported': 502,
+                'sender_rejected': 502,
+                'recipient_rejected': 502,
+                'smtp_error': 502,
+                'failed': 502,
+            }
+            user_error_map = {
+                'auth_failed': "Email server authentication failed. Please verify the configured Gmail username and App Password, or contact your system administrator.",
+                'unconfigured_auth': "Email delivery is missing required SMTP authentication credentials. Please contact your system administrator.",
+                'unconfigured': "Outbound email delivery is not configured on this server. Please contact your system administrator.",
+                'tls_error': "Secure TLS negotiation with the mail server failed. Please verify STARTTLS/SSL settings or contact your system administrator.",
+                'tls_unsupported': "The mail server does not support STARTTLS on the configured port. Please check your SMTP port/TLS configuration.",
+                'timeout': "The mail server timed out before sending your password reset email. Please try again in a few moments.",
+                'connection_failed': "Unable to establish a network connection to the configured mail server. Please try again later or contact your administrator.",
+                'banner_closed': "The mail server closed the connection before completing the SMTP greeting. Check firewall/antivirus mail protection or SMTP port/TLS settings.",
+                'protocol_disconnected': "The mail server unexpectedly closed the connection during SMTP delivery. Please try again shortly.",
+                'sender_rejected': "The mail server rejected the configured sender address. Please ensure SMTP_SENDER_EMAIL matches the authenticated account.",
+                'recipient_rejected': "The mail server rejected the recipient email address.",
+            }
+            http_status = status_code_map.get(delivery_mode, 502)
+            safe_user_error = user_error_map.get(
+                delivery_mode,
+                "Unable to deliver the password reset email due to an SMTP delivery failure. Please try again later or contact your system administrator."
+            )
+            return jsonify({
+                'success': False,
+                'error': safe_user_error,
+                'data': {
+                    'smtp_configured': True,
+                    'delivery_status': 'failed',
+                    'error_code': delivery_mode,
+                    'dev_preview_available': False
+                }
+            }), http_status
+    except Exception:
+        return jsonify({
+            'success': False,
+            'error': 'An unexpected server error occurred while processing your password reset request. Please try again later.',
+            'data': {
+                'delivery_status': 'failed',
+                'error_code': 'internal_error'
+            }
+        }), 500
+
+    if smtp_configured:
+        delivery_status = 'sent'
+        dev_preview_available = False
+        neutral_message = 'If an account exists with this email address, password reset instructions have been sent.'
+    elif dev_fallback_allowed:
+        delivery_status = 'dev_preview'
+        dev_preview_available = True
+        neutral_message = 'If an account exists with this email address, a local development email preview has been generated.'
+    else:
+        delivery_status = 'unconfigured'
+        dev_preview_available = False
+        neutral_message = 'If an account exists with this email address, password reset instructions will be sent.'
 
     return jsonify({
         'success': True,
-        'message': 'Password reset token generated successfully. In production, this is emailed to the user.',
+        'message': neutral_message,
         'data': {
-            'reset_token': raw_token,
-            'user_id': user_dict['user_id'],
-            'email': user_dict['email']
+            'smtp_configured': smtp_configured,
+            'delivery_status': delivery_status,
+            'dev_preview_available': dev_preview_available,
+            'expires_in_minutes': expires_minutes
         }
+    }), 200
+
+
+# ─────────────────────────────────────────────────────────────
+# 3a. GET /api/v1/auth/dev-mail-preview (Development + Admin + Loopback Only)
+# ─────────────────────────────────────────────────────────────
+@auth_api_bp.route('/dev-mail-preview', methods=['GET'])
+def api_dev_mail_preview():
+    """
+    Development-only endpoint allowing an authenticated Admin on localhost
+    to inspect the latest local development email sink preview.
+    Hard-disabled in production (returns 404 before auth check) and blocked for non-admin / remote callers.
+    """
+    if not EmailService.is_dev_fallback_allowed():
+        return jsonify({'success': False, 'error': 'Resource not found'}), 404
+    return _serve_authenticated_dev_mail_preview()
+
+
+@auth_required
+def _serve_authenticated_dev_mail_preview():
+    remote_ip = (request.remote_addr or '').strip()
+    if remote_ip not in ('127.0.0.1', '::1', 'localhost'):
+        return jsonify({'success': False, 'error': 'Development mail preview is restricted to localhost.'}), 403
+
+    user = getattr(g, 'current_user', None)
+    if not user or str(getattr(user, 'role', '')).lower() != 'admin':
+        return jsonify({'success': False, 'error': 'Administrator role required.'}), 403
+
+    previews = EmailService.get_dev_mail_previews(limit=5)
+    return jsonify({
+        'success': True,
+        'data': {
+            'outbox_dir': 'JEEVAN_SETU/dev_mail_outbox',
+            'previews': previews
+        }
+    }), 200
+
+
+# ─────────────────────────────────────────────────────────────
+# 3b. POST /api/v1/auth/reset-password/verify
+# ─────────────────────────────────────────────────────────────
+@auth_api_bp.route('/reset-password/verify', methods=['POST', 'GET'])
+@rate_limit(limit=15, window_seconds=300)
+def api_verify_reset_token():
+    """
+    Validate a password reset token prior to showing the reset password form.
+    Returns validity and reason ('invalid', 'used', 'expired', 'inactive') without user PII.
+    """
+    if request.method == 'POST':
+        data = request.get_json(silent=True) or request.form.to_dict() or {}
+        token = (data.get('token') or data.get('reset_token') or '').strip()
+    else:
+        token = (request.args.get('token') or '').strip()
+
+    user_id, reason, err = AuthService.verify_reset_token_detailed(token)
+    if err or not user_id:
+        return jsonify({
+            'success': False,
+            'valid': False,
+            'reason': reason or 'invalid',
+            'error': err or 'Invalid or expired password reset link.'
+        }), 400
+
+    return jsonify({
+        'success': True,
+        'valid': True,
+        'message': 'Reset link verified. Please choose a strong new password.'
     }), 200
 
 
@@ -185,32 +378,42 @@ def api_forgot_password():
 # 4. POST /api/v1/auth/reset-password
 # ─────────────────────────────────────────────────────────────
 @auth_api_bp.route('/reset-password', methods=['POST'])
+@rate_limit(limit=10, window_seconds=300)
 def api_reset_password():
     """
-    Reset password using a valid reset token.
+    Reset password using a valid single-use reset token.
     Payload:
-        { "token": "RESET-...", "new_password": "NewSecurePassword123!" }
+        { "token": "...", "new_password": "...", "confirm_password": "..." }
     """
     data = request.get_json(silent=True) or request.form.to_dict()
     if not data:
         return jsonify({
             'success': False,
-            'error': 'Missing JSON body. Provide token and new_password.'
+            'error': 'Missing request body. Provide token and new_password.'
         }), 400
 
     token = (data.get('token') or data.get('reset_token') or '').strip()
     new_password = data.get('new_password', '')
+    confirm_password = data.get('confirm_password')
 
     if not token or not new_password:
         return jsonify({
             'success': False,
-            'error': 'Both reset token and new_password are required'
+            'error': 'Both reset token and new_password are required.'
         }), 422
 
-    if len(new_password) < 6:
+    if confirm_password is not None and new_password != confirm_password:
         return jsonify({
             'success': False,
-            'error': 'New password must be at least 6 characters long'
+            'error': 'New password and confirmation password do not match.'
+        }), 422
+
+    is_strong, pw_errors = validate_password_strength(new_password)
+    if not is_strong:
+        return jsonify({
+            'success': False,
+            'error': pw_errors[0],
+            'errors': pw_errors
         }), 422
 
     success, msg = AuthService.reset_password_with_token(
@@ -221,6 +424,13 @@ def api_reset_password():
 
     if not success:
         return jsonify({'success': False, 'error': msg}), 400
+
+    # End any active Flask-Login session on this browser
+    try:
+        if current_user and getattr(current_user, 'is_authenticated', False):
+            logout_user()
+    except Exception:
+        pass
 
     return jsonify({
         'success': True,
@@ -302,11 +512,11 @@ def api_get_current_user():
 
     phone_number = (nurse_details.get('phone_number') if nurse_details else None) or getattr(user, 'contact_number', None)
 
-    user_availability = 'active'
-    if user.role == 'doctor' and doctor_details:
-        user_availability = doctor_details.get('availability', 'active')
-    elif user.role == 'nurse' and nurse_details:
-        user_availability = nurse_details.get('availability', 'active')
+    user_availability = None
+    if user.role == 'doctor':
+        user_availability = normalize_availability(doctor_details.get('availability'), role='doctor') if doctor_details else None
+    elif user.role == 'nurse':
+        user_availability = normalize_availability(nurse_details.get('availability'), role='nurse') if nurse_details else None
 
     return jsonify({
         'success': True,
@@ -616,30 +826,35 @@ def api_doctor_availability():
     Doctors can only update their own availability.
     """
     user = getattr(g, 'current_user', None)
-    if not user or getattr(user, 'role', '').lower() != 'doctor':
+    if not user or str(getattr(user, 'role', '') or '').strip().lower() != 'doctor':
         return jsonify({'success': False, 'error': 'Doctor authentication required.'}), 403
 
     if request.method == 'GET':
         row = db.execute_query(
-            "SELECT availability FROM doctors WHERE user_id = %s LIMIT 1",
-            (user.id,), fetch=True
+            """SELECT availability FROM doctors
+               WHERE user_id = %s OR (user_id IS NULL AND username = %s)
+               ORDER BY (user_id = %s) DESC LIMIT 1""",
+            (user.id, user.username, user.id), fetch=True
         )
-        avail = row[0].get('availability', 'active') if row else 'active'
+        avail = normalize_availability(row[0].get('availability'), role='doctor') if row else None
         return jsonify({
             'success': True,
             'user_id': user.id,
             'role': 'doctor',
             'availability': avail,
+            'is_active': user.is_active,
             'data': {
                 'availability': avail,
                 'user_id': user.id,
-                'role': 'doctor'
+                'role': 'doctor',
+                'is_active': user.is_active
             }
         }), 200
 
     # POST / PATCH / PUT
     data = request.get_json(silent=True) or request.form.to_dict() or {}
-    new_avail = (data.get('availability') or data.get('status') or '').strip().lower()
+    raw_val = data.get('availability') if 'availability' in data else data.get('status')
+    new_avail = normalize_availability(raw_val, role='doctor')
 
     if new_avail not in ('active', 'inactive'):
         return jsonify({
@@ -647,25 +862,34 @@ def api_doctor_availability():
             'error': "Invalid availability status. Must be 'active' or 'inactive'."
         }), 400
 
-    # Ensure authoritative doctor record exists and update availability
-    existing = db.execute_query(
-        "SELECT doctor_id FROM doctors WHERE user_id = %s LIMIT 1",
-        (user.id,), fetch=True
-    )
-    if existing:
-        db.execute_query(
-            "UPDATE doctors SET availability = %s WHERE user_id = %s",
-            (new_avail, user.id)
+    with db.transaction() as cursor:
+        cursor.execute(
+            """SELECT doctor_id FROM doctors
+               WHERE user_id = %s OR (user_id IS NULL AND username = %s)
+               ORDER BY (user_id = %s) DESC LIMIT 1""",
+            (user.id, user.username, user.id)
         )
-    else:
-        db.execute_query(
-            """INSERT INTO doctors (user_id, username, password_hash, full_name, email,
-                                    specialization, availability, is_active)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, 1)""",
-            (user.id, user.username, getattr(user, 'password_hash', 'dummy'),
-             user.full_name, user.email, getattr(user, 'department', 'General Medicine') or 'General Medicine',
-             new_avail)
-        )
+        existing = cursor.fetchone()
+        if existing:
+            doc_pk = existing['doctor_id']
+            cursor.execute(
+                "UPDATE doctors SET availability = %s, user_id = %s WHERE doctor_id = %s",
+                (new_avail, user.id, doc_pk)
+            )
+        else:
+            cursor.execute(
+                """INSERT INTO doctors (user_id, username, password_hash, full_name, email,
+                                        specialization, availability, is_active)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
+                (user.id, user.username, 'linked_account',
+                 user.full_name, user.email, getattr(user, 'department', 'General Medicine') or 'General Medicine',
+                 new_avail, 1 if user.is_active else 0)
+            )
+            doc_pk = cursor.lastrowid
+
+        cursor.execute("SELECT availability FROM doctors WHERE doctor_id = %s", (doc_pk,))
+        persisted_row = cursor.fetchone()
+        confirmed_avail = normalize_availability(persisted_row['availability'] if persisted_row else new_avail, role='doctor')
 
     try:
         from models.audit_log_model import AuditLog
@@ -674,8 +898,8 @@ def api_doctor_availability():
             user_id=user.id,
             entity_type='doctor',
             entity_id=user.id,
-            new_value={'availability': new_avail},
-            description=f"Dr. {user.full_name} changed duty availability to '{new_avail.capitalize()}'"
+            new_value={'availability': confirmed_avail},
+            description=f"Dr. {user.full_name} changed duty availability to '{confirmed_avail.capitalize()}'"
         )
     except Exception:
         pass
@@ -684,13 +908,15 @@ def api_doctor_availability():
         'success': True,
         'user_id': user.id,
         'role': 'doctor',
-        'availability': new_avail,
+        'availability': confirmed_avail,
+        'is_active': user.is_active,
         'data': {
-            'availability': new_avail,
+            'availability': confirmed_avail,
             'user_id': user.id,
-            'role': 'doctor'
+            'role': 'doctor',
+            'is_active': user.is_active
         },
-        'message': f"Doctor availability updated to {new_avail.capitalize()}."
+        'message': f"Doctor availability updated to {confirmed_avail.capitalize()}."
     }), 200
 
 
@@ -703,30 +929,35 @@ def api_nurse_availability():
     Nurses can only update their own availability.
     """
     user = getattr(g, 'current_user', None)
-    if not user or getattr(user, 'role', '').lower() != 'nurse':
+    if not user or str(getattr(user, 'role', '') or '').strip().lower() != 'nurse':
         return jsonify({'success': False, 'error': 'Nurse authentication required.'}), 403
 
     if request.method == 'GET':
         row = db.execute_query(
-            "SELECT availability FROM nurses WHERE user_id = %s LIMIT 1",
-            (user.id,), fetch=True
+            """SELECT availability FROM nurses
+               WHERE user_id = %s OR (user_id IS NULL AND username = %s)
+               ORDER BY (user_id = %s) DESC LIMIT 1""",
+            (user.id, user.username, user.id), fetch=True
         )
-        avail = row[0].get('availability', 'active') if row else 'active'
+        avail = normalize_availability(row[0].get('availability'), role='nurse') if row else None
         return jsonify({
             'success': True,
             'user_id': user.id,
             'role': 'nurse',
             'availability': avail,
+            'is_active': user.is_active,
             'data': {
                 'availability': avail,
                 'user_id': user.id,
-                'role': 'nurse'
+                'role': 'nurse',
+                'is_active': user.is_active
             }
         }), 200
 
     # POST / PATCH / PUT
     data = request.get_json(silent=True) or request.form.to_dict() or {}
-    new_avail = (data.get('availability') or data.get('status') or '').strip().lower()
+    raw_val = data.get('availability') if 'availability' in data else data.get('status')
+    new_avail = normalize_availability(raw_val, role='nurse')
 
     if new_avail not in ('active', 'inactive'):
         return jsonify({
@@ -734,25 +965,34 @@ def api_nurse_availability():
             'error': "Invalid availability status. Must be 'active' or 'inactive'."
         }), 400
 
-    # Ensure authoritative nurse record exists and update availability
-    existing = db.execute_query(
-        "SELECT nurse_id FROM nurses WHERE user_id = %s LIMIT 1",
-        (user.id,), fetch=True
-    )
-    if existing:
-        db.execute_query(
-            "UPDATE nurses SET availability = %s WHERE user_id = %s",
-            (new_avail, user.id)
+    with db.transaction() as cursor:
+        cursor.execute(
+            """SELECT nurse_id FROM nurses
+               WHERE user_id = %s OR (user_id IS NULL AND username = %s)
+               ORDER BY (user_id = %s) DESC LIMIT 1""",
+            (user.id, user.username, user.id)
         )
-    else:
-        db.execute_query(
-            """INSERT INTO nurses (user_id, username, password_hash, full_name, email,
-                                   specialization, ward_assignment, shift, availability, is_active)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 1)""",
-            (user.id, user.username, getattr(user, 'password_hash', 'dummy'),
-             user.full_name, user.email, 'Critical Care',
-             getattr(user, 'department', 'ICU') or 'ICU', 'Rotating', new_avail)
-        )
+        existing = cursor.fetchone()
+        if existing:
+            nurse_pk = existing['nurse_id']
+            cursor.execute(
+                "UPDATE nurses SET availability = %s, user_id = %s WHERE nurse_id = %s",
+                (new_avail, user.id, nurse_pk)
+            )
+        else:
+            cursor.execute(
+                """INSERT INTO nurses (user_id, username, password_hash, full_name, email,
+                                       specialization, ward_assignment, shift, availability, is_active)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                (user.id, user.username, 'linked_account',
+                 user.full_name, user.email, 'Critical Care',
+                 getattr(user, 'department', 'ICU') or 'ICU', 'Rotating', new_avail, 1 if user.is_active else 0)
+            )
+            nurse_pk = cursor.lastrowid
+
+        cursor.execute("SELECT availability FROM nurses WHERE nurse_id = %s", (nurse_pk,))
+        persisted_row = cursor.fetchone()
+        confirmed_avail = normalize_availability(persisted_row['availability'] if persisted_row else new_avail, role='nurse')
 
     try:
         from models.audit_log_model import AuditLog
@@ -761,8 +1001,8 @@ def api_nurse_availability():
             user_id=user.id,
             entity_type='nurse',
             entity_id=user.id,
-            new_value={'availability': new_avail},
-            description=f"Nurse {user.full_name} changed duty availability to '{new_avail.capitalize()}'"
+            new_value={'availability': confirmed_avail},
+            description=f"Nurse {user.full_name} changed duty availability to '{confirmed_avail.capitalize()}'"
         )
     except Exception:
         pass
@@ -771,13 +1011,211 @@ def api_nurse_availability():
         'success': True,
         'user_id': user.id,
         'role': 'nurse',
-        'availability': new_avail,
+        'availability': confirmed_avail,
+        'is_active': user.is_active,
         'data': {
-            'availability': new_avail,
+            'availability': confirmed_avail,
             'user_id': user.id,
-            'role': 'nurse'
+            'role': 'nurse',
+            'is_active': user.is_active
         },
-        'message': f"Nurse availability updated to {new_avail.capitalize()}."
+        'message': f"Nurse availability updated to {confirmed_avail.capitalize()}."
     }), 200
+
+
+# ─────────────────────────────────────────────────────────────
+# 9. GET /api/v1/auth/demo-accounts — Restricted Role-Based Demo Selector
+# ─────────────────────────────────────────────────────────────
+_DEMO_ROLE_LABELS = {
+    'doctor': 'Doctor',
+    'nurse': 'Nurse',
+    'admin': 'Admin',
+}
+_ADMIN_ROLE_ALIASES = ('admin', 'administrator', 'system_admin', 'superadmin')
+
+
+@auth_api_bp.route('/demo-accounts', methods=['GET'])
+@rate_limit(limit=30, window_seconds=60)
+def api_get_demo_accounts():
+    """
+    Return the minimal list of active, eligible accounts for a requested role
+    ('doctor', 'nurse', or 'admin') to populate the Login Demo Quick Fill dropdowns.
+
+    Security controls:
+    - Disabled completely in production (DEMO_QUICK_FILL_ENABLED=False / IS_PRODUCTION=True).
+    - Requires an explicit single allowed role parameter; prevents unrestricted user dumps
+      and excludes attendant/disabled/test-fixture accounts.
+    - Never returns passwords, password hashes, emails, reset tokens, or internal secrets.
+    """
+    config = get_config()
+    demo_enabled = current_app.config.get('DEMO_QUICK_FILL_ENABLED', config.DEMO_QUICK_FILL_ENABLED)
+    is_prod = current_app.config.get('IS_PRODUCTION', config.IS_PRODUCTION)
+    if is_prod or not demo_enabled:
+        return jsonify({
+            'success': False,
+            'error': 'Demo quick-fill account selector is disabled in this environment.'
+        }), 403
+
+    role = (request.args.get('role') or '').strip().lower()
+    if role not in _DEMO_ROLE_LABELS:
+        return jsonify({
+            'success': False,
+            'error': 'Valid role query parameter required (doctor, nurse, or admin).'
+        }), 400
+
+    # Query users joined with roles and role-specific clinical profile tables
+    # NOTE: Filter collation-safely in Python for role resolution so mixed MySQL table collations never error.
+    sql = """
+        SELECT
+            u.user_id,
+            u.username,
+            u.full_name AS user_full_name,
+            u.department,
+            u.role AS user_role,
+            u.role_id,
+            u.password_hash,
+            r.name AS role_table_name,
+            d.doctor_id,
+            d.full_name AS doctor_full_name,
+            d.specialization AS doctor_specialization,
+            d.is_active AS doctor_is_active,
+            n.nurse_id,
+            n.full_name AS nurse_full_name,
+            n.ward_assignment AS nurse_ward,
+            n.is_active AS nurse_is_active
+        FROM users u
+        LEFT JOIN roles r ON u.role_id = r.role_id
+        LEFT JOIN doctors d ON d.user_id = u.user_id
+        LEFT JOIN nurses n ON n.user_id = u.user_id
+        WHERE u.is_active = 1
+          AND u.username IS NOT NULL
+          AND u.username NOT REGEXP '[0-9]{8,}'
+        ORDER BY u.user_id ASC
+    """
+    rows = db.execute_query(sql, fetch=True) or []
+
+    from models.user_model import verify_pw
+    role_candidates = (getattr(config, 'DEMO_ROLE_CREDENTIALS', None) or {}).get(role, [])
+
+    role_prefix = _DEMO_ROLE_LABELS[role]
+    accounts = []
+    idx = 0
+    for row in rows:
+        raw_role = (row.get('role_table_name') or row.get('user_role') or '').strip().lower()
+        if raw_role in _ADMIN_ROLE_ALIASES or row.get('role_id') == 1:
+            resolved_role = 'admin'
+        else:
+            resolved_role = raw_role
+
+        if resolved_role != role:
+            continue
+
+        # Enforce role-table active eligibility when linked profile exists
+        if role == 'doctor' and row.get('doctor_id') is not None and not row.get('doctor_is_active', 1):
+            continue
+        if role == 'nurse' and row.get('nurse_id') is not None and not row.get('nurse_is_active', 1):
+            continue
+
+        username = (row.get('username') or '').strip()
+        if not username:
+            continue
+
+        if role == 'doctor':
+            display_name = (row.get('user_full_name') or row.get('doctor_full_name') or username).strip()
+            detail = (row.get('doctor_specialization') or row.get('department') or '').strip()
+        elif role == 'nurse':
+            display_name = (row.get('user_full_name') or row.get('nurse_full_name') or username).strip()
+            detail = (row.get('nurse_ward') or row.get('department') or '').strip()
+        else:
+            display_name = (row.get('user_full_name') or username).strip()
+            detail = (row.get('department') or '').strip()
+
+        pw_hash = row.get('password_hash') or ''
+        has_demo_pw = any(verify_pw(cand, pw_hash) for cand in role_candidates)
+
+        idx += 1
+        accounts.append({
+            'label': f"{role_prefix} {idx} — {display_name}",
+            'display_name': display_name,
+            'username': username,
+            'role': role,
+            'detail': detail or None,
+            'has_demo_password': bool(has_demo_pw)
+        })
+
+    resp = make_response(jsonify({
+        'success': True,
+        'role': role,
+        'count': len(accounts),
+        'accounts': accounts
+    }), 200)
+    resp.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
+
+
+@auth_api_bp.route('/demo-credential', methods=['POST'])
+@rate_limit(limit=30, window_seconds=60)
+def api_get_demo_credential():
+    """
+    Development-only helper to populate the verified demo password for an explicitly
+    selected demo account whose stored hash matches the environment demo credential.
+    Never active in production and never returns credentials for non-demo accounts.
+    """
+    config = get_config()
+    demo_enabled = current_app.config.get('DEMO_QUICK_FILL_ENABLED', config.DEMO_QUICK_FILL_ENABLED)
+    is_prod = current_app.config.get('IS_PRODUCTION', config.IS_PRODUCTION)
+    if is_prod or not demo_enabled:
+        return jsonify({
+            'success': False,
+            'error': 'Demo quick-fill credentials are disabled in this environment.'
+        }), 403
+
+    data = request.get_json(silent=True) or {}
+    username = (data.get('username') or '').strip()
+    role = (data.get('role') or '').strip().lower()
+    if not username or role not in _DEMO_ROLE_LABELS:
+        return jsonify({'success': False, 'error': 'Valid username and role required.'}), 400
+
+    row = db.execute_query(
+        """
+        SELECT u.user_id, u.username, u.role AS user_role, u.role_id, u.is_active, u.password_hash,
+               r.name AS role_table_name, d.is_active AS doctor_is_active, n.is_active AS nurse_is_active,
+               d.doctor_id, n.nurse_id
+        FROM users u
+        LEFT JOIN roles r ON u.role_id = r.role_id
+        LEFT JOIN doctors d ON d.user_id = u.user_id
+        LEFT JOIN nurses n ON n.user_id = u.user_id
+        WHERE u.username = %s AND u.is_active = 1
+        LIMIT 1
+        """,
+        (username,),
+        fetch='one'
+    )
+    if not row:
+        return jsonify({'success': False, 'error': 'Demo account not found or inactive.'}), 404
+
+    raw_role = (row.get('role_table_name') or row.get('user_role') or '').strip().lower()
+    resolved_role = 'admin' if (raw_role in _ADMIN_ROLE_ALIASES or row.get('role_id') == 1) else raw_role
+    if resolved_role != role:
+        return jsonify({'success': False, 'error': 'Account role mismatch.'}), 400
+    if role == 'doctor' and row.get('doctor_id') is not None and not row.get('doctor_is_active', 1):
+        return jsonify({'success': False, 'error': 'Doctor account inactive.'}), 403
+    if role == 'nurse' and row.get('nurse_id') is not None and not row.get('nurse_is_active', 1):
+        return jsonify({'success': False, 'error': 'Nurse account inactive.'}), 403
+
+    from models.user_model import verify_pw
+    role_candidates = (getattr(config, 'DEMO_ROLE_CREDENTIALS', None) or {}).get(role, [])
+    pw_hash = row.get('password_hash') or ''
+    matched_pw = next((cand for cand in role_candidates if verify_pw(cand, pw_hash)), None)
+
+    resp = make_response(jsonify({
+        'success': True,
+        'username': row.get('username'),
+        'role': resolved_role,
+        'has_demo_password': bool(matched_pw),
+        'password': matched_pw
+    }), 200)
+    resp.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
 
 

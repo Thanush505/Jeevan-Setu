@@ -17,6 +17,28 @@ elif os.path.isfile(_backend_env):
     load_dotenv(_backend_env, override=True)
 
 
+def clean_env_str(val, strip_quotes=True):
+    """Trim surrounding whitespace and matching enclosing quotes from env values."""
+    if val is None:
+        return ''
+    cleaned = str(val).strip()
+    if strip_quotes and len(cleaned) >= 2:
+        if (cleaned[0] == '"' and cleaned[-1] == '"') or (cleaned[0] == "'" and cleaned[-1] == "'"):
+            cleaned = cleaned[1:-1].strip()
+    return cleaned
+
+
+def clean_smtp_password(raw_pw, smtp_host=''):
+    """Normalize SMTP password from .env (strips quotes/edge whitespace and Gmail 4x4 spacing)."""
+    import re
+    cleaned = clean_env_str(raw_pw, strip_quotes=True)
+    if not cleaned:
+        return ''
+    if 'gmail' in (smtp_host or '').lower() and re.fullmatch(r'[A-Za-z0-9]{4}(?:\s+[A-Za-z0-9]{4}){3}', cleaned):
+        cleaned = re.sub(r'\s+', '', cleaned)
+    return cleaned
+
+
 def get_lan_ip():
     """
     Dynamically determine the host machine's active local Wi-Fi / Ethernet / Hotspot IPv4 address.
@@ -95,6 +117,41 @@ class Config:
     JWT_ACCESS_TOKEN_EXPIRES = int(os.getenv('JWT_ACCESS_TOKEN_EXPIRES', 86400))  # 24 hours
     JWT_ALGORITHM = 'HS256'
     PASSWORD_RESET_TIMEOUT = int(os.getenv('PASSWORD_RESET_TIMEOUT', 3600))  # 1 hour
+    APP_BASE_URL = os.getenv('APP_BASE_URL', '')
+
+    # Environment & Development Fallback Guardrails
+    ENV = os.getenv('FLASK_ENV', 'development').strip().lower()
+    IS_PRODUCTION = (ENV == 'production')
+    DEV_MAIL_FALLBACK_ENABLED = (
+        (not IS_PRODUCTION)
+        and (ENV == 'development')
+        and os.getenv('DEV_MAIL_FALLBACK_ENABLED', 'true').strip().lower() in ('1', 'true', 'yes', 'on')
+    )
+    DEMO_QUICK_FILL_ENABLED = (
+        (not IS_PRODUCTION)
+        and (ENV == 'development')
+        and os.getenv('DEMO_QUICK_FILL_ENABLED', 'true').strip().lower() in ('1', 'true', 'yes', 'on')
+    )
+    DEMO_ROLE_CREDENTIALS = {
+        'doctor': [p for p in (os.getenv('DEMO_DOCTOR_PASSWORD', 'Doctor@123'), 'doctor123') if p],
+        'nurse': [p for p in (os.getenv('DEMO_NURSE_PASSWORD', 'Nurse@123'), 'nurse123') if p],
+        'admin': [p for p in (os.getenv('DEMO_ADMIN_PASSWORD', 'Admin@123'), 'admin123') if p],
+    }
+    DEV_MAIL_OUTBOX_DIR = os.path.join(_backend_dir, 'dev_mail_outbox')
+
+    # Outbound Email (SMTP) Configuration (read exclusively from environment variables)
+    SMTP_HOST = clean_env_str(os.getenv('SMTP_HOST', ''))
+    SMTP_PORT = int(clean_env_str(os.getenv('SMTP_PORT', '587')) or 587)
+    SMTP_USERNAME = clean_env_str(os.getenv('SMTP_USERNAME', ''))
+    SMTP_PASSWORD = clean_smtp_password(os.getenv('SMTP_PASSWORD', ''), SMTP_HOST)
+    SMTP_SENDER_EMAIL = clean_env_str(os.getenv('SMTP_SENDER_EMAIL', '')) or SMTP_USERNAME
+    SMTP_SENDER_NAME = clean_env_str(os.getenv('SMTP_SENDER_NAME', 'Jeevan Setu Clinical Portal')) or 'Jeevan Setu Clinical Portal'
+    SMTP_USE_TLS = clean_env_str(os.getenv('SMTP_USE_TLS', 'true')).lower() in ('1', 'true', 'yes', 'on')
+    SMTP_USE_SSL = clean_env_str(os.getenv('SMTP_USE_SSL', 'false')).lower() in ('1', 'true', 'yes', 'on')
+    try:
+        SMTP_TIMEOUT = max(5, min(60, int(clean_env_str(os.getenv('SMTP_TIMEOUT', '15')) or 15)))
+    except (TypeError, ValueError):
+        SMTP_TIMEOUT = 15
 
     # Session
     SESSION_TYPE = 'filesystem'
@@ -135,12 +192,19 @@ class DevelopmentConfig(Config):
 class ProductionConfig(Config):
     """Production configuration."""
     DEBUG = False
+    ENV = 'production'
+    IS_PRODUCTION = True
+    DEV_MAIL_FALLBACK_ENABLED = False
+    DEMO_QUICK_FILL_ENABLED = False
     LOG_LEVEL = 'WARNING'
 
 
 class TestingConfig(Config):
     """Testing configuration."""
     TESTING = True
+    ENV = 'testing'
+    IS_PRODUCTION = False
+    DEV_MAIL_FALLBACK_ENABLED = False
     DB_NAME = 'jeevan_setu_test'
     LOG_LEVEL = 'DEBUG'
 

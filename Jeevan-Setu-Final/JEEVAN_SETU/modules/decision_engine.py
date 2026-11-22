@@ -85,12 +85,23 @@ def evaluate_decision(score=0, current_unit='ICU', vitals_data=None, vitals_hist
     # Check for single severe red-flag vital parameters (score >= 3 in any single parameter)
     has_severe_parameter = any(p.get('score', 0) >= 3 for p in breakdown.values())
 
+    # Authoritative EWS thresholds from persisted configuration
+    crit_th, high_th, med_th = 7, 5, 3
+    try:
+        from services.clinical_config_service import get_ews_thresholds
+        th = get_ews_thresholds()
+        crit_th = int(th.get('ews_critical_threshold', 7))
+        high_th = int(th.get('ews_high_threshold', 5))
+        med_th = int(th.get('ews_medium_threshold', 3))
+    except Exception:
+        pass
+
     # ─────────────────────────────────────────────────────────
     # Clinical Decision Rules
     # ─────────────────────────────────────────────────────────
 
     if unit == 'ICU':
-        if score >= 5 or has_severe_parameter or calculated_risk in ('HIGH', 'CRITICAL'):
+        if score >= high_th or has_severe_parameter or calculated_risk in ('HIGH', 'CRITICAL'):
             # High/Critical risk in ICU -> Continue Intensive Monitoring
             recommendation = RECOMMENDATION_CONTINUE_ICU
             target_ward = 'ICU'
@@ -100,7 +111,7 @@ def evaluate_decision(score=0, current_unit='ICU', vitals_data=None, vitals_hist
             )
             confidence = min(0.98, 0.75 + (score * 0.02))
 
-        elif score <= 3 and calculated_risk in ('NORMAL', 'LOW'):
+        elif score <= med_th and calculated_risk in ('NORMAL', 'LOW'):
             # Stable patient in ICU -> Step-down to HDU
             recommendation = RECOMMENDATION_TRANSFER_TO_HDU
             target_ward = 'HDU'
@@ -122,7 +133,7 @@ def evaluate_decision(score=0, current_unit='ICU', vitals_data=None, vitals_hist
             confidence = 0.70
 
     elif unit == 'HDU':
-        if score >= 5 or has_severe_parameter or calculated_risk in ('HIGH', 'CRITICAL'):
+        if score >= high_th or has_severe_parameter or calculated_risk in ('HIGH', 'CRITICAL'):
             # Deteriorating in HDU -> Escalate to ICU
             recommendation = RECOMMENDATION_ESCALATE_TO_ICU
             target_ward = 'ICU'
@@ -133,7 +144,7 @@ def evaluate_decision(score=0, current_unit='ICU', vitals_data=None, vitals_hist
             )
             confidence = min(0.98, 0.80 + (score * 0.02))
 
-        elif 1 <= score <= 4 and calculated_risk in ('LOW', 'MEDIUM'):
+        elif 1 <= score < high_th and calculated_risk in ('LOW', 'MEDIUM'):
             # Manageable in HDU -> Continue HDU care
             recommendation = RECOMMENDATION_CONTINUE_HDU
             target_ward = 'HDU'
@@ -155,7 +166,7 @@ def evaluate_decision(score=0, current_unit='ICU', vitals_data=None, vitals_hist
 
     else:
         # General Ward
-        if score >= 7 or has_severe_parameter:
+        if score >= crit_th or has_severe_parameter:
             recommendation = RECOMMENDATION_ESCALATE_TO_ICU
             target_ward = 'ICU'
             action_required = True

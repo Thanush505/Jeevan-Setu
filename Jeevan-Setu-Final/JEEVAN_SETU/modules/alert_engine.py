@@ -215,7 +215,17 @@ def check_and_generate_prolonged_transfer_alerts(patient_id=None, waiting_period
 
     where_clauses = [
         "r.status IN ('pending', 'auto')",
+        "p.status = 'admitted'",
+        "p.ward_type = 'ICU'",
+        "r.from_ward = 'ICU'",
         "(r.recommendation_text LIKE '%HDU%' OR r.to_ward = 'HDU')",
+        """NOT EXISTS (
+            SELECT 1 FROM transfers tx
+            WHERE tx.patient_id = r.patient_id
+              AND CAST(tx.to_ward AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci = 'HDU'
+              AND tx.status IN ('approved', 'completed')
+              AND (tx.recommendation_id = r.recommendation_id OR tx.created_at >= r.created_at OR tx.completed_at >= r.created_at)
+        )""",
         "TIMESTAMPDIFF(MINUTE, r.created_at, NOW()) >= %s"
     ]
     params = [waiting_period_minutes]
@@ -235,13 +245,17 @@ def check_and_generate_prolonged_transfer_alerts(patient_id=None, waiting_period
         FROM recommendations r
         JOIN patients p ON r.patient_id = p.patient_id
         WHERE {where_sql}
-        ORDER BY r.created_at ASC
+        ORDER BY r.created_at DESC, r.recommendation_id DESC
     """
     prolonged_recs = db.execute_query(query, tuple(params), fetch=True) or []
     generated = []
+    seen_patients = set()
 
     for rec in prolonged_recs:
         p_id = rec['patient_id']
+        if p_id in seen_patients:
+            continue
+        seen_patients.add(p_id)
         p_name = rec['patient_name']
         mins = rec['minutes_waiting']
         rec_id = rec['recommendation_id']
@@ -358,7 +372,33 @@ def get_active_transfer_alerts_for_user(user=None, limit=20):
 
     where_clauses = [
         "r.status IN ('pending', 'auto')",
-        "(r.recommendation_text LIKE '%HDU%' OR r.to_ward = 'HDU')"
+        "p.status = 'admitted'",
+        "(r.recommendation_text LIKE '%%HDU%%' OR CAST(r.to_ward AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci = 'HDU')",
+        """(
+            r.status = 'pending'
+            OR t.transfer_id IS NOT NULL
+            OR r.recommendation_id IN (
+                SELECT max_rec_id FROM (
+                    SELECT MAX(r2.recommendation_id) AS max_rec_id
+                    FROM recommendations r2
+                    WHERE r2.status IN ('pending', 'auto')
+                      AND (r2.recommendation_text LIKE '%%HDU%%' OR CAST(r2.to_ward AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci = 'HDU')
+                    GROUP BY r2.patient_id
+                ) latest_recs
+            )
+        )""",
+        """NOT EXISTS (
+            SELECT 1 FROM transfers tx
+            WHERE tx.patient_id = r.patient_id
+              AND CAST(tx.to_ward AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci = CAST(COALESCE(NULLIF(r.to_ward, ''), 'HDU') AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci
+              AND tx.status IN ('approved', 'completed')
+              AND (tx.recommendation_id = r.recommendation_id OR tx.created_at >= r.created_at OR tx.completed_at >= r.created_at)
+        )""",
+        """NOT EXISTS (
+            SELECT 1 FROM transfers tx_rel
+            WHERE tx_rel.recommendation_id = r.recommendation_id
+              AND tx_rel.status IN ('approved', 'completed', 'rejected', 'cancelled')
+        )"""
     ]
     params = []
 
@@ -374,7 +414,8 @@ def get_active_transfer_alerts_for_user(user=None, limit=20):
             params.append(user_id)
 
     where_sql = " AND ".join(where_clauses)
-    params.append(limit)
+    fetch_limit = max(int(limit or 20) * 10, 100)
+    params.append(fetch_limit)
 
     query = f"""
         SELECT r.recommendation_id, r.patient_id, r.vital_id, r.from_ward, r.to_ward,
@@ -383,19 +424,80 @@ def get_active_transfer_alerts_for_user(user=None, limit=20):
                TIMESTAMPDIFF(MINUTE, r.created_at, NOW()) as minutes_waiting,
                p.name as patient_name, p.patient_code, p.ward_type, p.bed_number,
                p.diagnosis, p.assigned_doctor, p.assigned_nurse,
-               t.transfer_id, t.status as transfer_status,
+               t.transfer_id, t.status as transfer_status, t.created_at as transfer_created_at,
                a.alert_id, a.is_acknowledged as alert_acknowledged
         FROM recommendations r
         JOIN patients p ON r.patient_id = p.patient_id
-        LEFT JOIN transfers t ON (r.recommendation_id = t.recommendation_id OR (r.patient_id = t.patient_id AND t.status = 'pending'))
-        LEFT JOIN alerts a ON (r.patient_id = a.patient_id AND a.parameter = 'transfer_pending' AND a.is_acknowledged = FALSE)
+        LEFT JOIN transfers t ON (
+            (r.recommendation_id = t.recommendation_id OR (
+                r.patient_id = t.patient_id
+                AND CAST(r.to_ward AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci = CAST(t.to_ward AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci
+            ))
+            AND t.status = 'pending'
+        )
+        LEFT JOIN alerts a ON (r.patient_id = a.patient_id AND a.parameter = 'transfer_pending' AND a.is_acknowledged = FALSE AND a.is_dismissed = FALSE)
         WHERE {where_sql}
-        ORDER BY r.created_at DESC LIMIT %s
+        ORDER BY (t.transfer_id IS NOT NULL) DESC, (r.status = 'pending') DESC, r.created_at DESC, r.recommendation_id DESC
+        LIMIT %s
     """
     records = db.execute_query(query, tuple(params), fetch=True) or []
 
+    # Load per-user persistent transfer dismissals so dismissed modals don't endlessly reappear
+    user_dismissals_by_patient = {}
+    if user_id:
+        try:
+            dismiss_rows = db.execute_query(
+                """SELECT patient_id, message, created_at
+                   FROM notifications
+                   WHERE user_id = %s AND type = 'transfer' AND title = '[TRANSFER DISMISSED]'
+                   ORDER BY created_at DESC LIMIT 200""",
+                (user_id,), fetch=True
+            ) or []
+            for drow in dismiss_rows:
+                pid_d = drow.get('patient_id')
+                if pid_d is not None:
+                    user_dismissals_by_patient.setdefault(pid_d, []).append(drow)
+        except Exception:
+            pass
+
     results = []
+    seen_patient_targets = set()
     for r in records:
+        pid = r['patient_id']
+        to_ward = (r.get('to_ward') or 'HDU').strip()
+        cur_ward = (r.get('ward_type') or '').strip()
+        rec_from = (r.get('from_ward') or cur_ward or 'ICU').strip()
+        # Patient is already in target ward (e.g., already in HDU or already transferred)
+        if cur_ward.upper() == to_ward.upper() or rec_from.upper() == to_ward.upper():
+            continue
+
+        pt_key = (pid, to_ward.upper())
+        if pt_key in seen_patient_targets:
+            continue
+
+        rec_id = r['recommendation_id']
+        t_id = r.get('transfer_id')
+        event_key = f"transfer_{t_id}" if t_id else f"rec_{rec_id}"
+
+        # Check per-user persistent dismissal markers
+        dismissed_for_user = False
+        for drow in user_dismissals_by_patient.get(pid, []):
+            msg = str(drow.get('message') or '')
+            if (t_id and f"transfer:{t_id}" in msg) or (f"rec:{rec_id}" in msg) or (f"event:{event_key}" in msg):
+                dismissed_for_user = True
+                break
+            # Passive 'auto' vitals ticks remain suppressed after user dismissal until an explicit pending transfer/rec arrives later
+            if not t_id and r.get('status') == 'auto':
+                dismissed_for_user = True
+                break
+            event_ts = r.get('transfer_created_at') or r.get('ready_since')
+            if drow.get('created_at') and event_ts and drow['created_at'] >= event_ts:
+                dismissed_for_user = True
+                break
+        if dismissed_for_user:
+            continue
+
+        seen_patient_targets.add(pt_key)
         mins = r.get('minutes_waiting', 0) or 0
         is_prolonged = mins >= waiting_period_minutes
         hours = mins // 60
@@ -403,14 +505,15 @@ def get_active_transfer_alerts_for_user(user=None, limit=20):
         time_str = f"{hours}h {rem_mins}m" if hours > 0 else f"{mins} mins"
 
         results.append({
-            'recommendation_id': r['recommendation_id'],
-            'transfer_id': r.get('transfer_id'),
+            'event_key': event_key,
+            'recommendation_id': rec_id,
+            'transfer_id': t_id,
             'alert_id': r.get('alert_id'),
-            'patient_id': r['patient_id'],
+            'patient_id': pid,
             'patient_name': r['patient_name'],
-            'patient_code': r.get('patient_code', f"P{r['patient_id']:03d}"),
-            'from_ward': r.get('from_ward', 'ICU'),
-            'to_ward': r.get('to_ward', 'HDU'),
+            'patient_code': r.get('patient_code', f"P{pid:03d}"),
+            'from_ward': r.get('from_ward') or r.get('ward_type') or 'ICU',
+            'to_ward': to_ward,
             'score': r.get('score', 0),
             'recommendation_text': r.get('recommendation_text'),
             'ready_since': str(r.get('ready_since', '')),
@@ -422,8 +525,10 @@ def get_active_transfer_alerts_for_user(user=None, limit=20):
             'title': 'TRANSFER APPROVAL REQUIRED' if can_approve else 'READY TO TRANSFER (DOCTOR APPROVAL PENDING)',
             'message': f"Patient {r['patient_name']} is Ready to Transfer ({time_str} waiting). Doctor approval is required to proceed.",
             'can_approve': can_approve,  # Only Doctor/Admin can approve!
-            'approval_status': 'pending'
+            'approval_status': r.get('transfer_status') or 'pending'
         })
+        if len(results) >= int(limit or 20):
+            break
 
     return results
 

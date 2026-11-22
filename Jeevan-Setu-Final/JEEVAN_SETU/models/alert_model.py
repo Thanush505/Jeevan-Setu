@@ -257,8 +257,41 @@ class Alert:
         return Alert.dismiss(alert_id, user_id)
 
     @staticmethod
-    def acknowledge_all_non_urgent(user_id):
-        """Dismiss/Acknowledge all active non-urgent alerts (medium, low, info)."""
+    def acknowledge_all_non_urgent(user_id, role=None):
+        """Dismiss/Acknowledge active non-urgent alerts (medium, low, info) scoped to user role."""
+        role_lower = str(role or '').lower()
+        if role_lower == 'doctor' and user_id:
+            return db.execute_query(
+                """UPDATE alerts a
+                   JOIN patients p ON a.patient_id = p.patient_id
+                   SET a.status = 'DISMISSED',
+                       a.is_dismissed = TRUE,
+                       a.dismissed_by = %s,
+                       a.dismissed_at = NOW(),
+                       a.is_acknowledged = TRUE,
+                       a.acknowledged_by = %s,
+                       a.acknowledged_at = NOW()
+                   WHERE (a.is_acknowledged = FALSE AND a.is_dismissed = FALSE)
+                     AND a.alert_type IN ('medium', 'low', 'info')
+                     AND p.assigned_doctor = %s""",
+                (user_id, user_id, user_id)
+            )
+        if role_lower == 'nurse' and user_id:
+            return db.execute_query(
+                """UPDATE alerts a
+                   JOIN patients p ON a.patient_id = p.patient_id
+                   SET a.status = 'DISMISSED',
+                       a.is_dismissed = TRUE,
+                       a.dismissed_by = %s,
+                       a.dismissed_at = NOW(),
+                       a.is_acknowledged = TRUE,
+                       a.acknowledged_by = %s,
+                       a.acknowledged_at = NOW()
+                   WHERE (a.is_acknowledged = FALSE AND a.is_dismissed = FALSE)
+                     AND a.alert_type IN ('medium', 'low', 'info')
+                     AND p.assigned_nurse = %s""",
+                (user_id, user_id, user_id)
+            )
         return db.execute_query(
             """UPDATE alerts 
                SET status = 'DISMISSED',
@@ -301,6 +334,59 @@ class Alert:
                GROUP BY a.alert_type""",
             tuple(params) if params else None, fetch=True
         ) or []
+
+    @staticmethod
+    def get_summary_counts(user=None):
+        """
+        Return authoritative SQL aggregate alert counts scoped to the user's authorized patients,
+        without pagination truncation. Preserves all alert history (never excludes dismissed from total_count).
+        """
+        where_clauses = ["1=1"]
+        params = []
+        role, user_id = _extract_user_info(user)
+        if role == 'doctor' and user_id:
+            where_clauses.append("p.assigned_doctor = %s")
+            params.append(user_id)
+        elif role == 'nurse' and user_id:
+            where_clauses.append("p.assigned_nurse = %s")
+            params.append(user_id)
+        elif role == 'attendant':
+            return {
+                'total_count': 0,
+                'active_count': 0,
+                'dismissed_count': 0,
+                'critical_count': 0,
+                'high_count': 0,
+                'medium_count': 0,
+                'low_count': 0,
+            }
+
+        where_sql = " AND ".join(where_clauses)
+        rows = db.execute_query(
+            f"""SELECT
+                    COUNT(*) AS total_count,
+                    SUM(CASE WHEN a.is_acknowledged = FALSE AND a.is_dismissed = FALSE AND (a.status = 'ACTIVE' OR a.status IS NULL) THEN 1 ELSE 0 END) AS active_count,
+                    SUM(CASE WHEN a.is_acknowledged = TRUE OR a.is_dismissed = TRUE OR a.status = 'DISMISSED' THEN 1 ELSE 0 END) AS dismissed_count,
+                    SUM(CASE WHEN a.is_acknowledged = FALSE AND a.is_dismissed = FALSE AND (a.status = 'ACTIVE' OR a.status IS NULL) AND LOWER(COALESCE(a.alert_type, '')) = 'critical' THEN 1 ELSE 0 END) AS critical_count,
+                    SUM(CASE WHEN a.is_acknowledged = FALSE AND a.is_dismissed = FALSE AND (a.status = 'ACTIVE' OR a.status IS NULL) AND LOWER(COALESCE(a.alert_type, '')) = 'high' THEN 1 ELSE 0 END) AS high_count,
+                    SUM(CASE WHEN a.is_acknowledged = FALSE AND a.is_dismissed = FALSE AND (a.status = 'ACTIVE' OR a.status IS NULL) AND LOWER(COALESCE(a.alert_type, '')) IN ('medium', 'moderate') THEN 1 ELSE 0 END) AS medium_count,
+                    SUM(CASE WHEN a.is_acknowledged = FALSE AND a.is_dismissed = FALSE AND (a.status = 'ACTIVE' OR a.status IS NULL) AND LOWER(COALESCE(a.alert_type, '')) IN ('low', 'info') THEN 1 ELSE 0 END) AS low_count
+                FROM alerts a
+                JOIN patients p ON a.patient_id = p.patient_id
+                WHERE {where_sql}""",
+            tuple(params) if params else None,
+            fetch=True
+        ) or []
+        r = rows[0] if rows else {}
+        return {
+            'total_count': int(r.get('total_count') or 0),
+            'active_count': int(r.get('active_count') or 0),
+            'dismissed_count': int(r.get('dismissed_count') or 0),
+            'critical_count': int(r.get('critical_count') or 0),
+            'high_count': int(r.get('high_count') or 0),
+            'medium_count': int(r.get('medium_count') or 0),
+            'low_count': int(r.get('low_count') or 0),
+        }
 
     @staticmethod
     def has_active_alert(patient_id, alert_type='critical', parameter=None):

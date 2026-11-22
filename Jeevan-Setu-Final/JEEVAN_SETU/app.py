@@ -28,6 +28,9 @@ from routes.notification_routes import notification_bp
 from routes.analytics_routes import analytics_bp
 from routes.developer_routes import developer_bp
 from routes.assistance_request_routes import assistance_request_bp
+from routes.backup_routes import backup_bp
+from routes.clinical_note_routes import clinical_note_bp
+from routes.medication_routes import medication_bp
 
 
 
@@ -102,6 +105,9 @@ def create_app():
     app.register_blueprint(developer_bp, url_prefix='/api/v1/developer')
     app.register_blueprint(developer_bp, url_prefix='/api/v1', name='developer_v1_alias')
     app.register_blueprint(assistance_request_bp)
+    app.register_blueprint(backup_bp, url_prefix='/api/v1/admin/backups')
+    app.register_blueprint(clinical_note_bp, url_prefix='/api/v1/nursing-notes')
+    app.register_blueprint(medication_bp, url_prefix='/api/v1/medications')
 
     # Doctor and Nurse Working Availability Direct API Endpoints
     @app.route('/api/doctor/availability', methods=['GET', 'POST', 'PATCH', 'PUT'])
@@ -121,6 +127,21 @@ def create_app():
     def route_audit_logs_alias():
         from routes.report_routes import get_audit_logs
         return get_audit_logs()
+
+    @app.route('/api/v1/admin/system-settings', methods=['GET'])
+    def route_admin_system_settings():
+        from routes.user_routes import get_admin_system_settings
+        return get_admin_system_settings()
+
+    @app.route('/api/v1/admin/system-settings/clinical-thresholds', methods=['PUT'])
+    def route_admin_clinical_thresholds():
+        from routes.user_routes import update_admin_clinical_thresholds
+        return update_admin_clinical_thresholds()
+
+    @app.route('/api/v1/admin/system-settings/cleanup-tokens', methods=['POST'])
+    def route_admin_cleanup_tokens():
+        from routes.user_routes import cleanup_expired_auth_tokens
+        return cleanup_expired_auth_tokens()
 
     # Security Middleware & HTTP Headers
     from utils.security import apply_security_headers
@@ -277,6 +298,38 @@ def create_app():
     def login_direct():
         return render_template('Login/Login.html')
 
+    @app.route('/forgot-password')
+    @app.route('/Login/Forgot_password.html')
+    def forgot_password_direct():
+        return render_template('Login/Forgot_password.html')
+
+    @app.route('/reset-password')
+    @app.route('/Login/Reset_password.html')
+    def reset_password_direct():
+        return render_template('Login/Reset_password.html')
+
+    @app.route('/dev/mail-preview')
+    def dev_mail_preview_page():
+        from services.email_service import EmailService
+        from utils.decorators import get_current_authenticated_user
+
+        if not EmailService.is_dev_fallback_allowed():
+            return {'success': False, 'error': 'Resource not found'}, 404
+
+        remote_ip = (request.remote_addr or '').strip()
+        is_loopback = remote_ip in ('127.0.0.1', '::1', 'localhost')
+        user = get_current_authenticated_user()
+        is_admin = bool(user and str(getattr(user, 'role', '')).lower() == 'admin')
+
+        if not is_loopback and not is_admin:
+            return {
+                'success': False,
+                'error': 'Development email preview is restricted to localhost or authenticated Administrators.'
+            }, 403
+
+        previews = EmailService.get_dev_mail_previews(limit=5)
+        return render_template('Login/Dev_mail_preview.html', previews=previews)
+
     @app.route('/Developer/Telemetry_Simulator/')
     @app.route('/Developer/Telemetry_Simulator')
     @app.route('/Developer/Telemetry_Simulator/Telemetry_Simulator.html')
@@ -336,6 +389,10 @@ def create_app():
     # Universal 1-level route (e.g., /Doctor_all_patients/Doctor_all_patients.html, /Administrator_dashboard_/code.html)
     @app.route('/<page_name>/<filename>.html')
     def serve_single_level_page(page_name, filename):
+        if page_name.lower() == 'doctor_patient_search':
+            target = '/Doctor/Doctor_all_patients/Doctor_all_patients.html'
+            qs = request.query_string.decode('utf-8', errors='ignore')
+            return redirect(f"{target}?{qs}" if qs else target, code=302)
         tmpl = resolve_frontend_template(f"{page_name}/{filename}.html") or resolve_frontend_template(page_name)
         if tmpl:
             return render_template(tmpl)
@@ -344,6 +401,10 @@ def create_app():
     # Universal 2-level route (e.g., /Doctor/Doctor_all_patients/Doctor_all_patients.html, /Admin/Admin_beds_wards/Admin_beds_wards.html)
     @app.route('/<role_folder>/<page_folder>/<filename>.html')
     def serve_frontend_page(role_folder, page_folder, filename):
+        if role_folder.lower() == 'doctor' and page_folder.lower() == 'doctor_patient_search':
+            target = '/Doctor/Doctor_all_patients/Doctor_all_patients.html'
+            qs = request.query_string.decode('utf-8', errors='ignore')
+            return redirect(f"{target}?{qs}" if qs else target, code=302)
         tmpl = (
             resolve_frontend_template(f"{role_folder}/{page_folder}/{filename}.html") or
             resolve_frontend_template(f"{role_folder}/{page_folder}") or

@@ -15,7 +15,7 @@ from models.patient_model import Patient
 from models.vitals_model import Vitals
 from models.qr_token_model import PatientQRToken
 from models.audit_log_model import AuditLog
-from utils.decorators import permission_required, get_current_authenticated_user
+from utils.decorators import permission_required, role_required, get_current_authenticated_user
 
 attendant_bp = Blueprint('attendant', __name__)
 
@@ -104,6 +104,26 @@ def get_current_attendant_session():
     try:
         payload = jwt.decode(token, config.JWT_SECRET_KEY, algorithms=[config.JWT_ALGORITHM])
         if payload.get('role') == 'attendant' and payload.get('patient_id'):
+            token_hash = payload.get('token_hash')
+            if token_hash and token_hash not in ('manual-login', 'qr-scan'):
+                rows = db.execute_query(
+                    """SELECT t.is_active, t.patient_id, t.expires_at, p.status AS patient_status
+                       FROM patient_qr_tokens t
+                       JOIN patients p ON t.patient_id = p.patient_id
+                       WHERE t.token_hash = %s
+                       LIMIT 1""",
+                    (token_hash,), fetch=True
+                )
+                if not rows:
+                    return None
+                rec = rows[0]
+                if not rec.get('is_active') or int(rec['patient_id']) != int(payload['patient_id']):
+                    return None
+                if rec.get('patient_status') != 'admitted':
+                    return None
+                exp = rec.get('expires_at')
+                if exp and isinstance(exp, datetime) and exp < datetime.now():
+                    return None
             return payload
     except Exception:
         pass
@@ -115,7 +135,7 @@ def get_current_attendant_session():
 # =============================================================
 
 @attendant_bp.route('/patients', methods=['GET'])
-@permission_required('view_patients')
+@role_required('admin')
 def admin_get_patients_qr_status():
     """
     Admin: Fetch all admitted patients with their permanent QR status.
@@ -142,7 +162,7 @@ def admin_get_patients_qr_status():
 
 
 @attendant_bp.route('/qr/generate', methods=['POST'])
-@permission_required('edit_patients')
+@role_required('admin')
 def admin_generate_patient_qr():
     """Admin: Generate permanent QR for a patient."""
     data = request.get_json(silent=True) or request.form.to_dict() or {}
@@ -227,7 +247,7 @@ def admin_regenerate_patient_qr():
 
 
 @attendant_bp.route('/qr/revoke', methods=['POST'])
-@permission_required('edit_patients')
+@role_required('admin')
 def admin_revoke_patient_qr():
     """Admin: Revoke an active permanent QR token."""
     data = request.get_json(silent=True) or request.form.to_dict() or {}
@@ -251,7 +271,7 @@ def admin_revoke_patient_qr():
 
 
 @attendant_bp.route('/qr/patient/<int:patient_id>', methods=['GET'])
-@permission_required('view_patients')
+@role_required('admin')
 def admin_get_single_patient_qr(patient_id):
     """Admin: Fetch active QR details for a specific patient."""
     patient = Patient.get_by_id(patient_id)
@@ -462,13 +482,21 @@ def render_name_entry_screen(qr_token_val):
 
         const data = await res.json();
 
-        if (res.ok && data.success && data.access_granted) {{
+        if res.ok and data.success && data.access_granted:
+          try {{
+            ['jeevan_setu_token', 'jeevan_setu_attendant_token', 'jeevan_setu_attendant_session', 'jeevan_setu_attendant_name', 'jeevan_setu_attendant_patient_id'].forEach(k => {{
+              sessionStorage.removeItem(k);
+              localStorage.removeItem(k);
+            }});
+          }} catch (e) {{}}
           if (data.access_token) {{
             sessionStorage.setItem('jeevan_setu_token', data.access_token);
+            sessionStorage.setItem('jeevan_setu_attendant_token', data.access_token);
             sessionStorage.setItem('jeevan_setu_attendant_session', JSON.stringify(data.session || {{}}));
             sessionStorage.setItem('jeevan_setu_attendant_name', data.attendant_name);
             sessionStorage.setItem('jeevan_setu_attendant_patient_id', data.patient_id);
             localStorage.setItem('jeevan_setu_token', data.access_token);
+            localStorage.setItem('jeevan_setu_attendant_token', data.access_token);
           }}
 
           submitBtnText.textContent = 'Access Granted! Opening...';
@@ -492,7 +520,11 @@ def render_name_entry_screen(qr_token_val):
   </script>
 </body>
 </html>"""
-    return make_response(html, 200)
+    resp = make_response(html, 200)
+    resp.delete_cookie('jeevan_setu_token', path='/')
+    resp.delete_cookie('jeevan_setu_attendant_patient_id', path='/')
+    resp.delete_cookie('jeevan_setu_attendant_name', path='/')
+    return resp
 
 
 @attendant_bp.route('/qr-redirect/<path:token_or_code>', methods=['GET'])
@@ -514,14 +546,15 @@ def handle_qr_redirect(token_or_code):
     validation = PatientQRToken.validate_token(raw_token)
     if not validation['valid']:
         status = validation.get('status', 'not_found')
+        safe_msg = "Invalid or expired patient access pass. Please contact hospital staff for a new pass."
         if status == 'revoked':
-            return render_qr_error("This QR access has been revoked.", "This patient access QR code has been disabled or replaced by hospital staff.", "block", 403)
+            return render_qr_error("Access Pass Revoked", safe_msg, "block", 403)
         elif status == 'expired':
-            return render_qr_error("This QR access has expired.", "This patient access QR code has expired. Please contact hospital staff.", "schedule", 403)
+            return render_qr_error("Access Pass Expired", safe_msg, "schedule", 403)
         elif status == 'patient_discharged':
-            return render_qr_error("Patient Discharged", "This patient has been discharged. QR attendant access is no longer active.", "check_circle", 403)
+            return render_qr_error("Access Pass Inactive", safe_msg, "check_circle", 403)
         else:
-            return render_qr_error("This QR code is invalid.", validation.get('error') or "This QR code is not recognized.", "error", 404)
+            return render_qr_error("Invalid Access Pass", safe_msg, "error", 404)
 
     # Valid token: Return Name Entry Screen (Patient dashboard remains completely hidden until name is submitted)
     return render_name_entry_screen(raw_token)
@@ -680,6 +713,8 @@ def api_validate_qr_token():
         'status': 'active',
         'patient_id': validation.get('patient_id')
     }
+    if validation.get('patient_name'):
+        resp_data['patient_name'] = validation['patient_name']
     if 'patient_code' in validation:
         resp_data['patient_code'] = validation['patient_code']
     if 'bed_number' in validation:
@@ -915,8 +950,18 @@ def api_get_attendant_patient_data():
 
     if session:
         # Strict session isolation: use the authorized patient_id encoded in the signed JWT
-        patient_id = session['patient_id']
+        patient_id = int(session['patient_id'])
         attendant_name = session.get('attendant_name', 'Attendant')
+        req_pid = request.args.get('patient_id') or request.args.get('id')
+        if req_pid is not None and str(req_pid).strip() != '':
+            try:
+                if int(req_pid) != patient_id:
+                    return jsonify({
+                        'success': False,
+                        'error': 'Access denied: this access pass is not authorized for the requested patient.'
+                    }), 403
+            except (ValueError, TypeError):
+                return jsonify({'success': False, 'error': 'Invalid patient_id parameter'}), 400
     elif request.args.get('token') or request.args.get('qr_token'):
         raw_qr = (request.args.get('token') or request.args.get('qr_token') or '').strip()
         val = PatientQRToken.validate_token(raw_qr)
@@ -1207,14 +1252,14 @@ def api_get_assigned_nurse():
             'nurse_name': None,
             'phone_number': None,
             'tel_uri': None,
-            'ward': patient.get('ward_type'),
+            'ward': ward_type,
             'message': 'No nurse is currently assigned to this patient.'
         }), 200
 
     r = rows[0]
     nurse_name = r.get('nurse_full_name') or r.get('user_full_name') or f"Nurse #{assigned_nurse_user_id}"
     phone = (r.get('phone_number') or r.get('contact_number') or '').strip() or None
-    ward = r.get('ward_assignment') or patient.get('ward_type')
+    ward = r.get('ward_assignment') or ward_type
     shift = r.get('shift')
 
     if not phone:

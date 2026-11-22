@@ -1,421 +1,999 @@
-<!DOCTYPE html><html lang="en"><head>
-  <link rel="icon" type="image/png" href="/assets/jeevan_setu_logo.png"><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={theme:{extend:{"colors":{"surface-container":"#e7eeff","surface-container-high":"#dee8ff","on-tertiary-fixed-variant":"#38485d","on-tertiary":"#ffffff","on-primary-container":"#eeefff","secondary-fixed-dim":"#89ceff","surface-variant":"#d8e3fb","on-error":"#ffffff","surface-bright":"#f9f9ff","tertiary-fixed-dim":"#b7c8e1","primary-fixed-dim":"#b4c5ff","on-surface":"#111c2d","primary-fixed":"#dbe1ff","primary-container":"#2563eb","outline":"#737686","inverse-surface":"#263143","secondary-fixed":"#c9e6ff","tertiary":"#46566c","primary":"#004ac6","on-surface-variant":"#434655","surface-dim":"#cfdaf2","error":"#ba1a1a","secondary":"#006591","tertiary-fixed":"#d3e4fe","surface-tint":"#0053db","on-secondary-container":"#004666","on-tertiary-fixed":"#0b1c30","background":"#f9f9ff","secondary-container":"#39b8fd","on-primary":"#ffffff","on-tertiary-container":"#e9f0ff","inverse-primary":"#b4c5ff","outline-variant":"#c3c6d7","on-secondary-fixed-variant":"#004c6e","on-error-container":"#93000a","surface-container-low":"#f0f3ff","on-secondary-fixed":"#001e2f","tertiary-container":"#5e6e85","surface":"#f9f9ff","on-primary-fixed":"#00174b","on-secondary":"#ffffff","on-primary-fixed-variant":"#003ea8","inverse-on-surface":"#ecf1ff","on-background":"#111c2d","surface-container-lowest":"#ffffff","surface-container-highest":"#d8e3fb","error-container":"#ffdad6"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"gutter":"16px","margin-desktop":"32px","xl":"32px","margin-mobile":"16px","md":"16px","base":"4px","sm":"8px","xs":"4px","lg":"24px"},"fontFamily":{"label-md":["Inter"],"headline-md":["Poppins"],"display":["Poppins"],"headline-lg":["Poppins"],"label-sm":["Inter"],"headline-sm":["Poppins"],"body-md":["Inter"],"headline-lg-mobile":["Poppins"],"body-lg":["Inter"],"body-sm":["Inter"]},"fontSize":{"label-md":["14px",{"lineHeight":"16px","letterSpacing":"0.01em","fontWeight":"600"}],"headline-md":["24px",{"lineHeight":"32px","fontWeight":"500"}],"display":["48px",{"lineHeight":"1.2","letterSpacing":"-0.02em","fontWeight":"600"}],"headline-lg":["32px",{"lineHeight":"40px","fontWeight":"600"}],"label-sm":["12px",{"lineHeight":"16px","fontWeight":"600"}],"headline-sm":["20px",{"lineHeight":"28px","fontWeight":"500"}],"body-md":["16px",{"lineHeight":"24px","fontWeight":"400"}],"headline-lg-mobile":["28px",{"lineHeight":"36px","fontWeight":"600"}],"body-lg":["18px",{"lineHeight":"28px","fontWeight":"400"}],"body-sm":["14px",{"lineHeight":"20px","fontWeight":"400"}]}}}}</script><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;family=Poppins:wght@100..900&amp;display=swap" rel="stylesheet"></head><body class="bg-background font-body-md text-on-background"><aside class="fixed left-0 top-0 w-64 bg-[#0a1e4d] text-white flex flex-col flex-shrink-0 h-full overflow-y-auto z-50" data-purpose="sidebar">
-<div class="p-6 flex items-center space-x-3">
-<div class="w-10 h-10 rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0">
-  <img src="/assets/jeevan_setu_logo.png" onerror="this.onerror=null; this.src='../../assets/jeevan_setu_logo.png';" alt="Jeevan Setu Logo" class="w-full h-full object-contain">
-</div>
-<div>
-<h1 class="text-lg font-bold leading-none">JEEVAN SETU</h1>
-<p class="text-[10px] text-blue-200 mt-1 uppercase tracking-wider">Intelligent Transfer System</p>
-</div>
-</div>
-<nav class="flex-1 px-4 py-4 space-y-8">
-<!-- Main Section -->
-<div>
-<a class="flex items-center space-x-3 px-4 py-2 hover:bg-white/10 rounded-lg text-slate-300 transition-colors" href="../Administrator_dashboard_/Administrator_dashboard_.html">
-<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
-<span>Dashboard</span>
-</a>
-</div>
-<!-- Management Section -->
-<div>
-<p class="text-slate-400 text-[10px] font-bold uppercase tracking-widest mb-4 px-4">Management</p>
-<ul class="space-y-2">
-<li><a class="flex items-center space-x-3 px-4 py-2 hover:bg-white/10 rounded-lg text-slate-300 transition-colors" href="../Admin_patient_management/Admin_patient_management.html"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span>Patients</span></a></li>
-<li><a class="flex items-center space-x-3 px-4 py-2 hover:bg-white/10 rounded-lg text-slate-300 transition-colors" href="../Admin_beds_wards/Admin_beds_wards.html"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span>Beds &amp; Wards</span></a></li>
-<li><a class="flex items-center space-x-3 px-4 py-2 hover:bg-white/10 rounded-lg text-slate-300 transition-colors" href="../Admin_users_roles/Admin_users_roles.html"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span>Users &amp; Roles</span></a></li>
-<li><a class="flex items-center space-x-3 px-4 py-2 hover:bg-white/10 rounded-lg text-slate-300 transition-colors" href="../Admin_attendant_access/Admin_attendant_access.html"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span>Attendants (QR Access)</span></a></li>
-</ul>
-</div>
-<!-- Monitoring Section -->
-<div>
-<p class="text-slate-400 text-[10px] font-bold uppercase tracking-widest mb-4 px-4">Monitoring &amp; Analytics</p>
-<ul class="space-y-2">
-<li><a class="flex items-center space-x-3 px-4 py-2 hover:bg-white/10 rounded-lg text-slate-300 transition-colors" href="../Admin_ews_analytics/Admin_ews_analytics.html"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span>EWS Analytics</span></a></li>
-<li><a class="flex items-center space-x-3 px-4 py-2 hover:bg-white/10 rounded-lg text-slate-300 transition-colors" href="../Admin_resource_utilization/Admin_resource_utilization.html"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span>Resource Utilization</span></a></li>
-<li><a class="flex items-center space-x-3 px-4 py-2 hover:bg-white/10 rounded-lg text-slate-300 transition-colors" href="../Admin_clinical_reports/Admin_clinical_reports.html"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span>Reports</span></a></li>
-<li><a class="flex items-center space-x-3 bg-blue-600 px-4 py-2.5 rounded-lg text-white font-medium" href="../Admin_audit_logs/Admin_audit_logs.html"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span>Audit Logs</span></a></li>
-</ul>
-</div>
-<!-- System Settings Section -->
-<div>
-<p class="text-slate-400 text-[10px] font-bold uppercase tracking-widest mb-4 px-4">System Settings</p>
-<ul class="space-y-2">
-<li><a class="flex items-center space-x-3 px-4 py-2 hover:bg-white/10 rounded-lg text-slate-300 transition-colors" href="../Admin_system_settings/Admin_system_settings.html"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span>System Settings</span></a></li>
-<li><a class="flex items-center space-x-3 px-4 py-2 hover:bg-white/10 rounded-lg text-slate-300 transition-colors" href="../Admin_notification_settings/Admin_notification_settings.html"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span>Notifications</span></a></li>
-<li><a class="flex items-center space-x-3 px-4 py-2 hover:bg-white/10 rounded-lg text-slate-300 transition-colors" href="../Admin_backup_restore/Admin_backup_restore.html"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span>Backup &amp; Restore</span></a></li>
-</ul>
-</div>
-</nav>
-<!-- Sidebar User Profile -->
-<div class="p-4 border-t border-white/10">
-<div class="bg-white/5 rounded-xl p-3 flex items-center justify-between">
-<div class="flex items-center space-x-3">
-<div class="w-10 h-10 rounded-full bg-slate-300 overflow-hidden ring-2 ring-blue-500/50">
-<img alt="Admin Avatar" class="w-full h-full object-cover" src="../admin_avatar.jpg">
-</div>
-<div>
-<p class="text-xs font-bold">Admin User</p>
-<p class="text-[10px] text-slate-400">Administrator</p>
-</div>
-</div>
-<div class="flex flex-col items-center">
-<span class="w-2 h-2 bg-green-500 rounded-full mb-1"></span>
-<span class="text-[8px] text-slate-400 uppercase">Online</span>
-</div>
-</div>
-</div>
+<!DOCTYPE html>
+<html lang="en" class="dark">
 
-<!-- Admin Logout Button -->
-<div class="px-4 pb-4">
-  <a href="../../Login/Login.html" class="flex items-center space-x-3 px-4 py-2 hover:bg-red-500/20 rounded-lg text-red-300 hover:text-red-200 transition-colors border border-red-500/30">
-    <svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
-    <span class="font-medium text-sm">Logout</span>
-  </a>
-</div>
-
-</aside><div class="pl-64 w-full"><header class="fixed top-0 left-64 right-0 h-16 bg-surface/90 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-margin-desktop"><div class="flex-1 max-w-xl"><div class="relative flex items-center bg-surface-container-low rounded-full px-md py-xs border border-outline-variant/30 hover:border-outline/50 transition-colors"><span class="material-symbols-outlined text-outline">search</span><input class="bg-transparent border-none focus:ring-0 w-full ml-sm text-body-sm text-on-surface outline-none" placeholder="Search patient ID, bed number or records..." type="text"></div></div><div class="flex items-center gap-lg"><button class="relative p-sm rounded-full text-on-surface-variant hover:bg-surface-variant/20 transition-colors"><span class="material-symbols-outlined">notifications</span><span class="absolute top-1 right-1 w-2 h-2 bg-error rounded-full ring-2 ring-surface"></span></button><div class="flex items-center gap-md pl-lg border-l border-outline-variant/30"><div class="text-right hidden sm:block"><p class="font-label-md text-label-md text-on-surface">System Administrator</p><p class="font-label-sm text-label-sm text-on-surface-variant">Administrator</p></div><div class="w-10 h-10 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary">person</span></div></div></div></header><main class="relative pt-16 bg-background min-h-screen"><div class="flex flex-col w-full h-full relative">
-<div class="px-margin-desktop py-lg pb-margin-desktop flex-1 flex flex-col gap-lg">
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-md relative">
-<div class="absolute -left-margin-desktop top-0 w-2 h-full bg-primary rounded-r-full hidden md:block"></div>
-<div>
-<h1 class="font-headline-lg text-headline-lg text-on-background tracking-tight">System Audit Logs</h1>
-<p class="font-body-md text-body-md text-on-surface-variant mt-xs">Comprehensive tracking of system activities, access, and modifications for compliance.</p>
-</div>
-<button class="flex items-center gap-sm px-md py-sm bg-surface-container shadow-md rounded-lg text-primary hover:bg-surface-container-high hover:shadow-lg transition-all font-label-md text-label-md focus:ring-2 focus:ring-primary focus:outline-none focus:ring-offset-2 focus:ring-offset-background group">
-<span class="material-symbols-outlined text-[20px] group-hover:scale-110 transition-transform">download</span>
-                Export for Compliance
-            </button>
-</div>
-<div class="bg-surface-container shadow-sm rounded-xl overflow-hidden flex flex-col relative z-10 flex-1">
-<div class="p-md bg-surface-container-low flex flex-col md:flex-row md:items-center justify-between gap-md">
-<div class="flex items-center gap-md flex-wrap w-full md:w-auto">
-<div class="relative flex-1 md:w-64">
-<span class="material-symbols-outlined absolute left-sm top-1/2 -translate-y-1/2 text-outline-variant text-[20px]">search</span>
-<input class="w-full bg-surface py-sm pl-xl pr-md rounded-lg text-body-sm text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:ring-2 focus:ring-primary/20 shadow-inner" id="log-search-input" placeholder="Search user, action, ID..." type="text">
-</div>
-<div class="h-6 w-px bg-outline-variant/30 hidden md:block"></div>
-<div class="flex gap-sm">
-<div class="relative">
-<select class="appearance-none bg-surface py-sm pl-md pr-xl rounded-lg text-label-md font-label-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer shadow-inner pr-8">
-<option value="all">All Event Categories</option>
-<option value="auth">Authentication</option>
-<option value="access">Data Access</option>
-<option value="transfer">Transfers</option>
-<option value="config">System Config</option>
-</select>
-<span class="material-symbols-outlined absolute right-sm top-1/2 -translate-y-1/2 pointer-events-none text-outline-variant text-[20px]">expand_more</span>
-</div>
-<div class="relative">
-<select class="appearance-none bg-surface py-sm pl-md pr-xl rounded-lg text-label-md font-label-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer shadow-inner pr-8">
-<option value="all">All Roles</option>
-<option value="admin">Admin</option>
-<option value="doctor">Doctor</option>
-<option value="nurse">Nurse</option>
-<option value="system">System</option>
-</select>
-<span class="material-symbols-outlined absolute right-sm top-1/2 -translate-y-1/2 pointer-events-none text-outline-variant text-[20px]">expand_more</span>
-</div>
-</div>
-</div>
-<div class="flex items-center gap-sm text-on-surface-variant font-label-sm text-label-sm">
-<span class="material-symbols-outlined text-[16px]">info</span>
-                     Showing last 30 days
-                 </div>
-</div>
-<div class="overflow-x-auto flex-1">
-<table class="w-full text-left border-collapse" id="audit-table">
-<thead>
-<tr class="bg-surface-variant/30 text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">
-<th class="py-sm px-md whitespace-nowrap first:pl-lg">Timestamp</th>
-<th class="py-sm px-md whitespace-nowrap">User</th>
-<th class="py-sm px-md whitespace-nowrap">Action</th>
-<th class="py-sm px-md whitespace-nowrap">Item/Patient ID</th>
-<th class="py-sm px-md whitespace-nowrap">IP Address</th>
-<th class="py-sm px-md whitespace-nowrap text-right pr-lg">Status</th>
-</tr>
-</thead>
-<tbody id="admin-audit-tbody" class="text-body-sm font-body-sm text-on-surface divide-y divide-outline-variant/10">
-<tr class="hover:bg-surface-container-high/50 transition-colors group">
-<td class="py-md px-md whitespace-nowrap first:pl-lg font-mono text-xs text-on-surface-variant group-hover:text-primary transition-colors">2023-10-27 14:32:01</td>
-<td class="py-md px-md">
-<div class="flex items-center gap-sm">
-<div class="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center font-label-sm">DR</div>
-<div>
-<div class="font-label-md text-label-md">Dr. A. Sharma</div>
-<div class="text-[10px] text-on-surface-variant">Admin</div>
-</div>
-</div>
-</td>
-<td class="py-md px-md"><span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-secondary-container"></span> Config Updated</span></td>
-<td class="py-md px-md font-mono text-xs">SYS_CFG_EWS_THRESH</td>
-<td class="py-md px-md font-mono text-xs text-on-surface-variant">192.168.1.45</td>
-<td class="py-md px-md text-right pr-lg">
-<span class="inline-flex px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#166534] font-label-sm text-[10px] tracking-wide">SUCCESS</span>
-</td>
-</tr>
-<tr class="bg-surface-variant/10 hover:bg-surface-container-high/50 transition-colors group">
-<td class="py-md px-md whitespace-nowrap first:pl-lg font-mono text-xs text-on-surface-variant group-hover:text-primary transition-colors">2023-10-27 14:28:15</td>
-<td class="py-md px-md">
-<div class="flex items-center gap-sm">
-<div class="w-6 h-6 rounded-full bg-secondary/10 text-secondary flex items-center justify-center font-label-sm">NR</div>
-<div>
-<div class="font-label-md text-label-md">N. Patel</div>
-<div class="text-[10px] text-on-surface-variant">Nurse</div>
-</div>
-</div>
-</td>
-<td class="py-md px-md"><span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span> Patient Data Access</span></td>
-<td class="py-md px-md font-mono text-xs">PT-2023-8912</td>
-<td class="py-md px-md font-mono text-xs text-on-surface-variant">10.0.4.112</td>
-<td class="py-md px-md text-right pr-lg">
-<span class="inline-flex px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#166534] font-label-sm text-[10px] tracking-wide">SUCCESS</span>
-</td>
-</tr>
-<tr class="hover:bg-surface-container-high/50 transition-colors group">
-<td class="py-md px-md whitespace-nowrap first:pl-lg font-mono text-xs text-on-surface-variant group-hover:text-primary transition-colors">2023-10-27 14:15:42</td>
-<td class="py-md px-md">
-<div class="flex items-center gap-sm">
-<div class="w-6 h-6 rounded-full bg-surface-variant text-on-surface-variant flex items-center justify-center font-label-sm">SY</div>
-<div>
-<div class="font-label-md text-label-md">System API</div>
-<div class="text-[10px] text-on-surface-variant">System</div>
-</div>
-</div>
-</td>
-<td class="py-md px-md"><span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-tertiary-container"></span> Auto Transfer Request</span></td>
-<td class="py-md px-md font-mono text-xs">TR-9921</td>
-<td class="py-md px-md font-mono text-xs text-on-surface-variant">127.0.0.1</td>
-<td class="py-md px-md text-right pr-lg">
-<span class="inline-flex px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#166534] font-label-sm text-[10px] tracking-wide">SUCCESS</span>
-</td>
-</tr>
-<tr class="bg-surface-variant/10 hover:bg-surface-container-high/50 transition-colors group bg-error-container/10">
-<td class="py-md px-md whitespace-nowrap first:pl-lg font-mono text-xs text-error group-hover:text-error transition-colors">2023-10-27 14:02:11</td>
-<td class="py-md px-md">
-<div class="flex items-center gap-sm">
-<div class="w-6 h-6 rounded-full bg-error/10 text-error flex items-center justify-center font-label-sm">UN</div>
-<div>
-<div class="font-label-md text-label-md text-error">Unknown</div>
-<div class="text-[10px] text-error/70">Unauthenticated</div>
-</div>
-</div>
-</td>
-<td class="py-md px-md text-error"><span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-error"></span> Failed Login Attempt</span></td>
-<td class="py-md px-md font-mono text-xs">-</td>
-<td class="py-md px-md font-mono text-xs text-on-surface-variant">114.132.8.99</td>
-<td class="py-md px-md text-right pr-lg">
-<span class="inline-flex px-2 py-0.5 rounded-full bg-[#FEE2E2] text-[#991B1B] font-label-sm text-[10px] tracking-wide">FAILED</span>
-</td>
-</tr>
-<tr class="hover:bg-surface-container-high/50 transition-colors group">
-<td class="py-md px-md whitespace-nowrap first:pl-lg font-mono text-xs text-on-surface-variant group-hover:text-primary transition-colors">2023-10-27 13:45:00</td>
-<td class="py-md px-md">
-<div class="flex items-center gap-sm">
-<div class="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center font-label-sm">DR</div>
-<div>
-<div class="font-label-md text-label-md">Dr. K. Singh</div>
-<div class="text-[10px] text-on-surface-variant">Doctor</div>
-</div>
-</div>
-</td>
-<td class="py-md px-md"><span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-[#F59E0B]"></span> Transfer Approval</span></td>
-<td class="py-md px-md font-mono text-xs">TR-9920</td>
-<td class="py-md px-md font-mono text-xs text-on-surface-variant">10.0.2.45</td>
-<td class="py-md px-md text-right pr-lg">
-<span class="inline-flex px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#166534] font-label-sm text-[10px] tracking-wide">SUCCESS</span>
-</td>
-</tr>
-<tr class="bg-surface-variant/10 hover:bg-surface-container-high/50 transition-colors group">
-<td class="py-md px-md whitespace-nowrap first:pl-lg font-mono text-xs text-on-surface-variant group-hover:text-primary transition-colors">2023-10-27 13:22:18</td>
-<td class="py-md px-md">
-<div class="flex items-center gap-sm">
-<div class="w-6 h-6 rounded-full bg-secondary/10 text-secondary flex items-center justify-center font-label-sm">NR</div>
-<div>
-<div class="font-label-md text-label-md">S. Reddy</div>
-<div class="text-[10px] text-on-surface-variant">Nurse</div>
-</div>
-</div>
-</td>
-<td class="py-md px-md"><span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-[#8B5CF6]"></span> User Login</span></td>
-<td class="py-md px-md font-mono text-xs">-</td>
-<td class="py-md px-md font-mono text-xs text-on-surface-variant">10.0.5.21</td>
-<td class="py-md px-md text-right pr-lg">
-<span class="inline-flex px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#166534] font-label-sm text-[10px] tracking-wide">SUCCESS</span>
-</td>
-</tr>
-<tr class="hover:bg-surface-container-high/50 transition-colors group">
-<td class="py-md px-md whitespace-nowrap first:pl-lg font-mono text-xs text-on-surface-variant group-hover:text-primary transition-colors">2023-10-27 13:10:05</td>
-<td class="py-md px-md">
-<div class="flex items-center gap-sm">
-<div class="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center font-label-sm">DR</div>
-<div>
-<div class="font-label-md text-label-md">Dr. A. Sharma</div>
-<div class="text-[10px] text-on-surface-variant">Admin</div>
-</div>
-</div>
-</td>
-<td class="py-md px-md"><span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span> Patient Data Access</span></td>
-<td class="py-md px-md font-mono text-xs">PT-2023-8890</td>
-<td class="py-md px-md font-mono text-xs text-on-surface-variant">192.168.1.45</td>
-<td class="py-md px-md text-right pr-lg">
-<span class="inline-flex px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#166534] font-label-sm text-[10px] tracking-wide">SUCCESS</span>
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-<div class="p-sm bg-surface-container-low border-t border-outline-variant/20 flex items-center justify-between text-body-sm">
-<div id="admin-audit-count" class="text-on-surface-variant pl-sm">
-    Showing entries
-</div>
-<div class="flex gap-xs pr-sm">
-<button class="w-8 h-8 flex items-center justify-center rounded-md hover:bg-surface-variant/50 text-on-surface-variant disabled:opacity-50 transition-colors" disabled="">
-<span class="material-symbols-outlined text-[18px]">chevron_left</span>
-</button>
-<button class="w-8 h-8 flex items-center justify-center rounded-md bg-primary text-on-primary font-label-sm">1</button>
-<button class="w-8 h-8 flex items-center justify-center rounded-md hover:bg-surface-variant/50 text-on-surface-variant font-label-sm transition-colors">
-<span class="material-symbols-outlined text-[18px]">chevron_right</span>
-</button>
-</div>
-</div>
-</div>
-</div>
-</div>
-<script>
-  const AUDIT_API = '/api/v1/reports/audit-logs';
-  let currentAdminAuditSearch = '';
-
-  function getAuthToken() {
-    if (typeof window.getAdminAuthToken === 'function') {
-      const t = window.getAdminAuthToken();
-      if (t) return t;
-    }
-    return localStorage.getItem('jeevan_setu_token') ||
-           sessionStorage.getItem('jeevan_setu_token') ||
-           localStorage.getItem('token') ||
-           sessionStorage.getItem('token') ||
-           '';
-  }
-
-  function getAuthHeaders(extra = {}) {
-    if (typeof window.getAdminAuthHeaders === 'function') {
-      return window.getAdminAuthHeaders(extra);
-    }
-    const token = getAuthToken();
-    const headers = { 'Content-Type': 'application/json', ...extra };
-    if (token) headers['Authorization'] = 'Bearer ' + token;
-    return headers;
-  }
-
-  async function refreshAdminAuditLogs(searchQuery) {
-    if (searchQuery !== undefined) {
-      currentAdminAuditSearch = searchQuery;
-    }
-    try {
-      let url = `${AUDIT_API}?limit=50`;
-      if (currentAdminAuditSearch && currentAdminAuditSearch.trim()) {
-        url += `&search=${encodeURIComponent(currentAdminAuditSearch.trim())}`;
-      }
-
-      let res = await fetch(url, { headers: getAuthHeaders() });
-      if (!res.ok && res.status === 404) {
-        // Fallback to alias
-        res = await fetch(`/api/v1/audit-logs?limit=50${currentAdminAuditSearch ? `&search=${encodeURIComponent(currentAdminAuditSearch.trim())}` : ''}`, { headers: getAuthHeaders() });
-      }
-      if (!res.ok) {
-        console.error('Failed to load audit logs:', res.status, res.statusText);
-        const tbody = document.getElementById('admin-audit-tbody');
-        if (tbody) {
-          tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-red-500 font-semibold">Failed to load audit logs (HTTP ${res.status}). Please check administrator permissions.</td></tr>`;
+<head>
+  <link rel="icon" type="image/png" href="/assets/jeevan_setu_logo.png" />
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <title>Security &amp; Audit Monitoring — Jeevan Setu Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&family=Poppins:wght@500;600;700&display=swap"
+    rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            primary: '#0284c7',
+            background: '#070e1b',
+            surface: '#0b1324'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            headline: ['Plus Jakarta Sans', 'Poppins', 'Inter', 'sans-serif']
+          }
         }
-        return;
       }
-      const json = await res.json();
-      if (!json.success || !json.data) return;
+    };
+  </script>
+  <style data-purpose="security-audit-theme">
+    html,
+    body {
+      background-color: #070e1b !important;
+      color: #e2e8f0 !important;
+      max-width: 100vw;
+      overflow-x: hidden;
+    }
 
+    .audit-surface {
+      background: linear-gradient(180deg, rgba(13, 23, 42, 0.96) 0%, rgba(9, 17, 33, 0.98) 100%);
+      border: 1px solid rgba(51, 65, 85, 0.72);
+      box-shadow: 0 12px 32px -14px rgba(2, 6, 23, 0.8);
+    }
+
+    .audit-subcard {
+      background-color: rgba(15, 23, 42, 0.68);
+      border: 1px solid rgba(51, 65, 85, 0.65);
+    }
+
+    .view-pill.active {
+      background: linear-gradient(90deg, rgba(6, 182, 212, 0.22), rgba(20, 184, 166, 0.15));
+      border-color: rgba(45, 212, 191, 0.55);
+      color: #5eead4;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #070e1b;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    @keyframes spinCustom {
+      from {
+        transform: rotate(0deg);
+      }
+
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .animate-spin-audit {
+      animation: spinCustom 0.85s linear infinite;
+    }
+  </style>
+</head>
+
+<body
+  class="bg-[#070e1b] font-sans text-slate-100 antialiased min-h-screen selection:bg-cyan-500/30 selection:text-cyan-200">
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[90] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Admin Sidebar (hydrated by admin_navigation.js) -->
+  <aside
+    class="fixed left-0 top-0 w-64 bg-[#0a1931] text-white flex flex-col flex-shrink-0 h-full overflow-y-auto z-50 border-r border-slate-800"
+    data-purpose="sidebar">
+  </aside>
+
+  <!-- Main Workspace Wrapper -->
+  <div class="w-full pl-0 lg:pl-64 min-h-screen flex flex-col bg-[#070e1b]">
+    <!-- Top Header Placeholder (hydrated by admin_navigation.js into sticky h-16 header) -->
+    <header class="h-16 bg-[#111827] border-b border-slate-800 sticky top-0 z-40 px-6 flex items-center justify-between"
+      data-purpose="admin-header">
+    </header>
+
+    <!-- Main Content -->
+    <main
+      class="relative pt-4 sm:pt-5 pb-8 px-4 sm:px-6 lg:px-8 flex-1 flex flex-col gap-5 max-w-[1650px] w-full mx-auto">
+
+      <!-- 1. SECURITY & AUDIT HEADER -->
+      <section class="audit-surface rounded-2xl p-4 sm:p-5 relative overflow-hidden">
+        <div
+          class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(6,182,212,0.12),transparent_55%)] pointer-events-none">
+        </div>
+        <div class="relative flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+          <div class="space-y-1.5 min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span
+                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
+                <span class="material-symbols-outlined text-[13px]">security</span>
+                Security &amp; Compliance Console
+              </span>
+              <span
+                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-slate-900/90 text-slate-300 border border-slate-700/80">
+                <span class="material-symbols-outlined text-[13px] text-teal-400">admin_panel_settings</span>
+                <span id="audit-admin-identity" class="font-semibold text-white">System Administrator</span>
+              </span>
+              <span id="audit-load-indicator"
+                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+                <span id="audit-load-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                <span id="audit-load-text">Initializing...</span>
+              </span>
+            </div>
+            <h1 class="text-xl sm:text-2xl font-extrabold font-headline text-white tracking-tight">
+              Security &amp; System Audit Logs
+            </h1>
+            <p class="text-xs sm:text-[13px] text-slate-400 max-w-3xl">
+              Read-only audit monitoring across authentication, RBAC enforcement, clinical workflows, medication
+              administration, transfers, and administrative changes.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
+            <!-- View Mode Toggle -->
+            <div class="inline-flex items-center bg-slate-950/90 p-1 rounded-xl border border-slate-800" role="group"
+              aria-label="View mode">
+              <button id="btn-view-table" type="button" onclick="setAuditViewMode('table')"
+                class="view-pill active px-3 py-1.5 rounded-lg border border-transparent text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+                <span class="material-symbols-outlined text-[15px]">table_rows</span>
+                <span>Table</span>
+              </button>
+              <button id="btn-view-timeline" type="button" onclick="setAuditViewMode('timeline')"
+                class="view-pill px-3 py-1.5 rounded-lg border border-transparent text-xs font-semibold text-slate-400 hover:text-white inline-flex items-center gap-1.5 cursor-pointer">
+                <span class="material-symbols-outlined text-[15px]">timeline</span>
+                <span>Timeline</span>
+              </button>
+            </div>
+
+            <button id="btn-refresh-audit" type="button" onclick="refreshAdminAuditLogs()"
+              class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 inline-flex items-center gap-1.5 transition-colors cursor-pointer">
+              <span id="audit-refresh-icon" class="material-symbols-outlined text-[16px] text-cyan-400">sync</span>
+              <span>Refresh</span>
+            </button>
+
+            <button id="btn-export-csv" type="button" onclick="exportFilteredAuditCsv()"
+              class="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-lg shadow-cyan-950/50 transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[16px]">download</span>
+              <span>Export CSV</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. SEARCH & SERVER-SIDE FILTER CONSOLE -->
+      <section class="audit-surface rounded-2xl p-4 space-y-3" aria-label="Search and Filters">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+          <!-- Global Search -->
+          <div class="lg:col-span-4 relative">
+            <span
+              class="material-symbols-outlined text-slate-400 text-[18px] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+            <input id="log-search-input" type="text" autocomplete="off"
+              placeholder="Search user, action, entity ID, IP, description..."
+              class="w-full pl-9 pr-3 py-2 bg-[#070e1b] border border-slate-700/80 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500" />
+          </div>
+
+          <!-- Category Filter -->
+          <div class="lg:col-span-2">
+            <select id="log-category-filter" aria-label="Category Filter"
+              class="w-full px-3 py-2 bg-[#070e1b] border border-slate-700/80 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-cyan-500 cursor-pointer">
+              <option value="all">All Categories</option>
+              <option value="auth">Authentication</option>
+              <option value="user_mgmt">User Management</option>
+              <option value="patient">Patient Access</option>
+              <option value="clinical">Clinical / Vitals</option>
+              <option value="medication">Medication Orders</option>
+              <option value="mar">MAR Activity</option>
+              <option value="transfer">Transfers &amp; Beds</option>
+              <option value="alerts">Alerts &amp; Assistance</option>
+              <option value="reports">Reports</option>
+              <option value="config">System Config</option>
+              <option value="security">Security / Denied</option>
+            </select>
+          </div>
+
+          <!-- Role Filter -->
+          <div class="lg:col-span-2">
+            <select id="log-role-filter" aria-label="Actor Role Filter"
+              class="w-full px-3 py-2 bg-[#070e1b] border border-slate-700/80 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-cyan-500 cursor-pointer">
+              <option value="all">All Roles</option>
+              <option value="admin">Admin</option>
+              <option value="doctor">Doctor</option>
+              <option value="nurse">Nurse</option>
+              <option value="attendant">Attendant</option>
+              <option value="system">System</option>
+            </select>
+          </div>
+
+          <!-- Outcome / Result Filter -->
+          <div class="lg:col-span-2">
+            <select id="log-status-filter" aria-label="Outcome Filter"
+              class="w-full px-3 py-2 bg-[#070e1b] border border-slate-700/80 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-cyan-500 cursor-pointer">
+              <option value="all">All Outcomes</option>
+              <option value="success">Permitted / OK</option>
+              <option value="denied">Denied / Failed / Rejected</option>
+            </select>
+          </div>
+
+          <!-- IP Filter -->
+          <div class="lg:col-span-2 relative">
+            <span
+              class="material-symbols-outlined text-slate-400 text-[16px] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">lan</span>
+            <input id="log-ip-filter" type="text" autocomplete="off" placeholder="IP address..."
+              class="w-full pl-8 pr-3 py-2 bg-[#070e1b] border border-slate-700/80 rounded-xl text-xs text-white font-mono placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800/80">
+          <div class="flex flex-wrap items-center gap-2.5 text-xs">
+            <label class="inline-flex items-center gap-1.5 text-slate-400">
+              <span>From:</span>
+              <input id="log-date-from" type="date"
+                class="px-2.5 py-1.5 bg-[#070e1b] border border-slate-700 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-cyan-500" />
+            </label>
+            <label class="inline-flex items-center gap-1.5 text-slate-400">
+              <span>To:</span>
+              <input id="log-date-to" type="date"
+                class="px-2.5 py-1.5 bg-[#070e1b] border border-slate-700 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-cyan-500" />
+            </label>
+            <span id="active-filter-badge"
+              class="hidden px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/35 text-cyan-300 text-[11px] font-semibold">0
+              filters active</span>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <span class="text-[11px] text-slate-400 inline-flex items-center gap-1">
+              <span class="material-symbols-outlined text-[14px] text-slate-400">lock</span>
+              Read-only audit archive
+            </span>
+            <button id="btn-clear-filters" type="button" onclick="clearAllAuditFilters()"
+              class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-300 hover:text-white inline-flex items-center gap-1 cursor-pointer">
+              <span class="material-symbols-outlined text-[14px]">filter_alt_off</span>
+              <span>Clear Filters</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Inline Error Banner -->
+      <div id="audit-error-banner"
+        class="hidden rounded-2xl border border-rose-500/40 bg-rose-950/40 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-rose-200">
+        <div class="flex items-center gap-2.5">
+          <span class="material-symbols-outlined text-rose-400 text-[20px]">error</span>
+          <span id="audit-error-text">Unable to load audit logs.</span>
+        </div>
+        <button type="button" onclick="refreshAdminAuditLogs()"
+          class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold cursor-pointer">Retry</button>
+      </div>
+
+      <!-- 4. PRIMARY AUDIT LOG TABLE & TIMELINE CONTAINER -->
+      <section class="audit-surface rounded-2xl overflow-hidden flex flex-col flex-1">
+        <!-- Table View (Desktop/Tablet) -->
+        <div id="audit-table-view" class="flex-1 flex flex-col">
+          <div class="hidden md:block overflow-x-auto flex-1">
+            <table class="w-full text-left border-collapse text-xs" id="audit-table">
+              <thead
+                class="bg-[#081020] text-slate-400 uppercase font-semibold text-[10px] tracking-wider border-b border-slate-800">
+                <tr>
+                  <th class="py-3.5 px-3.5 whitespace-nowrap">Timestamp</th>
+                  <th class="py-3.5 px-3 whitespace-nowrap">ID</th>
+                  <th class="py-3.5 px-3 whitespace-nowrap">Actor / Role</th>
+                  <th class="py-3.5 px-3 whitespace-nowrap">Category</th>
+                  <th class="py-3.5 px-3 whitespace-nowrap">Event / Action</th>
+                  <th class="py-3.5 px-3 whitespace-nowrap">Target</th>
+                  <th class="py-3.5 px-3 whitespace-nowrap">IP</th>
+                  <th class="py-3.5 px-3 whitespace-nowrap">Result</th>
+                  <th class="py-3.5 px-3.5 text-right whitespace-nowrap">Inspect</th>
+                </tr>
+              </thead>
+              <tbody id="admin-audit-tbody" class="divide-y divide-slate-800/70">
+                <tr>
+                  <td colspan="9" class="py-12 text-center text-slate-400 text-xs">Loading audit logs...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Mobile Stacked Cards (<768px) -->
+          <div id="admin-audit-mobile-list" class="md:hidden p-3.5 space-y-3">
+            <div class="py-8 text-center text-xs text-slate-400">Loading audit logs...</div>
+          </div>
+        </div>
+
+        <!-- Optional Chronological Timeline View -->
+        <div id="audit-timeline-view" class="hidden p-4 sm:p-5 space-y-3"></div>
+
+        <!-- Pagination Footer -->
+        <div
+          class="px-4 py-3 bg-slate-950/60 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div id="admin-audit-count" class="text-slate-400 font-medium">Showing entries...</div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="inline-flex items-center gap-1.5 text-slate-400">
+              <span>Per page:</span>
+              <select id="audit-page-size" onchange="changeAuditPageSize()" aria-label="Rows per page"
+                class="px-2 py-1 bg-[#070e1b] border border-slate-700 rounded-lg text-xs text-slate-200 cursor-pointer">
+                <option value="25">25</option>
+                <option value="50" selected>50</option>
+                <option value="100">100</option>
+              </select>
+            </label>
+
+            <div class="flex items-center gap-1.5">
+              <button id="btn-prev-page" type="button" onclick="goAuditPage(currentPage - 1)"
+                class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 cursor-pointer">
+                <span class="material-symbols-outlined text-[16px]">chevron_left</span>
+                <span>Prev</span>
+              </button>
+              <span id="audit-page-indicator"
+                class="px-2.5 py-1 font-mono text-slate-200 bg-slate-900 border border-slate-700 rounded-lg">Page
+                1</span>
+              <button id="btn-next-page" type="button" onclick="goAuditPage(currentPage + 1)"
+                class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 cursor-pointer">
+                <span>Next</span>
+                <span class="material-symbols-outlined text-[16px]">chevron_right</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- MODAL: AUDIT EVENT DETAILS (READ-ONLY & SANITIZED)           -->
+  <!-- ============================================================ -->
+  <div id="audit-detail-modal"
+    class="fixed inset-0 z-[80] hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+    role="dialog" aria-modal="true" aria-labelledby="audit-detail-title">
+    <div
+      class="bg-[#0b1324] border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div
+        class="px-5 py-4 border-b border-slate-800 bg-slate-950/60 flex items-center justify-between sticky top-0 z-10">
+        <div class="flex items-center gap-2.5">
+          <span
+            class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 flex items-center justify-center">
+            <span class="material-symbols-outlined text-[19px]">policy</span>
+          </span>
+          <div>
+            <h2 id="audit-detail-title" class="text-sm font-bold font-headline text-white">Audit Event Inspection</h2>
+            <p id="audit-detail-subtitle" class="text-[11px] font-mono text-cyan-300">Event #--</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeAuditDetailModal()"
+          class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-white/10 cursor-pointer"
+          aria-label="Close audit detail modal">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <div id="audit-detail-body" class="p-5 space-y-4 text-xs"></div>
+
+      <div
+        class="px-5 py-3.5 border-t border-slate-800 bg-slate-950/60 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-[11px] text-slate-400 inline-flex items-center gap-1">
+          <span class="material-symbols-outlined text-[14px]">lock</span>
+          Read-only audit record (modifications disabled)
+        </span>
+        <button type="button" onclick="closeAuditDetailModal()"
+          class="px-4 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold cursor-pointer">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../admin_navigation.js"></script>
+  <script>
+    const AUDIT_API = '/api/v1/reports/audit-logs';
+    const AUDIT_FALLBACK_API = '/api/v1/audit-logs';
+
+    let currentLogs = [];
+    let currentTotalCount = 0;
+    let currentPage = 1;
+    let currentLimit = 50;
+    let currentViewMode = 'table'; // 'table' | 'timeline'
+    let currentAbortController = null;
+    let isLoadingAuditLogs = false;
+
+    const DENIED_ACTIONS_RE = /(^UNAUTHORIZED_|FAILED|REJECTED|QR_SCAN_REJECTED|QR_VALIDATION_FAILED|QR_VALIDATION_REVOKED|MEDICATION_DUPLICATE_MAR_ATTEMPT)/i;
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toast-container');
+      if (!c) return;
+      const t = document.createElement('div');
+      const cls = type === 'success'
+        ? 'bg-[#0f172a] border-emerald-500/40 text-emerald-300'
+        : type === 'error'
+          ? 'bg-rose-950 border-rose-500/40 text-rose-200'
+          : 'bg-[#0f172a] border-cyan-500/40 text-cyan-200';
+      t.className = `px-4 py-2.5 rounded-xl border text-xs font-semibold shadow-2xl flex items-center gap-2 pointer-events-auto ${cls}`;
+      t.innerHTML = `<span class="material-symbols-outlined text-[16px]">info</span><span>${escapeHtml(msg)}</span>`;
+      c.appendChild(t);
+      setTimeout(() => t.remove(), 3500);
+    }
+
+    function isDeniedOutcome(log) {
+      return DENIED_ACTIONS_RE.test(String(log?.action || ''));
+    }
+
+    function classifyAuditEvent(log) {
+      const act = String(log?.action || '').toLowerCase();
+      const ent = String(log?.entity_type || '').toLowerCase();
+
+      if (DENIED_ACTIONS_RE.test(act)) {
+        return { key: 'security', label: 'Security Events', cls: 'bg-rose-500/15 text-rose-300 border-rose-500/35' };
+      }
+      if (['login', 'api_login', 'api_logout', 'attendant_logout', 'attendant_manual_login_granted', 'change_password'].includes(act) || act.startsWith('password_reset_')) {
+        return { key: 'auth', label: 'Authentication', cls: 'bg-sky-500/15 text-sky-300 border-sky-500/35' };
+      }
+      if (act.startsWith('mar_') || act === 'administer_medication') {
+        return { key: 'mar', label: 'MAR Activity', cls: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/35' };
+      }
+      if (act.includes('medication')) {
+        return { key: 'medication', label: 'Medication Orders', cls: 'bg-purple-500/15 text-purple-300 border-purple-500/35' };
+      }
+      if (act.includes('transfer') || act.includes('decision') || act.includes('recommendation') || ['allocate_bed', 'release_bed', 'bulk_assign_doctor'].includes(act)) {
+        return { key: 'transfer', label: 'Transfer Decisions', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/35' };
+      }
+      if (act.includes('alert') || act.includes('assistance')) {
+        return { key: 'alerts', label: 'Alert Activity', cls: 'bg-orange-500/15 text-orange-300 border-orange-500/35' };
+      }
+      if (act.includes('report')) {
+        return { key: 'reports', label: 'Report Generation', cls: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/35' };
+      }
+      if (act.startsWith('backup_') || act.includes('threshold') || act.includes('settings') || ['create_bed', 'set_bed_maintenance', 'create_ward', 'update_ward'].includes(act)) {
+        return { key: 'config', label: 'System Config', cls: 'bg-slate-700/60 text-slate-200 border-slate-600' };
+      }
+      if (act.startsWith('admin_') || ['view_staff_directory', 'update_profile', 'doctor_availability_changed', 'nurse_availability_changed'].includes(act)) {
+        return { key: 'user_mgmt', label: 'User Management', cls: 'bg-violet-500/15 text-violet-300 border-violet-500/35' };
+      }
+      if (['submit_vitals', 'record_vitals', 'record_fluid_io', 'simulator_scenario_transition'].includes(act) || act.startsWith('nursing_note_')) {
+        return { key: 'clinical', label: 'Clinical Activity', cls: 'bg-teal-500/15 text-teal-300 border-teal-500/35' };
+      }
+      if (ent === 'patient' || act.includes('patient') || act.includes('attendant') || act.includes('qr')) {
+        return { key: 'patient', label: 'Patient Access', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' };
+      }
+      return { key: 'other', label: 'Other', cls: 'bg-slate-800 text-slate-300 border-slate-700' };
+    }
+
+    function formatTimestamp(ts) {
+      if (!ts) return '--';
+      const d = new Date(ts);
+      if (isNaN(d.getTime())) return String(ts);
+      return d.toLocaleString('en-GB', {
+        day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+      });
+    }
+
+    function formatEntityTarget(log) {
+      if (log.entity_type && log.entity_id !== null && log.entity_id !== undefined) {
+        return `${log.entity_type} #${log.entity_id}`;
+      }
+      if (log.entity_type) return String(log.entity_type);
+      return '-';
+    }
+
+    function redactClientMetadata(rawVal) {
+      if (rawVal === null || rawVal === undefined || rawVal === '') return null;
+      const secretKeys = /password|token|secret|api_key|jwt|authorization|session|otp|pin/i;
+      const scrub = (obj) => {
+        if (Array.isArray(obj)) return obj.map(scrub);
+        if (obj && typeof obj === 'object') {
+          const out = {};
+          for (const [k, v] of Object.entries(obj)) {
+            out[k] = secretKeys.test(k) ? '[REDACTED]' : scrub(v);
+          }
+          return out;
+        }
+        return obj;
+      };
+      if (typeof rawVal === 'object') return JSON.stringify(scrub(rawVal), null, 2);
+      const s = String(rawVal).trim();
+      if (s.startsWith('{') || s.startsWith('[')) {
+        try {
+          return JSON.stringify(scrub(JSON.parse(s)), null, 2);
+        } catch (e) { }
+      }
+      return s;
+    }
+
+    function buildQueryParams(forExport = false) {
+      const params = new URLSearchParams();
+      if (forExport) {
+        params.set('format', 'csv');
+        params.set('limit', '1000');
+        params.set('offset', '0');
+      } else {
+        params.set('limit', String(currentLimit));
+        params.set('offset', String((currentPage - 1) * currentLimit));
+      }
+
+      const q = (document.getElementById('log-search-input')?.value || '').trim();
+      const cat = document.getElementById('log-category-filter')?.value || 'all';
+      const role = document.getElementById('log-role-filter')?.value || 'all';
+      const status = document.getElementById('log-status-filter')?.value || 'all';
+      const ip = (document.getElementById('log-ip-filter')?.value || '').trim();
+      const dateFrom = document.getElementById('log-date-from')?.value || '';
+      const dateTo = document.getElementById('log-date-to')?.value || '';
+
+      if (q) params.set('search', q);
+      if (cat && cat !== 'all') params.set('category', cat);
+      if (role && role !== 'all') params.set('role', role);
+      if (status && status !== 'all') params.set('status', status);
+      if (ip) params.set('ip', ip);
+      if (dateFrom) params.set('date_from', dateFrom);
+      if (dateTo) params.set('date_to', dateTo);
+
+      let activeFilters = 0;
+      if (q) activeFilters++;
+      if (cat !== 'all') activeFilters++;
+      if (role !== 'all') activeFilters++;
+      if (status !== 'all') activeFilters++;
+      if (ip) activeFilters++;
+      if (dateFrom) activeFilters++;
+      if (dateTo) activeFilters++;
+
+      const badge = document.getElementById('active-filter-badge');
+      if (badge) {
+        if (activeFilters > 0) {
+          badge.textContent = `${activeFilters} filter${activeFilters > 1 ? 's' : ''} active`;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+
+      return params;
+    }
+
+    function setLoadStatus(state, label) {
+      const dot = document.getElementById('audit-load-dot');
+      const txt = document.getElementById('audit-load-text');
+      const wrap = document.getElementById('audit-load-indicator');
+      if (!dot || !txt || !wrap) return;
+      txt.textContent = label;
+      if (state === 'loading') {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse';
+        wrap.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30';
+      } else if (state === 'error') {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-400';
+        wrap.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30';
+      } else {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+        wrap.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+      }
+    }
+
+    async function refreshAdminAuditLogs(resetPage = false) {
+      if (resetPage) currentPage = 1;
+
+      if (currentAbortController) {
+        currentAbortController.abort();
+      }
+      currentAbortController = new AbortController();
+      const signal = currentAbortController.signal;
+
+      const icon = document.getElementById('audit-refresh-icon');
+      const errBanner = document.getElementById('audit-error-banner');
+      if (icon) icon.classList.add('animate-spin-audit');
+      setLoadStatus('loading', 'Loading...');
+      isLoadingAuditLogs = true;
+
+      try {
+        const headers = typeof window.resolveAdminAuthHeaders === 'function'
+          ? await window.resolveAdminAuthHeaders()
+          : (typeof window.getAdminAuthHeaders === 'function' ? window.getAdminAuthHeaders() : {});
+
+        const token = typeof window.getAdminAuthToken === 'function' ? window.getAdminAuthToken() : '';
+        if (!token) {
+          window.location.href = '../../Login/Login.html';
+          return;
+        }
+
+        const qs = buildQueryParams(false).toString();
+        let res = await fetch(`${AUDIT_API}?${qs}`, { headers, signal });
+        if (res.status === 404) {
+          res = await fetch(`${AUDIT_FALLBACK_API}?${qs}`, { headers, signal });
+        }
+        if (res.status === 401 || res.status === 403) {
+          window.location.href = '../../Login/Login.html';
+          return;
+        }
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+
+        const json = await res.json();
+        if (!json.success || !Array.isArray(json.data)) {
+          throw new Error('Unexpected response payload');
+        }
+
+        errBanner?.classList.add('hidden');
+        currentLogs = json.data;
+        currentTotalCount = Number(json.total !== undefined ? json.total : json.count || currentLogs.length);
+
+        // Sync Admin identity badge if stored
+        try {
+          const uRaw = localStorage.getItem('jeevan_setu_admin_user') || sessionStorage.getItem('jeevan_setu_admin_user');
+          if (uRaw) {
+            const u = JSON.parse(uRaw);
+            const idEl = document.getElementById('audit-admin-identity');
+            if (idEl && (u.full_name || u.username)) idEl.textContent = u.full_name || u.username;
+          }
+        } catch (e) { }
+
+        setLoadStatus('loaded', `Loaded (${currentTotalCount.toLocaleString()} matching)`);
+        renderAuditViews();
+        renderPagination();
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+        console.error('[Jeevan Setu] Audit logs error:', err);
+        setLoadStatus('error', 'Failed to load');
+        errBanner?.classList.remove('hidden');
+        document.getElementById('audit-error-text').textContent = `Unable to load audit logs (${err.message}).`;
+      } finally {
+        isLoadingAuditLogs = false;
+        if (icon) icon.classList.remove('animate-spin-audit');
+      }
+    }
+
+    function renderAuditViews() {
       const tbody = document.getElementById('admin-audit-tbody');
-      if (!tbody) return;
+      const mobileList = document.getElementById('admin-audit-mobile-list');
+      const timeline = document.getElementById('audit-timeline-view');
 
-      const countDiv = document.getElementById('admin-audit-count');
-      if (countDiv) countDiv.textContent = `Showing 1 to ${json.data.length} of ${json.count || json.data.length} entries`;
-
-      tbody.innerHTML = '';
-      if (json.data.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="6" class="p-8 text-center text-on-surface-variant">
-              <span class="material-symbols-outlined text-[36px] text-outline-variant block mb-2">search_off</span>
-              <p class="font-label-md">No audit logs found</p>
-              <p class="text-xs text-outline mt-1">Try searching by a different user, action, or entity ID.</p>
-            </td>
-          </tr>
-        `;
+      if (!currentLogs.length) {
+        const emptyHtml = `
+          <div class="py-12 px-4 text-center text-slate-400">
+            <span class="material-symbols-outlined text-4xl text-slate-500 block mb-2">search_off</span>
+            <p class="text-sm font-bold text-white">No audit events match your filters</p>
+            <p class="text-xs text-slate-400 mt-1">Adjust or clear active search terms, date bounds, role, or category filters.</p>
+          </div>`;
+        if (tbody) tbody.innerHTML = `<tr><td colspan="9">${emptyHtml}</td></tr>`;
+        if (mobileList) mobileList.innerHTML = emptyHtml;
+        if (timeline) timeline.innerHTML = emptyHtml;
         return;
       }
 
-      json.data.forEach(log => {
-        const timeStr = log.created_at ? new Date(log.created_at).toLocaleString() : '--';
-        const userStr = log.user_name || log.username || 'System';
-        const roleStr = log.user_role || (log.user_id ? 'Staff' : 'System');
-        const entityIdStr = log.entity_id ? `${log.entity_type || 'ID'}-${log.entity_id}` : '-';
-        const ipStr = log.ip_address || '127.0.0.1';
-        const initials = userStr.substring(0, 2).toUpperCase();
+      if (tbody) {
+        tbody.innerHTML = currentLogs.map(log => {
+          const cat = classifyAuditEvent(log);
+          const denied = isDeniedOutcome(log);
+          const userStr = log.user_name || log.username || (log.user_id ? `User #${log.user_id}` : 'System');
+          const rawRole = log.user_role || (log.user_id ? 'staff' : 'system');
+          const roleStr = rawRole.charAt(0).toUpperCase() + rawRole.slice(1);
+          const targetStr = formatEntityTarget(log);
+          const ipStr = log.ip_address || '--';
+          const tsStr = formatTimestamp(log.created_at);
+          const idNum = Number(log.log_id);
 
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-surface-container-high/50 transition-colors group';
-        tr.innerHTML = `
-          <td class="py-md px-md whitespace-nowrap first:pl-lg font-mono text-xs text-on-surface-variant group-hover:text-primary transition-colors">${timeStr}</td>
-          <td class="py-md px-md">
-            <div class="flex items-center gap-sm">
-              <div class="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center font-label-sm text-[10px] font-bold">${initials}</div>
-              <div>
-                <div class="font-label-md text-label-md">${userStr}</div>
-                <div class="text-[10px] text-on-surface-variant">${roleStr}</div>
+          const statusHtml = denied
+            ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/35 text-[10px] font-bold uppercase">DENIED</span>'
+            : '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold uppercase">OK</span>';
+
+          return `
+            <tr onclick="openAuditDetailModal(${idNum})" class="hover:bg-slate-800/45 transition-colors cursor-pointer group ${denied ? 'bg-rose-950/15' : ''}">
+              <td class="py-3 px-3.5 whitespace-nowrap font-mono text-[11px] text-slate-300">${escapeHtml(tsStr)}</td>
+              <td class="py-3 px-3 whitespace-nowrap font-mono text-[11px] text-slate-400">#${escapeHtml(idNum)}</td>
+              <td class="py-3 px-3">
+                <div class="font-semibold text-white text-xs">${escapeHtml(userStr)}</div>
+                <div class="text-[10px] text-slate-400">${escapeHtml(roleStr)}</div>
+              </td>
+              <td class="py-3 px-3 whitespace-nowrap">
+                <span class="inline-flex px-2 py-0.5 rounded-md border text-[10px] font-semibold ${cat.cls}">${escapeHtml(cat.label)}</span>
+              </td>
+              <td class="py-3 px-3 max-w-[260px]">
+                <div class="font-mono text-[11px] font-semibold ${denied ? 'text-rose-300' : 'text-cyan-300'} truncate" title="${escapeHtml(log.action)}">${escapeHtml(log.action)}</div>
+                ${log.description ? `<div class="text-[11px] text-slate-400 truncate mt-0.5" title="${escapeHtml(log.description)}">${escapeHtml(log.description)}</div>` : ''}
+              </td>
+              <td class="py-3 px-3 whitespace-nowrap font-mono text-[11px] text-slate-300">${escapeHtml(targetStr)}</td>
+              <td class="py-3 px-3 whitespace-nowrap font-mono text-[11px] text-slate-400">${escapeHtml(ipStr)}</td>
+              <td class="py-3 px-3 whitespace-nowrap">${statusHtml}</td>
+              <td class="py-3 px-3.5 text-right whitespace-nowrap">
+                <button type="button" onclick="event.stopPropagation(); openAuditDetailModal(${idNum});"
+                  class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-cyan-300 text-[11px] font-semibold cursor-pointer">
+                  Details
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      if (mobileList) {
+        mobileList.innerHTML = currentLogs.map(log => {
+          const cat = classifyAuditEvent(log);
+          const denied = isDeniedOutcome(log);
+          const userStr = log.user_name || log.username || (log.user_id ? `User #${log.user_id}` : 'System');
+          const rawRole = log.user_role || (log.user_id ? 'staff' : 'system');
+          const idNum = Number(log.log_id);
+          return `
+            <div onclick="openAuditDetailModal(${idNum})" class="audit-subcard rounded-xl p-3.5 space-y-2 cursor-pointer ${denied ? 'border-l-4 border-l-rose-500' : ''}">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-mono text-[11px] font-bold ${denied ? 'text-rose-300' : 'text-cyan-300'} truncate">${escapeHtml(log.action)}</span>
+                    <span class="px-2 py-0.5 rounded border text-[10px] font-semibold ${cat.cls}">${escapeHtml(cat.label)}</span>
+                  </div>
+                  <p class="text-xs font-semibold text-white mt-1">${escapeHtml(userStr)} <span class="text-slate-400 font-normal">(${escapeHtml(rawRole)})</span></p>
+                </div>
+                <span class="font-mono text-[10px] text-slate-400 flex-shrink-0">#${escapeHtml(idNum)}</span>
+              </div>
+              ${log.description ? `<p class="text-[11px] text-slate-300 line-clamp-2">${escapeHtml(log.description)}</p>` : ''}
+              <div class="flex items-center justify-between text-[10px] text-slate-400 pt-1.5 border-t border-slate-800/80 font-mono">
+                <span>${escapeHtml(formatTimestamp(log.created_at))}</span>
+                <span>${escapeHtml(log.ip_address || '--')}</span>
               </div>
             </div>
-          </td>
-          <td class="py-md px-md">
-            <span class="inline-flex items-center gap-1">
-              <span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
-              ${log.action}
-            </span>
-          </td>
-          <td class="py-md px-md font-mono text-xs text-primary">${entityIdStr}</td>
-          <td class="py-md px-md font-mono text-xs text-on-surface-variant">${ipStr}</td>
-          <td class="py-md px-md text-right pr-lg">
-            <span class="inline-flex px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#166534] font-label-sm text-[10px] tracking-wide font-bold">SUCCESS</span>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
-    } catch (e) {
-      console.error('[Jeevan Setu] Admin audit search error:', e);
-    }
-  }
-
-  // Hook up debounced search input
-  const searchInput = document.getElementById('log-search-input');
-  if (searchInput) {
-    let debounceTimer;
-    searchInput.addEventListener('input', function(e) {
-      clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => {
-        refreshAdminAuditLogs(e.target.value);
-      }, 300);
-    });
-    searchInput.addEventListener('keydown', function(e) {
-      if (e.key === 'Enter') {
-        clearTimeout(debounceTimer);
-        refreshAdminAuditLogs(this.value);
+          `;
+        }).join('');
       }
-    });
-  }
 
-  refreshAdminAuditLogs();
-</script>
-<script src="../admin_navigation.js"></script>
-</main></div>
-</body></html>
+      if (timeline) {
+        timeline.innerHTML = currentLogs.map(log => {
+          const cat = classifyAuditEvent(log);
+          const denied = isDeniedOutcome(log);
+          const userStr = log.user_name || log.username || (log.user_id ? `User #${log.user_id}` : 'System');
+          const idNum = Number(log.log_id);
+          return `
+            <div onclick="openAuditDetailModal(${idNum})"
+              class="audit-subcard rounded-xl p-3.5 border-l-4 ${denied ? 'border-l-rose-500' : 'border-l-cyan-500'} flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer hover:border-cyan-500/50 transition-colors">
+              <div class="min-w-0 space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-mono text-[11px] text-slate-400">${escapeHtml(formatTimestamp(log.created_at))}</span>
+                  <span class="px-2 py-0.5 rounded border text-[10px] font-semibold ${cat.cls}">${escapeHtml(cat.label)}</span>
+                  <span class="font-mono text-xs font-bold ${denied ? 'text-rose-300' : 'text-cyan-300'}">${escapeHtml(log.action)}</span>
+                </div>
+                <p class="text-xs text-slate-200">
+                  <strong>${escapeHtml(userStr)}</strong> &bull; Target: <span class="font-mono text-cyan-300">${escapeHtml(formatEntityTarget(log))}</span> &bull; IP: <span class="font-mono">${escapeHtml(log.ip_address || '--')}</span>
+                </p>
+                ${log.description ? `<p class="text-[11px] text-slate-400">${escapeHtml(log.description)}</p>` : ''}
+              </div>
+              <button type="button" onclick="event.stopPropagation(); openAuditDetailModal(${idNum});"
+                class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-cyan-300 self-start sm:self-center flex-shrink-0 cursor-pointer">
+                Inspect
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderPagination() {
+      const totalPages = Math.max(1, Math.ceil(currentTotalCount / currentLimit));
+      const startRow = currentTotalCount === 0 ? 0 : (currentPage - 1) * currentLimit + 1;
+      const endRow = Math.min(currentTotalCount, (currentPage - 1) * currentLimit + currentLogs.length);
+
+      const countEl = document.getElementById('admin-audit-count');
+      if (countEl) {
+        countEl.textContent = `Showing ${startRow.toLocaleString()}–${endRow.toLocaleString()} of ${currentTotalCount.toLocaleString()} matching records`;
+      }
+
+      const ind = document.getElementById('audit-page-indicator');
+      if (ind) ind.textContent = `Page ${currentPage} of ${totalPages.toLocaleString()}`;
+
+      const prev = document.getElementById('btn-prev-page');
+      const next = document.getElementById('btn-next-page');
+      if (prev) prev.disabled = currentPage <= 1;
+      if (next) next.disabled = currentPage >= totalPages;
+    }
+
+    function goAuditPage(page) {
+      const totalPages = Math.max(1, Math.ceil(currentTotalCount / currentLimit));
+      const nextP = Math.max(1, Math.min(totalPages, page));
+      if (nextP === currentPage) return;
+      currentPage = nextP;
+      refreshAdminAuditLogs(false);
+    }
+
+    function changeAuditPageSize() {
+      const val = parseInt(document.getElementById('audit-page-size')?.value || '50', 10);
+      currentLimit = [25, 50, 100].includes(val) ? val : 50;
+      refreshAdminAuditLogs(true);
+    }
+
+    function setAuditViewMode(mode) {
+      currentViewMode = mode === 'timeline' ? 'timeline' : 'table';
+      const tableWrap = document.getElementById('audit-table-view');
+      const timelineWrap = document.getElementById('audit-timeline-view');
+      const btnT = document.getElementById('btn-view-table');
+      const btnL = document.getElementById('btn-view-timeline');
+
+      if (currentViewMode === 'timeline') {
+        tableWrap?.classList.add('hidden');
+        timelineWrap?.classList.remove('hidden');
+        btnT?.classList.remove('active');
+        btnL?.classList.add('active');
+      } else {
+        tableWrap?.classList.remove('hidden');
+        timelineWrap?.classList.add('hidden');
+        btnT?.classList.add('active');
+        btnL?.classList.remove('active');
+      }
+    }
+
+    function clearAllAuditFilters() {
+      document.getElementById('log-search-input').value = '';
+      document.getElementById('log-category-filter').value = 'all';
+      document.getElementById('log-role-filter').value = 'all';
+      document.getElementById('log-status-filter').value = 'all';
+      document.getElementById('log-ip-filter').value = '';
+      document.getElementById('log-date-from').value = '';
+      document.getElementById('log-date-to').value = '';
+      refreshAdminAuditLogs(true);
+    }
+
+    function openAuditDetailModal(logId) {
+      const log = currentLogs.find(item => Number(item.log_id) === Number(logId));
+      if (!log) return;
+
+      const cat = classifyAuditEvent(log);
+      const denied = isDeniedOutcome(log);
+      const userStr = log.user_name || log.username || (log.user_id ? `User #${log.user_id}` : 'System');
+      const rawRole = log.user_role || (log.user_id ? 'staff' : 'system');
+      const oldMeta = redactClientMetadata(log.old_value);
+      const newMeta = redactClientMetadata(log.new_value);
+
+      document.getElementById('audit-detail-subtitle').textContent = `Event #${log.log_id} • ${formatTimestamp(log.created_at)}`;
+
+      const body = document.getElementById('audit-detail-body');
+      body.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-md border text-[10px] font-semibold ${cat.cls}">${escapeHtml(cat.label)}</span>
+            <span class="px-2.5 py-0.5 rounded-md border text-[10px] font-bold uppercase ${denied ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'}">
+              ${denied ? 'DENIED / REJECTED' : 'PERMITTED / OK'}
+            </span>
+          </div>
+          <span class="font-mono text-[11px] text-cyan-300 font-bold">${escapeHtml(log.action)}</span>
+        </div>
+
+        <div class="audit-subcard rounded-xl p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <span class="text-[10px] uppercase text-slate-400 block">Actor Name &amp; Username</span>
+            <strong class="text-white">${escapeHtml(userStr)}</strong>
+            ${log.username ? `<span class="text-slate-400 font-mono ml-1">(@${escapeHtml(log.username)})</span>` : ''}
+          </div>
+          <div>
+            <span class="text-[10px] uppercase text-slate-400 block">Actor ID &amp; Role</span>
+            <strong class="text-slate-200">${log.user_id ? `ID #${escapeHtml(log.user_id)}` : 'System Process'}</strong>
+            <span class="text-cyan-300 ml-1 capitalize">&bull; ${escapeHtml(rawRole)}</span>
+          </div>
+          <div>
+            <span class="text-[10px] uppercase text-slate-400 block">Target Entity &amp; Identifier</span>
+            <strong class="text-cyan-300 font-mono">${escapeHtml(formatEntityTarget(log))}</strong>
+          </div>
+          <div>
+            <span class="text-[10px] uppercase text-slate-400 block">Source IP Address</span>
+            <strong class="text-slate-200 font-mono">${escapeHtml(log.ip_address || '--')}</strong>
+          </div>
+        </div>
+
+        <div class="audit-subcard rounded-xl p-3.5 space-y-1">
+          <span class="text-[10px] uppercase text-slate-400 block font-semibold">Event Description</span>
+          <p class="text-slate-200 leading-relaxed">${escapeHtml(log.description || 'No description recorded for this event.')}</p>
+        </div>
+
+        ${(oldMeta || newMeta) ? `
+          <div class="audit-subcard rounded-xl overflow-hidden">
+            <button id="detail-meta-toggle" type="button"
+              onclick="document.getElementById('detail-meta-panel').classList.toggle('hidden')"
+              class="w-full px-3.5 py-2.5 flex items-center justify-between text-left text-xs font-semibold text-cyan-300 hover:bg-slate-800/60 cursor-pointer">
+              <span>Sanitized Technical Metadata (Optional)</span>
+              <span class="material-symbols-outlined text-[16px]">expand_more</span>
+            </button>
+            <div id="detail-meta-panel" class="hidden p-3.5 border-t border-slate-800 space-y-3 bg-slate-950/60">
+              ${oldMeta ? `<div><span class="text-[10px] uppercase text-slate-400 block mb-1">Previous Value (old_value)</span><pre id="meta-old-pre" class="text-[11px] font-mono text-slate-300 whitespace-pre-wrap break-words"></pre></div>` : ''}
+              ${newMeta ? `<div><span class="text-[10px] uppercase text-slate-400 block mb-1">New Value / Details (new_value)</span><pre id="meta-new-pre" class="text-[11px] font-mono text-cyan-200 whitespace-pre-wrap break-words"></pre></div>` : ''}
+            </div>
+          </div>
+        ` : ''}
+      `;
+
+      // Populate pre tags safely via textContent (never HTML-interpreted)
+      const oldPre = document.getElementById('meta-old-pre');
+      const newPre = document.getElementById('meta-new-pre');
+      if (oldPre && oldMeta) oldPre.textContent = oldMeta;
+      if (newPre && newMeta) newPre.textContent = newMeta;
+
+      document.getElementById('audit-detail-modal')?.classList.remove('hidden');
+    }
+
+    function closeAuditDetailModal() {
+      document.getElementById('audit-detail-modal')?.classList.add('hidden');
+    }
+
+    async function exportFilteredAuditCsv() {
+      const btn = document.getElementById('btn-export-csv');
+      if (btn) btn.disabled = true;
+
+      try {
+        const headers = typeof window.resolveAdminAuthHeaders === 'function'
+          ? await window.resolveAdminAuthHeaders()
+          : (typeof window.getAdminAuthHeaders === 'function' ? window.getAdminAuthHeaders() : {});
+
+        const qs = buildQueryParams(true).toString();
+        const res = await fetch(`${AUDIT_API}?${qs}`, { headers });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `jeevan_setu_audit_logs_${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Audit logs CSV exported successfully.', 'success');
+      } catch (err) {
+        console.error('Export error:', err);
+        showToast(`Failed to export CSV (${err.message}).`, 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    // Bind filter controls once on DOM load
+    document.addEventListener('DOMContentLoaded', () => {
+      ['log-category-filter', 'log-role-filter', 'log-status-filter', 'log-date-from', 'log-date-to'].forEach(id => {
+        document.getElementById(id)?.addEventListener('change', () => refreshAdminAuditLogs(true));
+      });
+
+      let debounceTimer = null;
+      const bindDebounced = (id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('input', () => {
+          clearTimeout(debounceTimer);
+          debounceTimer = setTimeout(() => refreshAdminAuditLogs(true), 300);
+        });
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            clearTimeout(debounceTimer);
+            refreshAdminAuditLogs(true);
+          }
+        });
+      };
+      bindDebounced('log-search-input');
+      bindDebounced('log-ip-filter');
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeAuditDetailModal();
+      });
+
+      refreshAdminAuditLogs(true);
+    });
+  </script>
+</body>
+
+</html>

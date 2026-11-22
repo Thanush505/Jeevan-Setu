@@ -32,39 +32,44 @@ def get_current_authenticated_user():
             return g.current_user
 
         payload, err = AuthService.decode_access_token(token)
-        if not err and payload:
-            sub = payload.get('sub')
-            user = None
-            if sub is not None:
-                try:
-                    user_id = int(sub)
-                    user = User.get_by_id(user_id)
-                except (ValueError, TypeError):
-                    pass
+        if err or not payload:
+            # Explicit token provided but invalid/expired/revoked: NEVER fall back to session cookie or dev admin
+            return None
 
-            # Fallback by username from payload if sub wasn't an integer or user not found by ID
-            if not user and payload.get('username'):
-                user_row = User.get_by_username(payload['username'])
-                if user_row:
-                    role_val = (user_row.get('role') or '').strip().lower()
-                    if user_row.get('role_id') == 1 or role_val in ('admin', 'administrator', 'system_admin', 'superadmin'):
-                        role_val = 'admin'
-                    user = User(
-                        user_row['user_id'], user_row['username'], user_row['full_name'],
-                        user_row['email'], role_val, user_row.get('department'),
-                        user_row.get('is_active', True), user_row.get('role_id'),
-                        user_row.get('contact_number')
-                    )
+        sub = payload.get('sub')
+        user = None
+        if sub is not None:
+            try:
+                user_id = int(sub)
+                user = User.get_by_id(user_id)
+            except (ValueError, TypeError):
+                pass
 
-            if user:
-                # If token claims admin or user has role_id 1, ensure user.role is normalized to 'admin'
-                token_role = (payload.get('role') or '').strip().lower()
-                if token_role in ('admin', 'administrator', 'system_admin', 'superadmin') or getattr(user, 'role_id', None) == 1:
-                    user.role = 'admin'
-                g.current_user = user
-                g.jwt_payload = payload
-                g.jwt_token = token
-                return user
+        # Fallback by username from payload if sub wasn't an integer or user not found by ID
+        if not user and payload.get('username'):
+            user_row = User.get_by_username(payload['username'])
+            if user_row:
+                role_val = (user_row.get('role') or '').strip().lower()
+                if user_row.get('role_id') == 1 or role_val in ('admin', 'administrator', 'system_admin', 'superadmin'):
+                    role_val = 'admin'
+                user = User(
+                    user_row['user_id'], user_row['username'], user_row['full_name'],
+                    user_row['email'], role_val, user_row.get('department'),
+                    user_row.get('is_active', True), user_row.get('role_id'),
+                    user_row.get('contact_number'), user_row.get('availability')
+                )
+
+        if not user:
+            return None
+
+        # If token claims admin or user has role_id 1, ensure user.role is normalized to 'admin'
+        token_role = (payload.get('role') or '').strip().lower()
+        if token_role in ('admin', 'administrator', 'system_admin', 'superadmin') or getattr(user, 'role_id', None) == 1:
+            user.role = 'admin'
+        g.current_user = user
+        g.jwt_payload = payload
+        g.jwt_token = token
+        return user
 
     # 2. Already decoded in request context (only if no new auth token was provided)
     if hasattr(g, 'current_user') and g.current_user and not auth_header:
@@ -78,43 +83,7 @@ def get_current_authenticated_user():
         g.current_user = current_user
         return current_user
 
-    # 4. Fallback for Local Development & Testing
-    # Strict RBAC: DO NOT bypass authentication for REST API endpoints! Unauthenticated API calls must receive 401.
-    if _is_api_request():
-        return None
-
-    try:
-        if current_app and current_app.config.get('TESTING'):
-            return None
-
-        auth_header = request.headers.get('Authorization', '')
-        # If an explicit non-empty invalid Authorization header was provided (e.g. testing unauthorized), do not fallback
-        if auth_header and not auth_header.startswith('Bearer undefined') and not auth_header.startswith('Bearer null') and not auth_header.startswith('Bearer [object'):
-            return None
-
-        host = request.host.split(':')[0] if request.host else ''
-        is_local = (
-            host in ('127.0.0.1', 'localhost', '::1') or 
-            host.startswith(('192.168.', '10.', '172.')) or
-            request.remote_addr in ('127.0.0.1', 'localhost', '::1') or
-            (request.remote_addr and request.remote_addr.startswith(('192.168.', '10.', '172.')))
-        )
-        if is_local:
-            dev_admin = User.get_by_id(1)
-            if not dev_admin:
-                admin_row = User.get_by_username('admin_js') or User.get_by_username('admin')
-                if admin_row:
-                    dev_admin = User(
-                        admin_row['user_id'], admin_row['username'], admin_row['full_name'],
-                        admin_row['email'], 'admin', admin_row.get('department'),
-                        admin_row.get('is_active', True), admin_row.get('role_id')
-                    )
-            if dev_admin and dev_admin.is_active:
-                g.current_user = dev_admin
-                return dev_admin
-    except Exception:
-        pass
-
+    # 4. Never silently fall back to a hardcoded/default System Administrator account.
     return None
 
 

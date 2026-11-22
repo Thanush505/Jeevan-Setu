@@ -117,22 +117,51 @@ class TestPhase3Authentication(unittest.TestCase):
         print("[PASS] GET /api/v1/auth/me with Bearer JWT verified.")
 
     def test_05_forgot_password_and_reset_flow(self):
-        """Test POST /api/v1/auth/forgot-password and POST /api/v1/auth/reset-password."""
-        # 1. Request password reset
-        res = self.client.post('/api/v1/auth/forgot-password', json={
-            'email': self.test_email
-        })
+        """Test POST /api/v1/auth/forgot-password, verify, and POST /api/v1/auth/reset-password."""
+        from unittest.mock import patch, MagicMock
+        mock_smtp_cls = MagicMock()
+        mock_server = MagicMock()
+        mock_smtp_cls.return_value = mock_server
+
+        # 1. Request password reset via public API (mocked offline SMTP; never reveals reset_token)
+        with patch('services.email_service.smtplib.SMTP', mock_smtp_cls), \
+             patch('services.email_service.smtplib.SMTP_SSL', mock_smtp_cls):
+            res = self.client.post('/api/v1/auth/forgot-password', json={
+                'email': self.test_email
+            })
         self.assertEqual(res.status_code, 200)
         data = res.get_json()
         self.assertTrue(data['success'])
-        reset_token = data['data']['reset_token']
+        self.assertNotIn('reset_token', json.dumps(data))
+
+        # Unknown email returns 404 with unregistered account message
+        with patch('services.email_service.smtplib.SMTP', mock_smtp_cls), \
+             patch('services.email_service.smtplib.SMTP_SSL', mock_smtp_cls):
+            res_unknown = self.client.post('/api/v1/auth/forgot-password', json={
+                'email': 'unknown_user_enumeration_check@example.com'
+            })
+        self.assertEqual(res_unknown.status_code, 404)
+        self.assertEqual(
+            res_unknown.get_json()['error'],
+            'This email address is not associated with a registered Jeevan Setu account. Please enter your registered email address.'
+        )
+
+        # Generate service-level token for end-to-end reset verification (emulating email link)
+        reset_token, _, err = AuthService.create_password_reset_token(self.test_email)
+        self.assertIsNone(err)
         self.assertIsNotNone(reset_token)
+
+        # Verify token endpoint confirms valid token
+        res_verify = self.client.post('/api/v1/auth/reset-password/verify', json={'token': reset_token})
+        self.assertEqual(res_verify.status_code, 200)
+        self.assertTrue(res_verify.get_json()['valid'])
 
         # 2. Reset password using token
         new_pw = "NewDoctorPassword@456"
         res_reset = self.client.post('/api/v1/auth/reset-password', json={
             'token': reset_token,
-            'new_password': new_pw
+            'new_password': new_pw,
+            'confirm_password': new_pw
         })
         self.assertEqual(res_reset.status_code, 200)
         self.assertTrue(res_reset.get_json()['success'])
@@ -144,7 +173,13 @@ class TestPhase3Authentication(unittest.TestCase):
         })
         self.assertEqual(res_reuse.status_code, 400)
 
-        # 4. Verify login with new password
+        # 4. Verify login fails with old password and succeeds with new password
+        res_login_old = self.client.post('/api/v1/auth/login', json={
+            'username': self.test_username,
+            'password': self.test_password
+        })
+        self.assertEqual(res_login_old.status_code, 401)
+
         res_login_new = self.client.post('/api/v1/auth/login', json={
             'username': self.test_username,
             'password': new_pw

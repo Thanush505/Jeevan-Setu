@@ -201,3 +201,83 @@ def generate_custom_explanation():
         'success': True,
         'data': explanation
     }), 200
+
+
+@explanation_bp.route('/recent', methods=['GET'])
+@permission_required('view_decisions')
+def get_recent_explanations():
+    """
+    Get recent clinical explanations/rationales scoped strictly to the authenticated user's
+    authorized admitted patients (Doctor -> assigned_doctor, Nurse -> assigned_nurse, Admin -> all).
+    """
+    from utils.decorators import get_current_authenticated_user
+    from services.decision_service import evaluate
+    from modules.explanation_engine import get_summary_explanation
+
+    user = get_current_authenticated_user()
+    if not user:
+        return jsonify({'success': False, 'error': 'Authentication required.'}), 401
+
+    limit = request.args.get('limit', 5, type=int) or 5
+    rows = Explanation.get_recent_for_user(user=user, limit=limit)
+
+    items = []
+    for r in rows:
+        pid = r['patient_id']
+        ews_score = r.get('latest_vital_ews') if r.get('latest_vital_ews') is not None else (r.get('rec_score') or 0)
+        decision = evaluate(int(ews_score))
+        condition = decision.get('condition', 'Stable')
+        recommendation = r.get('recommendation_text') or decision.get('recommendation')
+
+        persisted = Explanation.get_by_patient(pid, limit=4)
+        summary_text = ''
+        contributing = []
+
+        if r.get('vital_id'):
+            vitals_dict = {
+                'heart_rate': r.get('heart_rate'),
+                'respiratory_rate': r.get('respiratory_rate'),
+                'blood_pressure_sys': r.get('blood_pressure_sys'),
+                'temperature': r.get('temperature'),
+            }
+            exp_info = generate_explanation(
+                patient_id=pid,
+                vitals_data=vitals_dict,
+                recommendation=recommendation,
+                reason=r.get('rec_reason'),
+                save_to_db=False,
+            )
+            param_exps = exp_info.get('explanations') or []
+            abnormal = [e for e in param_exps if (e.get('score') or 0) > 0]
+            contributing = [e.get('feature_name') for e in abnormal]
+            if abnormal:
+                summary_text = get_summary_explanation(abnormal)
+            elif persisted:
+                summary_text = persisted[0].get('explanation_text') or r.get('rec_reason') or ''
+            else:
+                summary_text = exp_info.get('summary') or r.get('rec_reason') or f"All recorded vitals within normal range. {recommendation}."
+        elif persisted:
+            summary_text = persisted[0].get('explanation_text') or r.get('rec_reason') or ''
+        else:
+            summary_text = r.get('rec_reason') or recommendation
+
+        ts = r.get('recorded_at') or r.get('rec_created_at')
+        items.append({
+            'patient_id': pid,
+            'patient_code': r.get('patient_code') or f'P{pid:03d}',
+            'patient_name': r.get('patient_name') or 'Unknown',
+            'ward_type': r.get('ward_type') or 'ICU',
+            'bed_number': r.get('bed_number') or '--',
+            'ews_score': int(ews_score),
+            'condition': condition,
+            'recommendation': recommendation,
+            'summary_text': summary_text,
+            'contributing_parameters': contributing,
+            'timestamp': ts.isoformat() if hasattr(ts, 'isoformat') else (str(ts) if ts else None),
+        })
+
+    return jsonify({
+        'success': True,
+        'count': len(items),
+        'data': items,
+    }), 200

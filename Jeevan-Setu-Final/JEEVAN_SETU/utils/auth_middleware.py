@@ -79,8 +79,12 @@ def auth_required(f):
     """
     @wraps(f)
     def decorated(*args, **kwargs):
-        # 1. Check for JWT token
+        # 1. Check for JWT token; never fall through to another session cookie when Authorization header is present
+        auth_header_raw = request.headers.get('Authorization')
         token = get_token_from_header()
+        if auth_header_raw is not None and not token:
+            return jsonify({'success': False, 'error': 'Invalid or malformed Authorization header'}), 401
+
         if token:
             payload, err = AuthService.decode_access_token(token)
             if err:

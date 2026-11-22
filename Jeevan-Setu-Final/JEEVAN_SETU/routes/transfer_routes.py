@@ -360,7 +360,9 @@ def approve_transfer_request(transfer_id):
         }), 200
 
     except ValueError as e:
-        return jsonify({'success': False, 'error': str(e)}), 400
+        err_msg = str(e)
+        status_code = 409 if ('already' in err_msg.lower() or 'no longer pending' in err_msg.lower()) else 400
+        return jsonify({'success': False, 'error': err_msg}), status_code
     except Exception as e:
         return jsonify({'success': False, 'error': f'Error executing transfer: {str(e)}'}), 500
 
@@ -436,7 +438,9 @@ def reject_transfer_request(transfer_id):
         }), 200
 
     except ValueError as e:
-        return jsonify({'success': False, 'error': str(e)}), 400
+        err_msg = str(e)
+        status_code = 409 if ('already' in err_msg.lower() or 'no longer pending' in err_msg.lower()) else 400
+        return jsonify({'success': False, 'error': err_msg}), status_code
     except Exception as e:
         return jsonify({'success': False, 'error': f'Error rejecting transfer: {str(e)}'}), 500
 

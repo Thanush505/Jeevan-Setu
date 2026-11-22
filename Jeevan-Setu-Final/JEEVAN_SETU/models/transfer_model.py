@@ -71,6 +71,16 @@ class Transfer:
         target_bed_id = to_bed_id or transfer.get('to_bed_id')
 
         with db.transaction() as cursor:
+            # 0. Row-level lock on transfer to prevent concurrent duplicate approvals
+            cursor.execute("SELECT status FROM transfers WHERE transfer_id = %s FOR UPDATE", (transfer_id,))
+            locked_tf = cursor.fetchone()
+            if not locked_tf:
+                raise ValueError(f"Transfer #{transfer_id} not found")
+            if locked_tf['status'] in ('approved', 'completed'):
+                raise ValueError(f"Transfer #{transfer_id} has already been approved")
+            if locked_tf['status'] != 'pending':
+                raise ValueError(f"Transfer #{transfer_id} is no longer pending (status: {locked_tf['status']})")
+
             # 1. Concurrency-Safe Target HDU Bed Selection & Row Locking
             target_bed = None
             if target_bed_id:
@@ -141,21 +151,43 @@ class Transfer:
                 (approved_by, target_bed_id, to_bed_num, dest_ward, reason_text, transfer_id)
             )
 
-            # 6. Update Recommendation Record if linked
-            if transfer.get('recommendation_id'):
-                cursor.execute(
-                    """UPDATE recommendations 
-                       SET status = 'approved', decided_by = %s, decided_at = NOW() 
-                       WHERE recommendation_id = %s""",
-                    (approved_by, transfer['recommendation_id'])
-                )
-
-            # 7. Acknowledge / Deactivate Pending Transfer Alerts for Patient
+            # 6. Update linked recommendation and close all open step-down recommendations for this patient
             cursor.execute(
-                """UPDATE alerts 
-                   SET is_acknowledged = TRUE, acknowledged_by = %s, acknowledged_at = NOW()
-                   WHERE patient_id = %s AND (parameter = 'transfer_pending' OR alert_type = 'TRANSFER') AND is_acknowledged = FALSE""",
-                (approved_by, patient_id)
+                """UPDATE recommendations
+                   SET status = 'approved', decided_by = %s, decided_at = NOW()
+                   WHERE patient_id = %s
+                     AND (
+                         recommendation_id = %s
+                         OR (status IN ('pending', 'auto') AND (to_ward = %s OR recommendation_text LIKE '%%HDU%%'))
+                     )""",
+                (approved_by, patient_id, transfer.get('recommendation_id') or -1, dest_ward)
+            )
+
+            # 7. Acknowledge and dismiss pending transfer alerts for patient
+            cursor.execute(
+                """UPDATE alerts
+                   SET is_acknowledged = TRUE,
+                       acknowledged_by = %s,
+                       acknowledged_at = NOW(),
+                       is_dismissed = TRUE,
+                       dismissed_by = %s,
+                       dismissed_at = NOW(),
+                       status = 'DISMISSED'
+                   WHERE patient_id = %s
+                     AND (parameter = 'transfer_pending' OR alert_type = 'TRANSFER')
+                     AND (is_acknowledged = FALSE OR is_dismissed = FALSE)""",
+                (approved_by, approved_by, patient_id)
+            )
+
+            # 7b. Mark prior pending-transfer / approval-required notifications for this patient read
+            cursor.execute(
+                """UPDATE notifications
+                   SET is_read = 1, read_at = NOW()
+                   WHERE patient_id = %s
+                     AND type = 'transfer'
+                     AND title NOT LIKE '%%TRANSFER APPROVED%%'
+                     AND is_read = 0""",
+                (patient_id,)
             )
 
             # 8. Create Targeted Persistent Nurse Notification

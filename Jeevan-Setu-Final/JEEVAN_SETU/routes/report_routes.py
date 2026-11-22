@@ -23,6 +23,7 @@ from flask import Blueprint, request, jsonify, Response, render_template
 from models.report_model import Report
 from models.patient_model import Patient
 from models.audit_log_model import AuditLog
+from utils.decorators import role_required
 from modules.report_engine import (
     generate_patient_report_data,
     generate_multi_patient_report_data,
@@ -453,23 +454,127 @@ def generate_discharge_report_endpoint(patient_id):
     return jsonify({'success': True, 'data': result}), 200
 
 
+def _redact_audit_payload(val):
+    """Mask sensitive credential/token keys before exposing audit metadata."""
+    if val is None or val == '':
+        return None
+    import json as _json
+    sensitive_keys = {
+        'password', 'password_hash', 'new_password', 'old_password',
+        'token', 'access_token', 'refresh_token', 'reset_token',
+        'jwt', 'secret', 'api_key', 'authorization', 'session_id', 'otp', 'pin'
+    }
+
+    def _scrub(obj):
+        if isinstance(obj, dict):
+            return {
+                k: ('[REDACTED]' if str(k).lower() in sensitive_keys else _scrub(v))
+                for k, v in obj.items()
+            }
+        if isinstance(obj, list):
+            return [_scrub(i) for i in obj]
+        return obj
+
+    if isinstance(val, (dict, list)):
+        return _json.dumps(_scrub(val), default=str)
+    if isinstance(val, str):
+        s = val.strip()
+        if s.startswith('{') or s.startswith('['):
+            try:
+                parsed = _json.loads(s)
+                return _json.dumps(_scrub(parsed), default=str)
+            except Exception:
+                return val
+    return val
+
+
+def _csv_safe(val):
+    """Neutralize CSV spreadsheet formula injection."""
+    s = '' if val is None else str(val)
+    if s and s[0] in ('=', '+', '-', '@', '\t', '\r'):
+        return "'" + s
+    return s
+
+
 # ─────────────────────────────────────────────────────────────
 # 8. GET /reports/audit-logs & /audit/logs — Audit Trail Search API
 # ─────────────────────────────────────────────────────────────
 @report_bp.route('/audit-logs', methods=['GET'])
 @report_bp.route('/audit/logs', methods=['GET'])
+@role_required('admin')
 def get_audit_logs():
-    """Retrieve and search system audit logs."""
+    """Retrieve, filter, paginate, and export system audit logs (Admin-only, read-only)."""
     from models.audit_log_model import AuditLog
+    import csv
+    import io
+    from flask import Response
+
     query = request.args.get('search') or request.args.get('q') or ''
     action = request.args.get('action')
+    category = request.args.get('category')
     role = request.args.get('role')
-    limit = request.args.get('limit', 100, type=int)
-    offset = request.args.get('offset', 0, type=int)
+    date_from = request.args.get('date_from') or None
+    date_to = request.args.get('date_to') or None
+    status_filter = request.args.get('status') or None
+    ip_address = request.args.get('ip') or None
+    export_fmt = (request.args.get('format') or 'json').strip().lower()
 
-    logs = AuditLog.search(query=query, action=action, role=role, limit=limit, offset=offset)
+    max_cap = 2000 if export_fmt == 'csv' else 200
+    raw_limit = request.args.get('limit', 50 if export_fmt != 'csv' else 1000, type=int)
+    limit = min(max(raw_limit or 50, 1), max_cap)
+    offset = max(request.args.get('offset', 0, type=int) or 0, 0)
+
+    logs = AuditLog.search(
+        query=query, action=action, category=category, role=role,
+        limit=limit, offset=offset,
+        date_from=date_from, date_to=date_to,
+        status_filter=status_filter, ip_address=ip_address
+    )
+
+    for r in logs:
+        r['old_value'] = _redact_audit_payload(r.get('old_value'))
+        r['new_value'] = _redact_audit_payload(r.get('new_value'))
+
+    if export_fmt == 'csv':
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow([
+            'log_id', 'created_at', 'user_id', 'user_name', 'user_role',
+            'action', 'entity_type', 'entity_id', 'ip_address', 'description'
+        ])
+        for r in logs:
+            writer.writerow([
+                _csv_safe(r.get('log_id')),
+                _csv_safe(r.get('created_at')),
+                _csv_safe(r.get('user_id') or ''),
+                _csv_safe(r.get('user_name') or r.get('username') or 'System'),
+                _csv_safe(r.get('user_role') or ('System' if not r.get('user_id') else 'Staff')),
+                _csv_safe(r.get('action') or ''),
+                _csv_safe(r.get('entity_type') or ''),
+                _csv_safe(r.get('entity_id') if r.get('entity_id') is not None else ''),
+                _csv_safe(r.get('ip_address') or ''),
+                _csv_safe(r.get('description') or ''),
+            ])
+        return Response(
+            buf.getvalue(),
+            status=200,
+            mimetype='text/csv',
+            headers={'Content-Disposition': 'attachment; filename="jeevan_setu_audit_logs.csv"'}
+        )
+
+    total_count = AuditLog.count_filtered(
+        query=query, action=action, category=category, role=role,
+        date_from=date_from, date_to=date_to,
+        status_filter=status_filter, ip_address=ip_address
+    )
+    summary = AuditLog.get_summary_metrics()
+
     return jsonify({
         'success': True,
         'count': len(logs),
+        'total': total_count,
+        'limit': limit,
+        'offset': offset,
+        'summary': summary,
         'data': logs
     }), 200

@@ -11,7 +11,7 @@ Endpoints:
 
 from flask import Blueprint, jsonify, request, Response
 from modules.analytics_engine import AnalyticsEngine
-from utils.decorators import permission_required
+from utils.decorators import permission_required, get_current_authenticated_user
 
 analytics_bp = Blueprint('analytics', __name__)
 
@@ -131,6 +131,22 @@ def get_ews_statistics_analytics():
     }), 200
 
 
+@analytics_bp.route('/doctor-dashboard-summary', methods=['GET'])
+@permission_required('view_analytics')
+def get_doctor_dashboard_summary():
+    """
+    Get live, authoritative ICU clinical statistics for the Doctor Dashboard summary cards.
+    Hospital-wide ICU metrics computed from MySQL admissions, latest EWS, latest decisions,
+    and operational ICU bed inventory.
+    """
+    data = AnalyticsEngine.get_doctor_dashboard_summary()
+    return jsonify({
+        'success': True,
+        'metric': 'doctor_dashboard_summary',
+        'data': data
+    }), 200
+
+
 @analytics_bp.route('/ews-statistics/export', methods=['GET'])
 @permission_required('view_analytics')
 def export_ews_statistics_csv():
@@ -189,3 +205,34 @@ def export_ews_statistics_csv():
         mimetype='text/csv',
         headers={'Content-Disposition': 'attachment; filename="jeevan_setu_ews_analytics.csv"'}
     )
+
+
+@analytics_bp.route('/doctor-ews-trends', methods=['GET'])
+@permission_required('view_analytics')
+def get_doctor_ews_trends():
+    """
+    Doctor-scoped overall EWS trends dashboard endpoint.
+    Strictly derives doctor identity from authenticated JWT/user for doctor accounts,
+    ignoring any frontend doctor_id query parameters to prevent cross-doctor data leakage.
+    """
+    user = get_current_authenticated_user()
+    if not user:
+        return jsonify({'success': False, 'error': 'Authentication required.'}), 401
+
+    role = (getattr(user, 'role', '') or '').strip().lower()
+    if role == 'doctor':
+        target_doctor_id = int(user.id)
+    elif role == 'admin':
+        req_doc = request.args.get('doctor_id', type=int)
+        target_doctor_id = req_doc if req_doc and req_doc > 0 else None
+    else:
+        return jsonify({'success': False, 'error': 'Forbidden: Doctor or Admin role required.'}), 403
+
+    time_range = request.args.get('range', 'all')
+    data = AnalyticsEngine.get_doctor_ews_trends(doctor_id=target_doctor_id, time_range=time_range)
+    return jsonify({
+        'success': True,
+        'metric': 'doctor_ews_trends',
+        'scoped_doctor_id': target_doctor_id,
+        'data': data,
+    }), 200

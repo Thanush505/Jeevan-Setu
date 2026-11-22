@@ -974,7 +974,8 @@ def generate_ews_history_data(patient_id, generated_by=None):
     history_items = []
     for v in vitals:
         score = v.get('ews_score', 0)
-        risk = "CRITICAL" if score >= 7 else ("HIGH" if score >= 5 else ("MEDIUM" if score >= 3 else "LOW"))
+        risk_raw = get_risk_level(score).upper()
+        risk = "LOW" if risk_raw == "NORMAL" else risk_raw
         history_items.append({
             'vital_id': v.get('vital_id'),
             'ews_score': score,

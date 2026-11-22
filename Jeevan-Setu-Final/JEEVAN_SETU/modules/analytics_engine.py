@@ -398,8 +398,14 @@ class AnalyticsEngine:
                     'risk_level': 'CRITICAL'
                 })
 
+            high_th = 5
+            try:
+                from services.clinical_config_service import get_ews_thresholds
+                high_th = int(get_ews_thresholds().get('ews_high_threshold', 5))
+            except Exception:
+                pass
             unacked_cnt = unacked_by_patient.get(r['patient_id'], 0)
-            if score >= 5 or unacked_cnt > 0:
+            if score >= high_th or unacked_cnt > 0:
                 calc_at = r.get('calculated_at')
                 high_risk_table.append({
                     'patient_id': r['patient_id'],
@@ -588,4 +594,464 @@ class AnalyticsEngine:
                 }
             },
             'high_risk_patients_table': sorted(high_risk_table, key=lambda x: (-x['ews_score'], x['patient_name'])),
+        }
+
+    @staticmethod
+    def get_doctor_dashboard_summary():
+        """
+        Compute authoritative hospital-wide ICU clinical statistics for the Doctor Dashboard.
+        Uses live MySQL patient admissions, latest EWS scores, latest recommendations/decisions,
+        and active operational ICU bed inventory. Excludes HDU patients and inactive/maintenance beds.
+        """
+        from modules.decision_engine import (
+            evaluate_decision,
+            RECOMMENDATION_TRANSFER_TO_HDU,
+            RECOMMENDATION_RE_EVALUATE,
+            RECOMMENDATION_CONTINUE_ICU,
+        )
+
+        all_admitted_rows = db.execute_query(
+            """
+            SELECT
+                p.patient_id,
+                p.name,
+                p.patient_code,
+                p.bed_id,
+                p.bed_number,
+                p.ward_type AS patient_ward_type,
+                w.ward_type AS ward_table_type,
+                le.ews_id AS latest_ews_id,
+                le.total_score AS latest_ews_score,
+                le.risk_level AS latest_risk_level,
+                lr.recommendation_id AS latest_rec_id,
+                lr.ews_id AS rec_ews_id,
+                lr.recommendation_text,
+                lr.to_ward,
+                lr.status AS rec_status
+            FROM patients p
+            LEFT JOIN wards w ON p.ward_id = w.ward_id
+            LEFT JOIN (
+                SELECT e1.patient_id, e1.ews_id, e1.total_score, e1.risk_level
+                FROM ews_scores e1
+                INNER JOIN (
+                    SELECT patient_id, MAX(ews_id) AS max_ews_id
+                    FROM ews_scores
+                    GROUP BY patient_id
+                ) em ON e1.ews_id = em.max_ews_id
+            ) le ON p.patient_id = le.patient_id
+            LEFT JOIN (
+                SELECT r1.patient_id, r1.recommendation_id, r1.ews_id,
+                       r1.recommendation_text, r1.to_ward, r1.status
+                FROM recommendations r1
+                INNER JOIN (
+                    SELECT patient_id, MAX(recommendation_id) AS max_rec_id
+                    FROM recommendations
+                    GROUP BY patient_id
+                ) rm ON r1.recommendation_id = rm.max_rec_id
+            ) lr ON p.patient_id = lr.patient_id
+            WHERE p.status = 'admitted'
+            ORDER BY p.patient_id ASC
+            """,
+            fetch=True,
+        ) or []
+
+        icu_rows = [
+            r for r in all_admitted_rows
+            if str(r.get('ward_table_type') or r.get('patient_ward_type') or '').strip().upper() == 'ICU'
+        ]
+
+        total_icu_patients = len(icu_rows)
+        transfer_ready = 0
+        re_evaluate = 0
+        not_transferable = 0
+        ews_scores_list = []
+
+        for row in icu_rows:
+            score = row.get('latest_ews_score')
+            if score is not None:
+                ews_scores_list.append(float(score))
+
+            rec_id = row.get('latest_rec_id')
+            rec_ews_id = row.get('rec_ews_id')
+            latest_ews_id = row.get('latest_ews_id')
+            rec_text = (row.get('recommendation_text') or '').strip().upper()
+            rec_status = (row.get('rec_status') or '').strip().lower()
+            to_ward = (row.get('to_ward') or '').strip().upper()
+
+            use_persisted = bool(rec_id) and (
+                latest_ews_id is None or rec_ews_id is None or int(rec_ews_id) >= int(latest_ews_id)
+            )
+
+            if use_persisted:
+                if rec_status == 'rejected':
+                    not_transferable += 1
+                elif (
+                    rec_text == RECOMMENDATION_TRANSFER_TO_HDU
+                    or 'FIT FOR HDU' in rec_text
+                    or 'STEP-DOWN' in rec_text
+                    or ('TRANSFER' in rec_text and 'NOT' not in rec_text and to_ward == 'HDU')
+                ):
+                    transfer_ready += 1
+                elif rec_text == RECOMMENDATION_RE_EVALUATE or 'RE-EVALUATE' in rec_text or 'REEVALUATE' in rec_text:
+                    re_evaluate += 1
+                elif rec_text == RECOMMENDATION_CONTINUE_ICU or 'KEEP IN ICU' in rec_text or 'ESCALATE' in rec_text:
+                    not_transferable += 1
+                else:
+                    re_evaluate += 1
+            elif score is not None:
+                dec = evaluate_decision(
+                    score=int(score),
+                    current_unit='ICU',
+                    risk_level=row.get('latest_risk_level'),
+                )
+                rec_code = dec.get('recommendation')
+                if rec_code == RECOMMENDATION_TRANSFER_TO_HDU:
+                    transfer_ready += 1
+                elif rec_code == RECOMMENDATION_RE_EVALUATE:
+                    re_evaluate += 1
+                else:
+                    not_transferable += 1
+            else:
+                re_evaluate += 1
+
+        avg_ews_score = round(sum(ews_scores_list) / len(ews_scores_list), 1) if ews_scores_list else 0.0
+
+        def _pct(count):
+            return round((count / total_icu_patients) * 100, 1) if total_icu_patients > 0 else 0.0
+
+        all_active_icu_beds = Bed.get_all(ward_type='ICU', active_only=True) or []
+        operational_icu_beds = [b for b in all_active_icu_beds if str(b.get('status', '')).lower() != 'maintenance']
+        total_operational_beds = len(operational_icu_beds)
+        occupied_beds = sum(1 for b in operational_icu_beds if str(b.get('status', '')).lower() == 'occupied')
+        available_beds = sum(1 for b in operational_icu_beds if str(b.get('status', '')).lower() == 'available')
+        reserved_beds = sum(1 for b in operational_icu_beds if str(b.get('status', '')).lower() == 'reserved')
+        occupancy_pct = round((occupied_beds / total_operational_beds) * 100, 1) if total_operational_beds > 0 else 0.0
+
+        return {
+            'timestamp': datetime.now().isoformat(),
+            'total_icu_patients': total_icu_patients,
+            'transfer_ready': {
+                'count': transfer_ready,
+                'pct': _pct(transfer_ready),
+            },
+            're_evaluate': {
+                'count': re_evaluate,
+                'pct': _pct(re_evaluate),
+            },
+            'not_transferable': {
+                'count': not_transferable,
+                'pct': _pct(not_transferable),
+            },
+            'average_ews': {
+                'score': avg_ews_score,
+                'evaluated_icu_patients': len(ews_scores_list),
+            },
+            'icu_occupancy': {
+                'occupied_beds': occupied_beds,
+                'available_beds': available_beds,
+                'reserved_beds': reserved_beds,
+                'total_operational_beds': total_operational_beds,
+                'occupancy_pct': occupancy_pct,
+            },
+        }
+
+    @staticmethod
+    def get_doctor_ews_trends(doctor_id=None, time_range='all'):
+        """
+        Compute doctor-scoped overall EWS trends dashboard data strictly across
+        authorized/assigned admitted patients (`patients.assigned_doctor = doctor_id`).
+        Uses real vitals/EWS records and existing clinical thresholds without fabrication.
+        """
+        from datetime import timedelta
+
+        tr = (time_range or 'all').strip().lower()
+        if tr not in ('24h', '7d', '30d', 'all'):
+            tr = 'all'
+
+        now = datetime.now()
+        if tr == '24h':
+            start_dt = now - timedelta(hours=24)
+            granularity = 'hour'
+        elif tr == '7d':
+            start_dt = now - timedelta(days=7)
+            granularity = 'day'
+        elif tr == '30d':
+            start_dt = now - timedelta(days=30)
+            granularity = 'day'
+        else:
+            start_dt = None
+            granularity = 'day'
+
+        # Existing authoritative thresholds
+        medium_th, high_th, critical_th = 3, 5, 7
+        try:
+            from services.clinical_config_service import get_ews_thresholds
+            th = get_ews_thresholds()
+            medium_th = int(th.get('ews_medium_threshold', 3))
+            high_th = int(th.get('ews_high_threshold', 5))
+            critical_th = int(th.get('ews_critical_threshold', 7))
+        except Exception:
+            pass
+
+        def _classify(score):
+            if score is None:
+                return 'NO_DATA', 'No Readings'
+            if score >= critical_th:
+                return 'CRITICAL', 'Critical Risk'
+            if score >= high_th:
+                return 'HIGH', 'High Risk'
+            if score >= medium_th:
+                return 'MEDIUM', 'Moderate Risk'
+            if score >= 1:
+                return 'LOW', 'Low Risk'
+            return 'NORMAL', 'Stable'
+
+        doctor_meta = None
+        if doctor_id is not None:
+            doc_rows = db.execute_query(
+                "SELECT user_id, username, full_name, department FROM users WHERE user_id = %s LIMIT 1",
+                (int(doctor_id),),
+                fetch=True,
+            ) or []
+            if doc_rows:
+                doctor_meta = doc_rows[0]
+
+        where_doc = "AND p.assigned_doctor = %s" if doctor_id is not None else ""
+        params = (int(doctor_id),) if doctor_id is not None else ()
+
+        patient_rows = db.execute_query(
+            f"""
+            SELECT p.patient_id, p.patient_code, p.name, p.age, p.gender, p.diagnosis,
+                   p.ward_type, COALESCE(w.name, p.ward_type) AS ward_name,
+                   p.bed_number, p.admission_date, p.assigned_doctor,
+                   u.full_name AS assigned_doctor_name
+            FROM patients p
+            LEFT JOIN wards w ON p.ward_id = w.ward_id
+            LEFT JOIN users u ON p.assigned_doctor = u.user_id
+            WHERE p.status = 'admitted' {where_doc}
+            ORDER BY p.patient_id ASC
+            """,
+            params if params else None,
+            fetch=True,
+        ) or []
+
+        vitals_rows = db.execute_query(
+            f"""
+            SELECT v.vital_id, v.patient_id, v.ews_score,
+                   v.heart_rate, v.blood_pressure_sys, v.blood_pressure_dia,
+                   v.respiratory_rate, v.temperature, v.spo2, v.recorded_at
+            FROM vitals v
+            INNER JOIN patients p ON v.patient_id = p.patient_id
+            WHERE p.status = 'admitted' {where_doc}
+            ORDER BY v.patient_id ASC, v.recorded_at DESC, v.vital_id DESC
+            """,
+            params if params else None,
+            fetch=True,
+        ) or []
+
+        vitals_by_patient = {}
+        for v in vitals_rows:
+            pid = v.get('patient_id')
+            if pid is not None:
+                vitals_by_patient.setdefault(int(pid), []).append(v)
+
+        def _parse_dt(val):
+            if isinstance(val, datetime):
+                return val
+            if not val:
+                return None
+            try:
+                return datetime.fromisoformat(str(val).replace('Z', '+00:00').replace('+00:00', ''))
+            except Exception:
+                return None
+
+        risk_distribution = {
+            'NORMAL': 0,
+            'LOW': 0,
+            'MEDIUM': 0,
+            'HIGH': 0,
+            'CRITICAL': 0,
+            'NO_DATA': 0,
+        }
+        latest_scores = []
+        elevated_or_critical_patients = 0
+        high_or_critical_patients = 0
+        critical_patients = 0
+        patients_overview = []
+
+        for p in patient_rows:
+            pid = int(p['patient_id'])
+            p_vitals = vitals_by_patient.get(pid, [])
+            latest = p_vitals[0] if p_vitals else None
+            prev = p_vitals[1] if len(p_vitals) >= 2 else None
+
+            latest_score = int(latest['ews_score']) if (latest and latest.get('ews_score') is not None) else None
+            prev_score = int(prev['ews_score']) if (prev and prev.get('ews_score') is not None) else None
+
+            risk_key, risk_label = _classify(latest_score)
+            risk_distribution[risk_key] = risk_distribution.get(risk_key, 0) + 1
+
+            if latest_score is not None:
+                latest_scores.append(latest_score)
+                if latest_score >= medium_th:
+                    elevated_or_critical_patients += 1
+                if latest_score >= high_th:
+                    high_or_critical_patients += 1
+                if latest_score >= critical_th:
+                    critical_patients += 1
+
+            if latest_score is None:
+                trend_dir = 'insufficient_data'
+                trend_label = 'No Readings'
+                delta = None
+            elif prev_score is None:
+                trend_dir = 'insufficient_data'
+                trend_label = 'Single Reading'
+                delta = None
+            else:
+                delta = latest_score - prev_score
+                if delta > 0:
+                    trend_dir = 'worsening'
+                    trend_label = f'Worsening (+{delta})'
+                elif delta < 0:
+                    trend_dir = 'improving'
+                    trend_label = f'Improving ({delta})'
+                else:
+                    trend_dir = 'stable'
+                    trend_label = 'Stable (0)'
+
+            latest_dt = _parse_dt(latest.get('recorded_at')) if latest else None
+            prev_dt = _parse_dt(prev.get('recorded_at')) if prev else None
+            adm_dt = p.get('admission_date')
+
+            patients_overview.append({
+                'patient_id': pid,
+                'patient_code': p.get('patient_code') or f'PT-{pid}',
+                'name': p.get('name') or 'Unknown',
+                'age': p.get('age'),
+                'gender': p.get('gender'),
+                'diagnosis': p.get('diagnosis') or '--',
+                'ward_type': p.get('ward_type') or 'General',
+                'ward_name': p.get('ward_name') or p.get('ward_type') or 'General',
+                'bed_number': p.get('bed_number') or 'N/A',
+                'admission_date': adm_dt.isoformat() if hasattr(adm_dt, 'isoformat') else (str(adm_dt) if adm_dt else None),
+                'assigned_doctor': p.get('assigned_doctor'),
+                'assigned_doctor_name': p.get('assigned_doctor_name'),
+                'latest_ews_score': latest_score,
+                'latest_ews_timestamp': latest_dt.isoformat() if latest_dt else None,
+                'previous_ews_score': prev_score,
+                'previous_ews_timestamp': prev_dt.isoformat() if prev_dt else None,
+                'score_delta': delta,
+                'risk_category': risk_key,
+                'risk_label': risk_label,
+                'trend_direction': trend_dir,
+                'trend_label': trend_label,
+                'readings_count': len(p_vitals),
+                'latest_vitals': {
+                    'heart_rate': latest.get('heart_rate') if latest else None,
+                    'blood_pressure_sys': latest.get('blood_pressure_sys') if latest else None,
+                    'blood_pressure_dia': latest.get('blood_pressure_dia') if latest else None,
+                    'respiratory_rate': latest.get('respiratory_rate') if latest else None,
+                    'temperature': float(latest['temperature']) if (latest and latest.get('temperature') is not None) else None,
+                    'spo2': latest.get('spo2') if latest else None,
+                } if latest else None,
+            })
+
+        patients_overview.sort(
+            key=lambda item: (
+                item['latest_ews_score'] is None,
+                -(item['latest_ews_score'] if item['latest_ews_score'] is not None else -1),
+                str(item['name']).lower(),
+            )
+        )
+
+        # Time-bucketed population aggregate trend over authorized cohort
+        bucket_map = {}
+        records_in_range = 0
+        patients_in_range = set()
+
+        for v in vitals_rows:
+            score = v.get('ews_score')
+            dt = _parse_dt(v.get('recorded_at'))
+            if score is None or dt is None:
+                continue
+            score = int(score)
+            if start_dt is not None and dt < start_dt:
+                continue
+
+            records_in_range += 1
+            if v.get('patient_id') is not None:
+                patients_in_range.add(int(v['patient_id']))
+
+            if granularity == 'hour':
+                b_key = dt.strftime('%Y-%m-%d %H:00')
+                b_label = dt.strftime('%b %d, %H:00')
+            else:
+                b_key = dt.strftime('%Y-%m-%d')
+                b_label = dt.strftime('%b %d, %Y')
+
+            b = bucket_map.get(b_key)
+            if not b:
+                b = {
+                    'bucket': b_key,
+                    'label': b_label,
+                    'scores': [],
+                    'patient_ids': set(),
+                    'low_risk_records': 0,
+                    'moderate_risk_records': 0,
+                    'high_risk_records': 0,
+                }
+                bucket_map[b_key] = b
+
+            b['scores'].append(score)
+            if v.get('patient_id') is not None:
+                b['patient_ids'].add(int(v['patient_id']))
+            if score >= high_th:
+                b['high_risk_records'] += 1
+            elif score >= medium_th:
+                b['moderate_risk_records'] += 1
+            else:
+                b['low_risk_records'] += 1
+
+        aggregate_series = []
+        for b_key in sorted(bucket_map.keys()):
+            b = bucket_map[b_key]
+            sc = b['scores']
+            aggregate_series.append({
+                'bucket': b['bucket'],
+                'label': b['label'],
+                'avg_ews': round(sum(sc) / len(sc), 2),
+                'max_ews': max(sc),
+                'min_ews': min(sc),
+                'record_count': len(sc),
+                'patient_count': len(b['patient_ids']),
+                'low_risk_records': b['low_risk_records'],
+                'moderate_risk_records': b['moderate_risk_records'],
+                'high_risk_records': b['high_risk_records'],
+            })
+
+        return {
+            'timestamp': now.isoformat(),
+            'range': tr,
+            'granularity': granularity,
+            'doctor': doctor_meta,
+            'thresholds': {
+                'medium': medium_th,
+                'high': high_th,
+                'critical': critical_th,
+            },
+            'summary': {
+                'total_authorized_patients': len(patient_rows),
+                'patients_with_readings': len(latest_scores),
+                'highest_current_ews': max(latest_scores) if latest_scores else None,
+                'cohort_avg_current_ews': round(sum(latest_scores) / len(latest_scores), 1) if latest_scores else None,
+                'elevated_or_critical_patients': elevated_or_critical_patients,
+                'high_or_critical_patients': high_or_critical_patients,
+                'critical_patients': critical_patients,
+                'records_in_range': records_in_range,
+                'patients_in_range': len(patients_in_range),
+            },
+            'risk_distribution': risk_distribution,
+            'aggregate_series': aggregate_series,
+            'patients_overview': patients_overview,
         }

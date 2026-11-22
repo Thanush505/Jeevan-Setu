@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <link rel="icon" type="image/png" href="/assets/jeevan_setu_logo.png">
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Jeevan Setu — Development Email Preview</title>
+  <style>
+    @layer base {
+      html, body { margin: 0; padding: 0; }
+      body { overscroll-behavior: none; }
+    }
+  </style>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary": "#ffffff",
+            "on-primary-fixed-variant": "#003ea8",
+            "surface": "#f9f9ff",
+            "primary": "#004ac6",
+            "on-background": "#111c2d",
+            "background": "#f9f9ff",
+            "surface-container": "#e7eeff",
+            "surface-container-low": "#f0f3ff",
+            "surface-container-lowest": "#ffffff",
+            "on-surface": "#111c2d",
+            "on-surface-variant": "#434655",
+            "outline": "#737686",
+            "outline-variant": "#c3c6d7"
+          },
+          "fontFamily": {
+            "headline-lg": ["Poppins"],
+            "body-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "label-md": ["Inter"]
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Poppins:wght@100..900&display=swap" rel="stylesheet">
+</head>
+
+<body class="bg-background font-body-md text-on-background min-h-screen flex flex-col">
+  <header class="w-full py-5 px-4 sm:px-8 flex justify-between items-center max-w-4xl mx-auto">
+    <a href="/Login/Login.html" class="flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-primary/30 rounded-lg px-2 py-1">
+      <div class="w-9 h-9 rounded-lg flex items-center justify-center overflow-hidden">
+        <img src="/assets/jeevan_setu_logo.png" onerror="this.onerror=null; this.src='../assets/jeevan_setu_logo.png';" alt="Jeevan Setu Logo" class="w-full h-full object-contain">
+      </div>
+      <span class="font-headline-lg font-semibold text-xl text-primary tracking-tight">Jeevan Setu</span>
+    </a>
+
+    <div class="flex items-center gap-2">
+      <a href="/forgot-password" class="px-3 py-1.5 rounded-lg border border-outline-variant text-xs font-semibold text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all">
+        Forgot Password
+      </a>
+      <a href="/Login/Login.html" class="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-semibold hover:bg-on-primary-fixed-variant transition-all">
+        Back to Login
+      </a>
+    </div>
+  </header>
+
+  <main class="flex-1 w-full max-w-4xl mx-auto px-4 pb-10 space-y-5">
+    <!-- Guardrail & Dev Mode Notice -->
+    <section class="bg-surface-container-lowest shadow-md border border-blue-200 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <span class="material-symbols-outlined text-primary text-[24px] shrink-0 mt-0.5">developer_mode</span>
+        <div class="space-y-1">
+          <h1 class="font-headline-lg text-lg font-semibold text-on-surface leading-tight">Local Development Email Preview</h1>
+          <p class="text-xs text-on-surface-variant leading-relaxed">
+            SMTP is not configured on this server, so no external emails were sent. This local preview outbox is strictly restricted to <strong class="text-on-surface">development mode</strong> (localhost / authorized Admins) and is automatically disabled in production.
+          </p>
+        </div>
+      </div>
+      <button type="button" onclick="window.location.reload()"
+        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-surface-container-low hover:bg-surface-container border border-outline-variant/60 text-xs font-semibold text-primary shrink-0 cursor-pointer">
+        <span class="material-symbols-outlined text-[16px]">refresh</span>
+        <span>Refresh Inbox</span>
+      </button>
+    </section>
+
+    {% if previews and previews|length > 0 %}
+      <section class="space-y-4">
+        {% for item in previews %}
+          <article class="bg-surface-container-lowest shadow-lg border border-outline-variant/50 rounded-xl overflow-hidden">
+            <!-- Email Metadata Header -->
+            <div class="bg-surface-container-low/80 border-b border-outline-variant/40 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div class="space-y-0.5 min-w-0">
+                <p class="text-sm font-semibold text-on-surface truncate">{{ item.subject or 'Jeevan Setu — Password Reset Instructions' }}</p>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-on-surface-variant">
+                  <span><strong>To:</strong> <span class="font-mono text-on-surface">{{ item.to }}</span></span>
+                  <span><strong>Generated:</strong> {{ item.created_at[:19].replace('T', ' ') if item.created_at else '--' }}</span>
+                </div>
+              </div>
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-100 text-blue-900 text-[11px] font-semibold shrink-0 self-start sm:self-center">
+                <span class="material-symbols-outlined text-[14px]">mark_email_unread</span>
+                <span>Dev Outbox</span>
+              </span>
+            </div>
+
+            <!-- Action Controls & Reset Link -->
+            <div class="p-5 space-y-4">
+              {% if item.reset_url %}
+                <div class="rounded-xl bg-blue-50/70 border border-blue-200 p-4 space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-blue-950 flex items-center gap-1.5">
+                      <span class="material-symbols-outlined text-[16px] text-primary">link</span>
+                      <span>Single-Use Password Reset Link</span>
+                    </span>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <button type="button"
+                        data-copy-url="{{ item.reset_url }}"
+                        onclick="copyResetLink(this)"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-surface-container-low border border-blue-200 text-xs font-semibold text-primary cursor-pointer transition-all">
+                        <span class="material-symbols-outlined text-[15px]">content_copy</span>
+                        <span class="copy-label">Copy Reset Link</span>
+                      </button>
+                      <a id="{% if loop.first %}primary-dev-reset-link{% endif %}"
+                        href="{{ item.reset_url }}"
+                        class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-primary hover:bg-on-primary-fixed-variant text-on-primary text-xs font-semibold shadow-sm transition-all">
+                        <span>Reset Password Now</span>
+                        <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+                      </a>
+                    </div>
+                  </div>
+                  <p class="text-[11px] font-mono break-all bg-white border border-blue-100 rounded-lg px-3 py-2 text-on-surface-variant select-all">{{ item.reset_url }}</p>
+                </div>
+              {% endif %}
+
+              <!-- Plain-Text Reset Instructions -->
+              <div class="space-y-1.5">
+                <p class="text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant">Email Instructions</p>
+                <pre class="whitespace-pre-wrap break-words font-sans text-xs text-on-surface bg-surface rounded-lg border border-outline-variant/40 p-3.5 leading-relaxed m-0">{{ item.text_body }}</pre>
+              </div>
+
+              {% if item.html_body %}
+                <details class="group">
+                  <summary class="cursor-pointer text-xs font-semibold text-primary hover:underline select-none">
+                    View Rendered HTML Email
+                  </summary>
+                  <div class="mt-2 border border-outline-variant/50 rounded-lg overflow-hidden bg-white">
+                    <iframe title="Rendered password reset email preview" sandbox="" class="w-full h-[420px] border-0" srcdoc="{{ item.html_body }}"></iframe>
+                  </div>
+                </details>
+              {% endif %}
+            </div>
+          </article>
+        {% endfor %}
+      </section>
+    {% else %}
+      <section class="bg-surface-container-lowest shadow-md border border-outline-variant/50 rounded-xl p-8 text-center space-y-3">
+        <span class="material-symbols-outlined text-4xl text-outline">inbox</span>
+        <h2 class="font-headline-lg text-base font-semibold text-on-surface">No Development Email Previews Found</h2>
+        <p class="text-xs text-on-surface-variant max-w-md mx-auto leading-relaxed">
+          No password reset emails have been captured in <code class="font-mono">JEEVAN_SETU/dev_mail_outbox</code> yet. Submit a registered account&rsquo;s email on the Forgot Password page to generate a local preview.
+        </p>
+        <div class="pt-1">
+          <a href="/forgot-password" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-on-primary text-xs font-semibold hover:bg-on-primary-fixed-variant transition-all">
+            <span class="material-symbols-outlined text-[16px]">mail</span>
+            <span>Go to Forgot Password</span>
+          </a>
+        </div>
+      </section>
+    {% endif %}
+  </main>
+
+  <footer class="py-4 text-center">
+    <p class="text-xs text-outline">Secure Healthcare Gateway • Development Preview Mode</p>
+  </footer>
+
+  <script>
+    function copyResetLink(btn) {
+      var url = btn.getAttribute('data-copy-url') || '';
+      if (!url) return;
+      var label = btn.querySelector('.copy-label');
+      function markCopied() {
+        if (label) {
+          label.textContent = 'Copied!';
+          setTimeout(function () { label.textContent = 'Copy Reset Link'; }, 2000);
+        }
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(markCopied).catch(function () {
+          fallbackCopy(url, markCopied);
+        });
+      } else {
+        fallbackCopy(url, markCopied);
+      }
+    }
+
+    function fallbackCopy(text, cb) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); if (cb) cb(); } catch (_) {}
+      document.body.removeChild(ta);
+    }
+  </script>
+</body>
+
+</html>

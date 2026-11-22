@@ -1,199 +1,1156 @@
-<!DOCTYPE html><html lang="en"><head>
-  <link rel="icon" type="image/png" href="/assets/jeevan_setu_logo.png"><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;family=Poppins:wght@100..900&amp;display=swap" rel="stylesheet"><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={theme:{extend:{"colors":{"tertiary-fixed-dim":"#b7c8e1","primary":"#004ac6","inverse-surface":"#263143","on-surface":"#111c2d","secondary-fixed-dim":"#89ceff","error":"#ba1a1a","surface-tint":"#0053db","on-primary-container":"#eeefff","tertiary":"#46566c","secondary":"#006591","outline":"#737686","surface-container":"#e7eeff","secondary-fixed":"#c9e6ff","on-primary-fixed-variant":"#003ea8","on-secondary-fixed-variant":"#004c6e","tertiary-fixed":"#d3e4fe","inverse-primary":"#b4c5ff","outline-variant":"#c3c6d7","surface":"#f9f9ff","surface-container-highest":"#d8e3fb","on-tertiary-container":"#e9f0ff","error-container":"#ffdad6","on-secondary":"#ffffff","background":"#f9f9ff","primary-fixed-dim":"#b4c5ff","surface-bright":"#f9f9ff","on-primary-fixed":"#00174b","surface-dim":"#cfdaf2","surface-variant":"#d8e3fb","on-tertiary-fixed":"#0b1c30","primary-container":"#2563eb","surface-container-low":"#f0f3ff","surface-container-lowest":"#ffffff","on-primary":"#ffffff","on-secondary-container":"#004666","primary-fixed":"#dbe1ff","inverse-on-surface":"#ecf1ff","on-secondary-fixed":"#001e2f","on-surface-variant":"#434655","on-error-container":"#93000a","on-tertiary":"#ffffff","on-background":"#111c2d","surface-container-high":"#dee8ff","secondary-container":"#39b8fd","on-error":"#ffffff","tertiary-container":"#5e6e85","on-tertiary-fixed-variant":"#38485d"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"margin-desktop":"32px","sm":"8px","lg":"24px","xs":"4px","margin-mobile":"16px","md":"16px","base":"4px","xl":"32px","gutter":"16px"},"fontFamily":{"body-lg":["Inter"],"headline-lg-mobile":["Poppins"],"body-md":["Inter"],"headline-md":["Poppins"],"label-md":["Inter"],"display":["Poppins"],"label-sm":["Inter"],"body-sm":["Inter"],"headline-sm":["Poppins"],"headline-lg":["Poppins"]},"fontSize":{"body-lg":["18px",{"lineHeight":"28px","fontWeight":"400"}],"headline-lg-mobile":["28px",{"lineHeight":"36px","fontWeight":"600"}],"body-md":["16px",{"lineHeight":"24px","fontWeight":"400"}],"headline-md":["24px",{"lineHeight":"32px","fontWeight":"500"}],"label-md":["14px",{"lineHeight":"16px","letterSpacing":"0.01em","fontWeight":"600"}],"display":["48px",{"lineHeight":"1.2","letterSpacing":"-0.02em","fontWeight":"600"}],"label-sm":["12px",{"lineHeight":"16px","fontWeight":"600"}],"body-sm":["14px",{"lineHeight":"20px","fontWeight":"400"}],"headline-sm":["20px",{"lineHeight":"28px","fontWeight":"500"}],"headline-lg":["32px",{"lineHeight":"40px","fontWeight":"600"}]}}}}</script></head><body class="bg-background font-body-md text-on-background"><aside class="fixed left-0 top-0 h-full w-72 bg-[#0f172a] text-white z-50 flex flex-col shadow-xl"><div class="p-lg flex flex-col gap-xs border-b border-white/10"><div class="flex items-center gap-sm"><img alt="Jeevan Setu Logo" class="h-8 w-auto object-contain" src="/assets/jeevan_setu_logo.png"><span class="font-headline-sm text-headline-sm text-white uppercase tracking-wider">Jeevan Setu</span></div><span class="text-[10px] text-white/60 uppercase tracking-widest font-label-sm">ICU to HDU Transfer Support System</span></div><nav class="flex-1 overflow-y-auto px-md py-sm space-y-xs" data-active-classes="bg-primary-container text-on-primary-container"><div class="mt-sm"><div class="px-md py-xs text-[11px] font-label-sm text-white/40 uppercase tracking-widest">Patient Care</div><div class="space-y-xs mt-xs"><a class="flex items-center gap-md px-md py-sm rounded-lg text-white/70 hover:bg-white/10 transition-colors" href="../Nurse_dashboard/Nurse_dashboard.html"><span class="material-symbols-outlined">dashboard</span><span class="font-label-md text-label-md">Dashboard</span></a><a class="flex items-center gap-md px-md py-sm rounded-lg text-white/70 hover:bg-white/10 transition-colors" href="../nurse_patient_monitoring/nurse_patient_monitoring.html"><span class="material-symbols-outlined">monitoring</span><span class="font-label-md text-label-md">Patient Monitoring</span></a><a class="flex items-center gap-md px-md py-sm rounded-lg text-white/70 hover:bg-white/10 transition-colors" href="../Nurse_enter_vitals/Nurse_enter_vitals.html"><span class="material-symbols-outlined">vital_signs</span><span class="font-label-md text-label-md">Enter Vitals</span></a><a class="flex items-center gap-md px-md py-sm rounded-lg text-white/70 hover:bg-white/10 transition-colors" href="../Nurse_i_o_chart/Nurse_i_o_chart.html"><span class="material-symbols-outlined">water_drop</span><span class="font-label-md text-label-md">I/O Chart</span></a><a class="flex items-center gap-md px-md py-sm rounded-lg text-white/70 hover:bg-white/10 transition-colors" href="../Nurse_medication_log/Nurse_medication_log.html"><span class="material-symbols-outlined">medication</span><span class="font-label-md text-label-md">Medication Log</span></a><a class="flex items-center gap-md px-md py-sm rounded-lg bg-primary text-white" href="../Nurse_nursing_notes/Nurse_nursing_notes.html"><span class="material-symbols-outlined">edit_note</span><span class="font-label-md text-label-md">Nursing Notes</span></a></div></div><div class="mt-lg"><div class="px-md py-xs text-[11px] font-label-sm text-white/40 uppercase tracking-widest">Alerts &amp; Tasks</div><div class="space-y-xs mt-xs"><a class="flex items-center justify-between px-md py-sm rounded-lg text-white/70 hover:bg-white/10 transition-colors" href="../Nurse_alerts/Nurse_alerts.html"><div class="flex items-center gap-md"><span class="material-symbols-outlined">notifications_active</span><span class="font-label-md text-label-md">Alerts</span></div><span class="w-2 h-2 bg-error rounded-full"></span></a><a class="flex items-center justify-between px-md py-sm rounded-lg text-white/70 hover:bg-white/10 transition-colors" href="../Nurse_tasks/Nurse_tasks.html"><div class="flex items-center gap-md"><span class="material-symbols-outlined">checklist</span><span class="font-label-md text-label-md">Tasks</span></div><span class="w-2 h-2 bg-error rounded-full"></span></a></div></div><div class="mt-lg"><div class="px-md py-xs text-[11px] font-label-sm text-white/40 uppercase tracking-widest">Tools</div><div class="space-y-xs mt-xs"><a class="flex items-center gap-md px-md py-sm rounded-lg text-white/70 hover:bg-white/10 transition-colors" href="../Nurse_transfers/Nurse_transfers.html"><span class="material-symbols-outlined">transfer_within_a_station</span><span class="font-label-md text-label-md">Transfer Recommendations</span></a></div></div><div class="mt-lg"><div class="px-md py-xs text-[11px] font-label-sm text-white/40 uppercase tracking-widest">Reports</div><div class="space-y-xs mt-xs"><a class="flex items-center gap-md px-md py-sm rounded-lg text-white/70 hover:bg-white/10 transition-colors" href="../Nurse_reports/Nurse_reports.html"><span class="material-symbols-outlined">description</span><span class="font-label-md text-label-md">Reports</span></a></div></div></nav><div class="p-md mt-auto"><div class="bg-white/5 rounded-xl p-md border border-white/10"><div class="flex items-center gap-sm mb-xs"><span class="material-symbols-outlined text-primary text-[18px]">schedule</span><span class="font-label-sm text-label-sm text-white/60">Shift Information</span></div><div class="font-label-md text-label-md text-white">Morning Shift</div><div class="text-[12px] text-white/40">07:00 AM - 03:00 PM</div></div></div><div class="p-md border-t border-white/10 space-y-xs"><a class="flex items-center gap-md px-md py-sm rounded-lg text-white/70 hover:bg-white/10 transition-colors" href="javascript:alert('Jeevan Setu Help: Contact Nurse In-Charge or IT Support at Ext. 204');"Jeevan Setu Help: Contact Nurse In-Charge or IT Support at Ext. 204');"><span class="material-symbols-outlined">help</span><span class="font-label-md text-label-md">Help &amp; Guidelines</span></a><a class="flex items-center gap-md px-md py-sm rounded-lg text-white/70 hover:bg-white/10 transition-colors" href="javascript:alert('Nurse Preferences: Ward ICU-1, Shift: Morning');"Nurse Preferences: Ward ICU-1, Shift: Morning');"><span class="material-symbols-outlined">settings</span><span class="font-label-md text-label-md">Settings</span></a><a class="flex items-center gap-md px-md py-sm rounded-lg text-error hover:bg-error/10 transition-colors" href="../../Login/Login.html"><span class="material-symbols-outlined">logout</span><span class="font-label-md text-label-md">Logout</span></a></div></aside><div class="pl-0 md:pl-64 min-h-screen flex flex-col bg-background"><header class="fixed top-0 left-0 md:left-64 right-0 h-16 bg-surface/90 backdrop-blur-md z-40 px-6 flex items-center justify-between border-b border-outline-variant/30"><div class="flex items-center gap-md"><button class="text-slate-500 hover:text-slate-700 md:hidden p-1 rounded-lg" onclick="window.toggleMobileNurseSidebar();" aria-label="Open menu"><span class="material-symbols-outlined text-[24px]">menu</span></button><span class="material-symbols-outlined text-primary">clinical_notes</span><span class="font-headline-sm text-headline-sm text-on-surface">Nurse Station</span></div><div class="flex items-center gap-lg"><div class="relative flex items-center bg-surface-container rounded-full px-md py-xs"><span class="material-symbols-outlined text-on-surface-variant text-[20px]">search</span><input class="bg-transparent border-none focus:ring-0 text-body-sm px-sm w-48" placeholder="Search patients..." type="text"></div><button class="relative p-xs text-on-surface-variant"><span class="material-symbols-outlined">notifications</span><span class="absolute top-1 right-1 w-2 h-2 bg-error rounded-full"></span></button><div id="nurse-availability-wrapper" class="flex items-center flex-shrink-0"><div id="nurse-availability-container" class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 shadow-2xs select-none" data-availability="active"><button id="nurse-btn-active" type="button" onclick="window.changeNurseAvailability('active')" class="flex items-center gap-1.5 px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md transition-all duration-200 cursor-pointer shadow-xs bg-emerald-600 text-white border border-emerald-600 focus:outline-none" title="Set working availability to Active"><span class="w-2 h-2 rounded-full bg-white animate-pulse"></span><span>Active</span></button><button id="nurse-btn-inactive" type="button" onclick="window.changeNurseAvailability('inactive')" class="flex items-center gap-1.5 px-2 sm:px-2.5 py-1 text-xs font-medium rounded-md transition-all duration-200 cursor-pointer text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 border border-transparent focus:outline-none" title="Set working availability to Inactive"><span class="w-2 h-2 rounded-full bg-rose-500 hidden"></span><span>Inactive</span></button></div></div><div class="flex items-center gap-sm pl-md border-l border-outline-variant"><div class="text-right hidden sm:block"><div class="font-label-md text-label-md text-on-surface nurse-profile-name">Sr. Nurse</div><div class="font-label-sm text-label-sm text-on-surface-variant">ICU Ward B</div></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="pt-20 min-h-screen bg-background"><div class="flex flex-col w-full p-6 lg:p-8 gap-6 max-w-[1400px] mx-auto">
-<!-- Header Section -->
-<div class="flex items-end justify-between w-full">
-<div class="flex flex-col gap-xs">
-<div class="flex items-center gap-sm">
-<span class="font-headline-lg text-headline-lg text-on-background">Nursing Notes</span>
-<div class="px-sm py-base rounded-full bg-surface-variant text-on-surface-variant font-label-sm text-label-sm">
-          UHID-2026-00001 - Rajesh Kumar (ICU-A01)
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+  <link rel="icon" type="image/png" href="/assets/jeevan_setu_logo.png">
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <title>Nursing Notes — Jeevan Setu Nurse Portal</title>
+  <script src="/auto_refresh_manager.js"></script>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            primary: '#0284c7',
+            background: '#070e1b',
+            surface: '#0b1324'
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Poppins', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/portal_header.css" />
+  <style>
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #070e1b;
+      color: #f1f5f9;
+      overscroll-behavior: none;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #0b1324;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+
+<body class="bg-[#070e1b] text-slate-100 font-sans antialiased min-h-screen overflow-x-hidden">
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-20 right-4 sm:right-8 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Standardized Nurse Portal Sidebar (Hydrated by nurse_navigation.js) -->
+  <aside id="nurse-sidebar" data-purpose="sidebar"
+    class="w-64 bg-[#0a1931] text-white flex-shrink-0 flex flex-col h-screen overflow-y-auto select-none border-r border-slate-800 fixed left-0 top-0 z-50 shadow-xl -translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out">
+  </aside>
+
+  <!-- Main Content Wrapper -->
+  <div class="pl-0 md:pl-64 min-h-screen flex flex-col bg-[#070e1b]">
+    <!-- Top Header (Hydrated by portal_header.js + nurse_navigation.js) -->
+    <header
+      class="bg-[#0b172a]/95 backdrop-blur-md h-16 border-b border-slate-800 flex items-center justify-between px-4 sm:px-6 fixed top-0 left-0 md:left-64 right-0 z-40">
+      <div class="flex items-center gap-3">
+        <button class="text-slate-400 hover:text-white md:hidden p-1.5 rounded-lg"
+          onclick="window.toggleMobileNurseSidebar();" aria-label="Open menu">
+          <span class="material-symbols-outlined text-[22px]">menu</span>
+        </button>
+        <span class="font-display font-bold text-base text-white">Nursing Notes</span>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="pt-20 pb-10 px-4 sm:px-6 lg:px-8 flex-1 flex flex-col gap-6 max-w-[1650px] w-full mx-auto">
+      <!-- Page Header -->
+      <section
+        class="rounded-2xl bg-gradient-to-br from-[#0f1f3d] via-[#0c1a33] to-[#0b1324] border border-cyan-500/20 p-5 sm:p-6 shadow-xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+        <div class="space-y-1.5">
+          <div
+            class="inline-flex items-center gap-1.5 bg-cyan-500/10 border border-cyan-400/30 px-3 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
+            <span class="material-symbols-outlined text-sm">note_alt</span>
+            Authorized Clinical Documentation
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold font-display text-white tracking-tight">Nursing Notes</h1>
+          <p class="text-xs sm:text-[13px] text-slate-300 max-w-2xl">
+            Record structured clinical observations, nursing interventions, patient responses, and shift handovers for
+            your assigned patients.
+          </p>
         </div>
-</div>
-<span class="font-body-md text-body-md text-on-surface-variant">Review and add clinical observations and treatment updates.</span>
-</div>
-<div class="flex gap-md">
-<button class="flex items-center gap-xs px-md py-sm rounded-lg bg-surface border border-outline-variant text-on-surface hover:bg-surface-container transition-colors shadow-sm">
-<span class="material-symbols-outlined text-[20px]">filter_list</span>
-<span class="font-label-md text-label-md">Filter Notes</span>
-</button>
-<button class="flex items-center gap-xs px-md py-sm rounded-lg bg-primary text-on-primary hover:bg-surface-tint transition-colors shadow-sm">
-<span class="material-symbols-outlined text-[20px]">add</span>
-<span class="font-label-md text-label-md">New Note</span>
-</button>
-</div>
-</div>
-<div class="grid grid-cols-12 gap-xl items-start">
-<!-- New Note Editor (Sticky) -->
-<div class="col-span-4 sticky top-24 flex flex-col gap-md">
-<div class="bg-surface rounded-xl shadow-sm border border-outline-variant/30 overflow-hidden flex flex-col">
-<div class="px-lg py-md border-b border-outline-variant/30 bg-surface-container-low flex justify-between items-center">
-<span class="font-headline-sm text-headline-sm text-on-surface">Add New Note</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-xs">
-<span class="material-symbols-outlined text-[16px]">schedule</span>
-            Now
-          </span>
-</div>
-<div class="p-lg flex flex-col gap-lg bg-surface">
-<!-- Category Select -->
-<div class="flex flex-col gap-xs">
-<label class="font-label-sm text-label-sm text-on-surface-variant">Category</label>
-<div class="relative">
-<select class="w-full appearance-none bg-surface border border-outline-variant rounded-lg px-md py-sm font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all">
-<option>Observation</option>
-<option>Treatment</option>
-<option>Shift Handover</option>
-<option>General</option>
-</select>
-<span class="material-symbols-outlined absolute right-md top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none">expand_more</span>
-</div>
-</div>
-<!-- Note Content -->
-<div class="flex flex-col gap-xs">
-<label class="font-label-sm text-label-sm text-on-surface-variant">Note Details</label>
-<textarea class="w-full bg-surface border border-outline-variant rounded-lg p-md font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none" placeholder="Enter clinical observations, patient response to treatment, or handover details here..." rows="6"></textarea>
-</div>
-<!-- Tags/Flags -->
-<div class="flex items-center gap-md">
-<label class="flex items-center gap-sm cursor-pointer group">
-<div class="w-4 h-4 rounded border border-outline-variant group-hover:border-primary flex items-center justify-center transition-colors">
-<!-- Check icon hidden by default -->
-</div>
-<span class="font-body-sm text-body-sm text-on-surface">Flag as Important</span>
-</label>
-<label class="flex items-center gap-sm cursor-pointer group">
-<div class="w-4 h-4 rounded border border-outline-variant group-hover:border-primary flex items-center justify-center transition-colors">
-</div>
-<span class="font-body-sm text-body-sm text-on-surface">Notify Doctor</span>
-</label>
-</div>
-</div>
-<div class="px-lg py-md border-t border-outline-variant/30 bg-surface-container-lowest flex justify-end gap-md">
-<button class="px-md py-sm rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-variant/20 transition-colors">
-            Clear
+
+        <div class="flex flex-wrap items-center gap-2.5 w-full lg:w-auto lg:justify-end">
+          <div id="header-patient-pill"
+            class="px-3.5 py-2 rounded-xl bg-slate-900/80 border border-slate-700/80 text-xs font-medium text-slate-300 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400" id="header-patient-dot"></span>
+            <span id="header-patient-text">No Patient Selected</span>
+          </div>
+          <button id="btn-focus-composer" type="button"
+            class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-lg shadow-cyan-950/40 transition-all">
+            <span class="material-symbols-outlined text-base">add</span>
+            New Note
           </button>
-<button class="px-lg py-sm rounded-lg bg-primary text-on-primary font-label-md text-label-md shadow-sm hover:bg-surface-tint transition-all hover:shadow-md">
-            Save Note
-          </button>
-</div>
-</div>
-<!-- Patient Context Snippet -->
-<div class="bg-surface-container-low rounded-xl border border-outline-variant/30 p-lg flex flex-col gap-sm">
-<span class="font-label-md text-label-md text-on-surface uppercase tracking-wider">Patient Context</span>
-<div class="flex justify-between items-center py-xs border-b border-outline-variant/20">
-<span class="font-body-sm text-body-sm text-on-surface-variant">Current EWS</span>
-<span class="px-sm py-xs rounded bg-error-container text-on-error-container font-label-sm text-label-sm">8 (High)</span>
-</div>
-<div class="flex justify-between items-center py-xs border-b border-outline-variant/20">
-<span class="font-body-sm text-body-sm text-on-surface-variant">Last Vitals</span>
-<span class="font-body-sm text-body-sm text-on-surface font-medium">10:30 AM</span>
-</div>
-<div class="flex justify-between items-center py-xs">
-<span class="font-body-sm text-body-sm text-on-surface-variant">Admitted</span>
-<span class="font-body-sm text-body-sm text-on-surface">20 May, 08:00 AM</span>
-</div>
-</div>
-</div>
-<!-- Chronological Feed -->
-<div class="col-span-8 flex flex-col gap-lg">
-<!-- Timeline Container -->
-<div class="relative flex flex-col gap-0 pl-md before:absolute before:inset-y-0 before:left-[27px] before:w-px before:bg-outline-variant/40">
-<!-- Note Item 1 -->
-<div class="relative pl-xl py-md group">
-<!-- Timeline Node -->
-<div class="absolute left-0 top-md mt-1 w-[26px] h-[26px] rounded-full bg-surface border-2 border-primary flex items-center justify-center z-10 shadow-sm group-hover:scale-110 transition-transform">
-<span class="material-symbols-outlined text-[14px] text-primary" style="font-variation-settings: 'FILL' 1;">visibility</span>
-</div>
-<div class="bg-surface rounded-xl shadow-sm border border-outline-variant/30 p-lg hover:shadow-md transition-shadow">
-<div class="flex justify-between items-start mb-sm">
-<div class="flex items-center gap-sm">
-<span class="px-sm py-xs rounded bg-primary-container text-on-primary-container font-label-sm text-label-sm">Observation</span>
-<span class="font-headline-sm text-headline-sm text-on-surface">Patient restless, High RR</span>
-</div>
-<div class="flex flex-col items-end">
-<span class="font-label-md text-label-md text-on-surface">Today, 10:30 AM</span>
-<span class="font-body-sm text-body-sm text-on-surface-variant">Nurse</span>
-</div>
-</div>
-<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed mb-md">
-              Patient appeared anxious and restless during routine rounding. Respiratory rate elevated to 28 rpm. Heart rate 120 bpm. Patient denies acute pain but reports feeling "short of breath". Oxygen saturation stable at 96% on room air.
-            </p>
-<div class="flex items-center gap-md border-t border-outline-variant/20 pt-md mt-sm">
-<span class="flex items-center gap-xs font-label-sm text-label-sm text-error">
-<span class="material-symbols-outlined text-[16px]">priority_high</span>
-                Important
+        </div>
+      </section>
+
+      <!-- Summary Cards (Real Backend Metrics) -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div
+          class="bg-[#0b1324] border border-slate-800/90 rounded-2xl p-4 shadow-lg flex items-center justify-between gap-3">
+          <div>
+            <p class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Total Notes Today</p>
+            <p class="text-2xl font-bold text-white mt-1 tabular-nums" id="stat-notes-today">--</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Finalized today</p>
+          </div>
+          <div
+            class="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center text-cyan-400 flex-shrink-0">
+            <span class="material-symbols-outlined text-xl">today</span>
+          </div>
+        </div>
+
+        <div
+          class="bg-[#0b1324] border border-slate-800/90 rounded-2xl p-4 shadow-lg flex items-center justify-between gap-3">
+          <div>
+            <p class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Patients Documented</p>
+            <p class="text-2xl font-bold text-emerald-300 mt-1 tabular-nums" id="stat-patients-documented">--</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Assigned patients</p>
+          </div>
+          <div
+            class="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-emerald-400 flex-shrink-0">
+            <span class="material-symbols-outlined text-xl">groups</span>
+          </div>
+        </div>
+
+        <div
+          class="bg-[#0b1324] border border-slate-800/90 rounded-2xl p-4 shadow-lg flex items-center justify-between gap-3">
+          <div>
+            <p class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Pending Drafts</p>
+            <p class="text-2xl font-bold text-amber-300 mt-1 tabular-nums" id="stat-pending-drafts">--</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Saved by you</p>
+          </div>
+          <div
+            class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-center text-amber-400 flex-shrink-0">
+            <span class="material-symbols-outlined text-xl">edit_document</span>
+          </div>
+        </div>
+
+        <div
+          class="bg-[#0b1324] border border-slate-800/90 rounded-2xl p-4 shadow-lg flex items-center justify-between gap-3">
+          <div>
+            <p class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Recent Updates (24h)</p>
+            <p class="text-2xl font-bold text-blue-300 mt-1 tabular-nums" id="stat-recent-updates">--</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Notes &amp; drafts</p>
+          </div>
+          <div
+            class="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/25 flex items-center justify-center text-blue-400 flex-shrink-0">
+            <span class="material-symbols-outlined text-xl">update</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Patient Selection & Search Panel -->
+      <section class="bg-[#0b1324] border border-slate-800/90 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <div
+              class="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center text-cyan-400">
+              <span class="material-symbols-outlined text-xl">personal_injury</span>
+            </div>
+            <div>
+              <h2 class="text-sm font-bold text-white">Select Assigned Patient</h2>
+              <p class="text-xs text-slate-400">Only patients assigned to your care are shown</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+            <div class="relative flex-1 md:w-80">
+              <span
+                class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-base pointer-events-none">search</span>
+              <input id="patient-search-input" type="text" placeholder="Search by name, UHID, bed, or ward..."
+                class="w-full pl-9 pr-8 py-2 bg-slate-950/80 text-xs text-slate-100 placeholder-slate-500 rounded-xl border border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500 transition-all" />
+              <button id="patient-search-clear" type="button"
+                class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs">✕</button>
+            </div>
+            <button id="btn-clear-patient" type="button"
+              class="hidden px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition-all flex items-center gap-1">
+              <span class="material-symbols-outlined text-sm">close</span>
+              Clear Selection
+            </button>
+          </div>
+        </div>
+
+        <!-- Authorized Patient Cards Strip -->
+        <div id="authorized-patients-list"
+          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 max-h-56 overflow-y-auto pr-1">
+          <div class="col-span-full py-6 text-center text-xs text-slate-400">Loading assigned patients...</div>
+        </div>
+
+        <!-- Selected Patient Context Banner -->
+        <div id="selected-patient-banner"
+          class="hidden rounded-xl bg-slate-950/70 border border-cyan-500/35 p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div
+              class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center font-bold text-cyan-300 text-sm flex-shrink-0"
+              id="sel-p-avatar">P</div>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold text-sm text-white" id="sel-p-name">--</span>
+                <span
+                  class="font-mono text-[11px] bg-slate-800 text-cyan-300 px-2 py-0.5 rounded border border-slate-700"
+                  id="sel-p-uhid">--</span>
+                <span
+                  class="text-[11px] bg-blue-500/15 text-blue-300 border border-blue-500/30 px-2 py-0.5 rounded font-semibold"
+                  id="sel-p-ward-bed">--</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5 truncate" id="sel-p-meta">--</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <div class="text-right">
+              <span class="text-[10px] uppercase tracking-wider text-slate-400 block">Current EWS (Read-only)</span>
+              <span id="sel-p-ews"
+                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-800 text-slate-200">--</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Main Workspace: Composer (Left 6 cols) + Patient History & Timeline (Right 6 cols) -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <!-- Clinical Note Composer -->
+        <section id="composer-section"
+          class="xl:col-span-6 bg-[#0b1324] border border-slate-800/90 rounded-2xl p-5 sm:p-6 shadow-xl space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-slate-800/80">
+            <div class="flex items-center gap-2.5">
+              <div
+                class="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/25 flex items-center justify-center text-blue-400">
+                <span class="material-symbols-outlined text-xl">edit_note</span>
+              </div>
+              <div>
+                <h2 class="text-base font-bold text-white">Clinical Note Composer</h2>
+                <p class="text-xs text-slate-400" id="composer-patient-label">Select a patient above to begin
+                  documenting</p>
+              </div>
+            </div>
+            <div
+              class="flex items-center gap-1.5 text-xs text-slate-400 bg-slate-950/70 px-3 py-1.5 rounded-xl border border-slate-800">
+              <span class="material-symbols-outlined text-sm text-cyan-400">schedule</span>
+              <span id="field-datetime">--</span>
+            </div>
+          </div>
+
+          <!-- Draft Editing Banner -->
+          <div id="draft-editing-banner"
+            class="hidden rounded-xl bg-amber-500/10 border border-amber-500/35 p-3 flex items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2 text-amber-200 font-semibold">
+              <span class="material-symbols-outlined text-base text-amber-400">edit_document</span>
+              <span id="draft-editing-label">Editing Draft Note</span>
+            </div>
+            <button id="btn-cancel-edit" type="button"
+              class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 hover:text-white text-[11px] font-semibold">
+              Cancel Edit
+            </button>
+          </div>
+
+          <!-- Quick Templates -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Quick Clinical
+                Templates</span>
+              <span class="text-[10px] text-slate-500">Populates editable fields only</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-template="routine"
+                class="tpl-btn px-2.5 py-1.5 rounded-lg bg-slate-900/90 hover:bg-cyan-500/15 border border-slate-700/80 hover:border-cyan-500/40 text-[11px] font-medium text-slate-200 hover:text-cyan-300 transition-all">Routine
+                Observation</button>
+              <button type="button" data-template="comfort"
+                class="tpl-btn px-2.5 py-1.5 rounded-lg bg-slate-900/90 hover:bg-cyan-500/15 border border-slate-700/80 hover:border-cyan-500/40 text-[11px] font-medium text-slate-200 hover:text-cyan-300 transition-all">Patient
+                Comfort &amp; Care</button>
+              <button type="button" data-template="mobility"
+                class="tpl-btn px-2.5 py-1.5 rounded-lg bg-slate-900/90 hover:bg-cyan-500/15 border border-slate-700/80 hover:border-cyan-500/40 text-[11px] font-medium text-slate-200 hover:text-cyan-300 transition-all">Mobility
+                Assistance</button>
+              <button type="button" data-template="medication"
+                class="tpl-btn px-2.5 py-1.5 rounded-lg bg-slate-900/90 hover:bg-cyan-500/15 border border-slate-700/80 hover:border-cyan-500/40 text-[11px] font-medium text-slate-200 hover:text-cyan-300 transition-all">Medication
+                Observation</button>
+              <button type="button" data-template="post_procedure"
+                class="tpl-btn px-2.5 py-1.5 rounded-lg bg-slate-900/90 hover:bg-cyan-500/15 border border-slate-700/80 hover:border-cyan-500/40 text-[11px] font-medium text-slate-200 hover:text-cyan-300 transition-all">Post-Procedure</button>
+              <button type="button" data-template="handover"
+                class="tpl-btn px-2.5 py-1.5 rounded-lg bg-slate-900/90 hover:bg-cyan-500/15 border border-slate-700/80 hover:border-cyan-500/40 text-[11px] font-medium text-slate-200 hover:text-cyan-300 transition-all">Shift
+                Handover</button>
+            </div>
+          </div>
+
+          <!-- Note Type & Priority -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="field-note-type" class="block text-xs font-semibold text-slate-300 mb-1.5">Note Type</label>
+              <select id="field-note-type"
+                class="w-full bg-slate-950/80 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500">
+                <option value="General Nursing Note">General Nursing Note</option>
+                <option value="Patient Assessment">Patient Assessment</option>
+                <option value="Progress Note">Progress Note</option>
+                <option value="Procedure / Intervention">Procedure / Intervention</option>
+                <option value="Patient Care">Patient Care</option>
+                <option value="Handover Note">Handover Note</option>
+              </select>
+            </div>
+            <div class="flex items-end">
+              <label
+                class="w-full flex items-center justify-between p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 cursor-pointer hover:border-red-500/40 transition-colors">
+                <span class="text-xs font-medium text-slate-200 flex items-center gap-2">
+                  <span class="material-symbols-outlined text-base text-red-400">priority_high</span>
+                  Flag as Important
+                </span>
+                <input id="opt-important" type="checkbox"
+                  class="w-4 h-4 accent-red-500 rounded border-slate-600 bg-slate-900 cursor-pointer" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Structured Clinical Fields -->
+          <div class="space-y-3.5">
+            <div>
+              <label for="field-observation" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                Clinical Observation / Assessment
+              </label>
+              <textarea id="field-observation" rows="3"
+                placeholder="Document patient's current clinical presentation, consciousness, breathing, pain level, or bedside assessment..."
+                class="w-full bg-slate-950/80 border border-slate-700/80 rounded-xl p-3 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500 resize-y"></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="field-intervention" class="block text-xs font-semibold text-slate-300 mb-1.5">Nursing
+                  Intervention</label>
+                <textarea id="field-intervention" rows="2"
+                  placeholder="Care, positioning, airway, wound, or ordered intervention performed..."
+                  class="w-full bg-slate-950/80 border border-slate-700/80 rounded-xl p-2.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500 resize-y"></textarea>
+              </div>
+              <div>
+                <label for="field-response" class="block text-xs font-semibold text-slate-300 mb-1.5">Patient
+                  Response</label>
+                <textarea id="field-response" rows="2"
+                  placeholder="Tolerance, symptom relief, or physiological response..."
+                  class="w-full bg-slate-950/80 border border-slate-700/80 rounded-xl p-2.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500 resize-y"></textarea>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="field-plan" class="block text-xs font-semibold text-slate-300 mb-1.5">Follow-up /
+                  Plan</label>
+                <textarea id="field-plan" rows="2"
+                  placeholder="Next reassessment interval, monitoring plan, or escalation..."
+                  class="w-full bg-slate-950/80 border border-slate-700/80 rounded-xl p-2.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500 resize-y"></textarea>
+              </div>
+              <div>
+                <label for="field-remarks" class="block text-xs font-semibold text-slate-300 mb-1.5">Additional
+                  Remarks</label>
+                <textarea id="field-remarks" rows="2"
+                  placeholder="Family communication, comfort notes, or extra context..."
+                  class="w-full bg-slate-950/80 border border-slate-700/80 rounded-xl p-2.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500 resize-y"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Shift Handover Support Accordion -->
+          <div class="rounded-xl border border-slate-800 bg-slate-950/50 overflow-hidden">
+            <button id="btn-toggle-handover" type="button"
+              class="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-purple-300 hover:bg-slate-900/70 transition-colors">
+              <span class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-base">handshake</span>
+                Shift Handover Details (Optional)
               </span>
-<button class="flex items-center gap-xs font-label-sm text-label-sm text-primary hover:text-surface-tint transition-colors ml-auto">
-<span class="material-symbols-outlined text-[16px]">edit</span>
-                Edit
+              <span class="material-symbols-outlined text-base transition-transform"
+                id="handover-chevron">expand_more</span>
+            </button>
+            <div id="handover-section" class="hidden p-3.5 pt-1 space-y-3 border-t border-slate-800/80">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="field-ho-status" class="block text-[11px] font-semibold text-slate-400 mb-1">Patient
+                    Status &amp; Observations</label>
+                  <textarea id="field-ho-status" rows="2" placeholder="Current clinical stability & key trends..."
+                    class="w-full bg-slate-900/90 border border-slate-700/80 rounded-lg p-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-purple-500"></textarea>
+                </div>
+                <div>
+                  <label for="field-ho-care" class="block text-[11px] font-semibold text-slate-400 mb-1">Care Provided
+                    This Shift</label>
+                  <textarea id="field-ho-care" rows="2" placeholder="Medications, fluids, lines, hygiene..."
+                    class="w-full bg-slate-900/90 border border-slate-700/80 rounded-lg p-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-purple-500"></textarea>
+                </div>
+                <div>
+                  <label for="field-ho-pending" class="block text-[11px] font-semibold text-slate-400 mb-1">Pending
+                    Tasks / Follow-up</label>
+                  <textarea id="field-ho-pending" rows="2" placeholder="Labs due, imaging, scheduled reassessments..."
+                    class="w-full bg-slate-900/90 border border-slate-700/80 rounded-lg p-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-purple-500"></textarea>
+                </div>
+                <div>
+                  <label for="field-ho-concerns" class="block text-[11px] font-semibold text-slate-400 mb-1">Concerns
+                    for Next Shift</label>
+                  <textarea id="field-ho-concerns" rows="2"
+                    placeholder="Watch items, family requests, escalation triggers..."
+                    class="w-full bg-slate-900/90 border border-slate-700/80 rounded-lg p-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-purple-500"></textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Composer Footer Actions -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800/80">
+            <button id="btn-clear-form" type="button"
+              class="px-3.5 py-2 rounded-xl border border-slate-700 bg-slate-900 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition-all">
+              Clear Form
+            </button>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button id="btn-save-draft" type="button"
+                class="px-4 py-2 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-xs font-semibold flex items-center gap-1.5 transition-all disabled:opacity-45 disabled:cursor-not-allowed">
+                <span class="material-symbols-outlined text-base">save</span>
+                <span>Save Draft</span>
               </button>
-</div>
-</div>
-</div>
-<!-- Note Item 2 -->
-<div class="relative pl-xl py-md group">
-<!-- Timeline Node -->
-<div class="absolute left-0 top-md mt-1 w-[26px] h-[26px] rounded-full bg-surface border-2 border-secondary flex items-center justify-center z-10 shadow-sm group-hover:scale-110 transition-transform">
-<span class="material-symbols-outlined text-[14px] text-secondary" style="font-variation-settings: 'FILL' 1;">medication</span>
-</div>
-<div class="bg-surface rounded-xl shadow-sm border border-outline-variant/30 p-lg hover:shadow-md transition-shadow">
-<div class="flex justify-between items-start mb-sm">
-<div class="flex items-center gap-sm">
-<span class="px-sm py-xs rounded bg-secondary-container text-on-secondary-container font-label-sm text-label-sm">Treatment</span>
-<span class="font-headline-sm text-headline-sm text-on-surface">Nebulization Administered</span>
-</div>
-<div class="flex flex-col items-end">
-<span class="font-label-md text-label-md text-on-surface">Today, 09:15 AM</span>
-<span class="font-body-sm text-body-sm text-on-surface-variant">Nurse</span>
-</div>
-</div>
-<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
-              Administered ordered nebulization (Salbutamol 2.5mg). Patient tolerated procedure well. Minimal coughing noted post-administration. Will reassess breathing sounds in 30 minutes.
-            </p>
-</div>
-</div>
-<!-- Date Divider -->
-<div class="relative pl-xl py-md">
-<div class="flex items-center gap-md">
-<div class="h-px bg-outline-variant/40 flex-1"></div>
-<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider bg-background px-sm">Yesterday</span>
-<div class="h-px bg-outline-variant/40 flex-1"></div>
-</div>
-</div>
-<!-- Note Item 3 -->
-<div class="relative pl-xl py-md group">
-<!-- Timeline Node -->
-<div class="absolute left-0 top-md mt-1 w-[26px] h-[26px] rounded-full bg-surface border-2 border-tertiary flex items-center justify-center z-10 shadow-sm group-hover:scale-110 transition-transform">
-<span class="material-symbols-outlined text-[14px] text-tertiary" style="font-variation-settings: 'FILL' 1;">handshake</span>
-</div>
-<div class="bg-surface rounded-xl shadow-sm border border-outline-variant/30 p-lg hover:shadow-md transition-shadow">
-<div class="flex justify-between items-start mb-sm">
-<div class="flex items-center gap-sm">
-<span class="px-sm py-xs rounded bg-tertiary-container text-on-tertiary-container font-label-sm text-label-sm">Shift Handover</span>
-<span class="font-headline-sm text-headline-sm text-on-surface">Night to Morning Shift</span>
-</div>
-<div class="flex flex-col items-end">
-<span class="font-label-md text-label-md text-on-surface">20 May, 07:00 AM</span>
-<span class="font-body-sm text-body-sm text-on-surface-variant">Nurse Anita -&gt; Nurse</span>
-</div>
-</div>
-<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
-              Patient slept intermittently. Vital signs remained stable throughout the night. EWS score trending between 4-5. IV fluids running as per schedule. Pending morning labs to be drawn at 08:00 AM.
-            </p>
-</div>
-</div>
-</div>
-<!-- Load More -->
-<div class="flex justify-center pt-md pb-xl">
-<button class="px-lg py-sm rounded-full border border-outline-variant text-on-surface-variant font-label-md text-label-md hover:bg-surface-variant/20 hover:text-on-surface transition-colors flex items-center gap-sm">
-          Load Older Notes
-          <span class="material-symbols-outlined text-[18px]">expand_more</span>
-</button>
-</div>
-</div>
-</div>
-</div></main></div>
-<script src="../nurse_navigation.js"></script>
+              <button id="btn-submit-note" type="button"
+                class="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-lg shadow-cyan-950/40 transition-all disabled:opacity-45 disabled:cursor-not-allowed">
+                <span class="material-symbols-outlined text-base">check_circle</span>
+                <span id="btn-submit-text">Submit Final Note</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Patient Note History & Timeline View -->
+        <section
+          class="xl:col-span-6 bg-[#0b1324] border border-slate-800/90 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-slate-800/80">
+            <div class="flex items-center gap-2.5">
+              <div
+                class="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-emerald-400">
+                <span class="material-symbols-outlined text-xl">history</span>
+              </div>
+              <div>
+                <h2 class="text-base font-bold text-white">Patient Note History</h2>
+                <p class="text-xs text-slate-400" id="history-subtitle">Select a patient to view documented notes</p>
+              </div>
+            </div>
+
+            <!-- View Mode Toggle -->
+            <div class="inline-flex items-center p-1 rounded-xl bg-slate-950/80 border border-slate-800 text-xs">
+              <button id="btn-view-cards" type="button"
+                class="px-2.5 py-1 rounded-lg bg-cyan-600 text-white font-semibold flex items-center gap-1 transition-all">
+                <span class="material-symbols-outlined text-sm">view_agenda</span>
+                Cards
+              </button>
+              <button id="btn-view-timeline" type="button"
+                class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white font-medium flex items-center gap-1 transition-all">
+                <span class="material-symbols-outlined text-sm">timeline</span>
+                Timeline
+              </button>
+            </div>
+          </div>
+
+          <!-- History Search & Filter -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            <div class="sm:col-span-7 relative">
+              <span
+                class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-base pointer-events-none">search</span>
+              <input id="history-search-input" type="text" placeholder="Search notes by keyword or author..."
+                class="w-full pl-9 pr-3 py-2 bg-slate-950/80 text-xs text-slate-100 placeholder-slate-500 rounded-xl border border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-cyan-500/50" />
+            </div>
+            <div class="sm:col-span-5">
+              <select id="history-type-filter"
+                class="w-full bg-slate-950/80 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-cyan-500/50">
+                <option value="all">All Note Types</option>
+                <option value="General Nursing Note">General Nursing Note</option>
+                <option value="Patient Assessment">Patient Assessment</option>
+                <option value="Progress Note">Progress Note</option>
+                <option value="Procedure / Intervention">Procedure / Intervention</option>
+                <option value="Patient Care">Patient Care</option>
+                <option value="Handover Note">Handover Note</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- History List Container -->
+          <div id="notes-history-container" class="space-y-3 max-h-[680px] overflow-y-auto pr-1">
+            <div class="py-12 text-center text-slate-400 text-xs">
+              <span class="material-symbols-outlined text-3xl text-slate-600 block mb-2">clinical_notes</span>
+              Select an assigned patient to view their nursing notes and clinical timeline.
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Application Logic -->
+  <script>
+    (function () {
+      let authorizedPatients = [];
+      let selectedPatient = null;
+      let patientNotes = [];
+      let editingDraftId = null;
+      let historyViewMode = 'cards'; // 'cards' | 'timeline'
+      let showAllOlder = false;
+      let isSubmitting = false;
+
+      const TEMPLATES = {
+        routine: {
+          note_type: 'General Nursing Note',
+          observation: 'Routine bedside rounding completed. Patient is alert and oriented; airway patent, breathing comfortable without acute distress.',
+          intervention: 'Assessed comfort, checked IV site patency, and verified continuous monitoring leads.',
+          response: 'Patient resting comfortably and cooperative with care.',
+          plan: 'Continue routine vital signs monitoring per unit schedule.'
+        },
+        comfort: {
+          note_type: 'Patient Care',
+          observation: 'Patient assisted with morning/shift hygiene and pressure area care. Skin intact over pressure points.',
+          intervention: 'Repositioned patient for comfort, adjusted bed elevation to 30 degrees, and ensured call bell within reach.',
+          response: 'Patient verbalized improved comfort and settled calmly.',
+          plan: 'Reassess skin integrity and turning schedule every 2 hours.'
+        },
+        mobility: {
+          note_type: 'Patient Care',
+          observation: 'Assessed readiness for assisted mobilization. Hemodynamically stable prior to movement.',
+          intervention: 'Assisted patient with bed-to-chair / bedside mobilization with fall-prevention precautions.',
+          response: 'Tolerated activity well without dizziness, dyspnea, or significant heart rate surge.',
+          plan: 'Gradually increase mobilization as tolerated; monitor post-activity vitals.'
+        },
+        medication: {
+          note_type: 'Progress Note',
+          observation: 'Pre-administration assessment completed; no contraindications or acute allergic signs noted.',
+          intervention: 'Administered prescribed medication per MAR and verified patient identity.',
+          response: 'Patient tolerated medication well with no adverse reactions observed.',
+          plan: 'Monitor therapeutic response and watch for any side effects over next 30-60 minutes.'
+        },
+        post_procedure: {
+          note_type: 'Procedure / Intervention',
+          observation: 'Post-procedure assessment performed. Dressing clean, dry, and intact with no active bleeding or hematoma.',
+          intervention: 'Performed post-procedure site check, neurovascular check, and pain assessment.',
+          response: 'Patient stable post-procedure with minimal discomfort.',
+          plan: 'Continue close post-procedure monitoring per protocol.'
+        },
+        handover: {
+          note_type: 'Handover Note',
+          observation: 'End-of-shift clinical summary prepared for incoming nursing team.',
+          intervention: 'Completed shift care checklist, verified active orders, and updated bedside records.',
+          response: 'Patient status stable at time of handover.',
+          plan: 'Incoming nurse to continue scheduled observations and pending follow-ups.',
+          handover_status: 'Patient stable; current vitals and EWS reviewed.',
+          handover_care: 'Scheduled medications and routine nursing care completed.',
+          handover_pending: 'Continue scheduled vitals and monitor pending investigations.',
+          handover_concerns: 'Escalate immediately if respiratory rate or EWS increases.'
+        }
+      };
+
+      function getToken() {
+        return localStorage.getItem('jeevan_setu_nurse_token')
+          || localStorage.getItem('jeevan_setu_token')
+          || sessionStorage.getItem('jeevan_setu_nurse_token')
+          || sessionStorage.getItem('jeevan_setu_token')
+          || '';
+      }
+
+      function authHeaders(extra = {}) {
+        const h = { 'Content-Type': 'application/json', 'Accept': 'application/json', ...extra };
+        const t = getToken();
+        if (t) h['Authorization'] = `Bearer ${t}`;
+        return h;
+      }
+
+      function esc(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      function showToast(msg, type = 'info') {
+        const c = document.getElementById('toast-container');
+        if (!c) return;
+        const colors = {
+          success: 'bg-emerald-600/95 border-emerald-400/30',
+          error: 'bg-red-600/95 border-red-400/30',
+          warning: 'bg-amber-600/95 border-amber-400/30',
+          info: 'bg-cyan-600/95 border-cyan-400/30'
+        };
+        const icons = { success: 'check_circle', error: 'error', warning: 'warning', info: 'info' };
+        const el = document.createElement('div');
+        el.className = `${colors[type] || colors.info} border text-white px-4 py-3 rounded-xl shadow-xl backdrop-blur-md flex items-center gap-2 text-xs font-semibold pointer-events-auto transition-all duration-300 translate-y-2 opacity-0`;
+        el.innerHTML = `<span class="material-symbols-outlined text-base">${icons[type] || 'info'}</span><span>${esc(msg)}</span>`;
+        c.appendChild(el);
+        requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+        setTimeout(() => {
+          el.classList.add('opacity-0', '-translate-y-2');
+          setTimeout(() => el.remove(), 300);
+        }, 3800);
+      }
+
+      function updateClock() {
+        const el = document.getElementById('field-datetime');
+        if (el) {
+          el.textContent = new Date().toLocaleString([], {
+            month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit'
+          });
+        }
+      }
+
+      function formatTs(iso) {
+        if (!iso) return '--';
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return String(iso).slice(0, 16);
+        return d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      }
+
+      async function loadSummary() {
+        try {
+          const res = await fetch('/api/v1/nursing-notes/summary', { headers: authHeaders(), cache: 'no-store' });
+          if (!res.ok) return;
+          const json = await res.json();
+          if (json.success && json.data) {
+            document.getElementById('stat-notes-today').textContent = json.data.notes_today ?? 0;
+            document.getElementById('stat-patients-documented').textContent = json.data.patients_documented ?? 0;
+            document.getElementById('stat-pending-drafts').textContent = json.data.pending_drafts ?? 0;
+            document.getElementById('stat-recent-updates').textContent = json.data.recent_updates ?? 0;
+          }
+        } catch (e) {
+          console.warn('Summary load error:', e);
+        }
+      }
+
+      async function loadAuthorizedPatients() {
+        const listEl = document.getElementById('authorized-patients-list');
+        try {
+          const res = await fetch('/api/v1/patients?status=all&limit=200', { headers: authHeaders(), cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const json = await res.json();
+          authorizedPatients = json.patients || json.data || [];
+          renderPatientList();
+
+          // Auto-select from ?patient_id= if authorized
+          const qPid = new URLSearchParams(window.location.search).get('patient_id');
+          if (qPid) {
+            const match = authorizedPatients.find(p => String(p.patient_id) === String(qPid));
+            if (match) selectPatient(match);
+          } else if (authorizedPatients.length === 1) {
+            selectPatient(authorizedPatients[0]);
+          }
+        } catch (e) {
+          console.error('Failed to load authorized patients:', e);
+          listEl.innerHTML = `<div class="col-span-full py-6 text-center text-xs text-red-400">Unable to load assigned patients. Please refresh or sign in again.</div>`;
+        }
+      }
+
+      function renderPatientList() {
+        const listEl = document.getElementById('authorized-patients-list');
+        const q = (document.getElementById('patient-search-input')?.value || '').trim().toLowerCase();
+
+        const filtered = authorizedPatients.filter(p => {
+          if (!q) return true;
+          const fields = [p.name, p.patient_code, p.bed_number, p.ward_name, p.ward_type, p.diagnosis]
+            .map(v => String(v || '').toLowerCase());
+          return fields.some(f => f.includes(q));
+        });
+
+        if (!filtered.length) {
+          listEl.innerHTML = `<div class="col-span-full py-6 text-center text-xs text-slate-400">No assigned patients match your search.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = filtered.map(p => {
+          const isSel = selectedPatient && Number(selectedPatient.patient_id) === Number(p.patient_id);
+          const ews = p.ews_score ?? p.latest_vitals?.ews_score ?? 0;
+          const ewsCls = ews >= 7 ? 'bg-red-500/20 text-red-300 border-red-500/40'
+            : ews >= 5 ? 'bg-orange-500/20 text-orange-300 border-orange-500/40'
+              : ews >= 3 ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+
+          return `
+            <button type="button" data-select-pid="${p.patient_id}"
+              class="patient-card text-left p-3 rounded-xl border transition-all flex flex-col gap-1.5 ${isSel
+              ? 'bg-cyan-500/15 border-cyan-400 ring-1 ring-cyan-400/40'
+              : 'bg-slate-950/60 border-slate-800 hover:border-cyan-500/40 hover:bg-slate-900/80'}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-xs text-white truncate">${esc(p.name)}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${ewsCls}">EWS ${ews}</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400">
+                <span class="font-mono text-cyan-300/90">${esc(p.patient_code || 'UHID-' + p.patient_id)}</span>
+                <span>${esc(p.ward_name || p.ward_type || 'Ward')} • ${esc(p.bed_number || 'Unassigned')}</span>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function selectPatient(patient) {
+        if (!patient) return;
+        if (editingDraftId) cancelDraftEdit();
+        selectedPatient = patient;
+        showAllOlder = false;
+        renderPatientList();
+
+        const banner = document.getElementById('selected-patient-banner');
+        banner.classList.remove('hidden');
+        document.getElementById('btn-clear-patient').classList.remove('hidden');
+
+        const initials = (patient.name || 'P').split(' ').map(s => s[0]).join('').slice(0, 2).toUpperCase();
+        document.getElementById('sel-p-avatar').textContent = initials;
+        document.getElementById('sel-p-name').textContent = patient.name || 'Unknown';
+        document.getElementById('sel-p-uhid').textContent = patient.patient_code || `UHID-${patient.patient_id}`;
+        document.getElementById('sel-p-ward-bed').textContent = `${patient.ward_name || patient.ward_type || 'Ward'} • Bed ${patient.bed_number || 'Unassigned'}`;
+        document.getElementById('sel-p-meta').textContent = `${patient.age || '--'}y / ${patient.gender || '--'} • Diagnosis: ${patient.diagnosis || 'N/A'} • Doctor: ${patient.doctor_name || 'Assigned'}`;
+
+        const ews = patient.ews_score ?? patient.latest_vitals?.ews_score ?? 0;
+        const ewsEl = document.getElementById('sel-p-ews');
+        ewsEl.textContent = `Score ${ews}`;
+        ewsEl.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border ' + (
+          ews >= 7 ? 'bg-red-500/20 text-red-300 border-red-500/40'
+            : ews >= 5 ? 'bg-orange-500/20 text-orange-300 border-orange-500/40'
+              : ews >= 3 ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+        );
+
+        document.getElementById('header-patient-dot').className = 'w-2 h-2 rounded-full bg-emerald-400';
+        document.getElementById('header-patient-text').textContent = `${patient.patient_code || ''} • ${patient.name}`;
+        document.getElementById('composer-patient-label').textContent = `Documenting for ${patient.name} (${patient.patient_code || ''})`;
+        document.getElementById('history-subtitle').textContent = `Chronological records for ${patient.name}`;
+
+        updateComposerButtons();
+        loadPatientNotes();
+      }
+
+      function clearSelectedPatient() {
+        selectedPatient = null;
+        patientNotes = [];
+        if (editingDraftId) cancelDraftEdit();
+        renderPatientList();
+        document.getElementById('selected-patient-banner').classList.add('hidden');
+        document.getElementById('btn-clear-patient').classList.add('hidden');
+        document.getElementById('header-patient-dot').className = 'w-2 h-2 rounded-full bg-amber-400';
+        document.getElementById('header-patient-text').textContent = 'No Patient Selected';
+        document.getElementById('composer-patient-label').textContent = 'Select a patient above to begin documenting';
+        document.getElementById('history-subtitle').textContent = 'Select a patient to view documented notes';
+        document.getElementById('notes-history-container').innerHTML = `
+          <div class="py-12 text-center text-slate-400 text-xs">
+            <span class="material-symbols-outlined text-3xl text-slate-600 block mb-2">clinical_notes</span>
+            Select an assigned patient to view their nursing notes and clinical timeline.
+          </div>
+        `;
+        updateComposerButtons();
+      }
+
+      function updateComposerButtons() {
+        const disabled = !selectedPatient || isSubmitting;
+        document.getElementById('btn-save-draft').disabled = disabled;
+        document.getElementById('btn-submit-note').disabled = disabled;
+      }
+
+      function clearComposerFields() {
+        ['field-observation', 'field-intervention', 'field-response', 'field-plan', 'field-remarks',
+          'field-ho-status', 'field-ho-care', 'field-ho-pending', 'field-ho-concerns'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = '';
+          });
+        document.getElementById('opt-important').checked = false;
+        document.getElementById('field-note-type').value = 'General Nursing Note';
+      }
+
+      function cancelDraftEdit() {
+        editingDraftId = null;
+        document.getElementById('draft-editing-banner').classList.add('hidden');
+        document.getElementById('btn-submit-text').textContent = 'Submit Final Note';
+        clearComposerFields();
+      }
+
+      function toggleHandover(forceOpen = null) {
+        const sec = document.getElementById('handover-section');
+        const chev = document.getElementById('handover-chevron');
+        const open = forceOpen !== null ? forceOpen : sec.classList.contains('hidden');
+        sec.classList.toggle('hidden', !open);
+        chev.style.transform = open ? 'rotate(180deg)' : 'rotate(0deg)';
+      }
+
+      function applyTemplate(key) {
+        const tpl = TEMPLATES[key];
+        if (!tpl) return;
+        document.getElementById('field-note-type').value = tpl.note_type || 'General Nursing Note';
+        document.getElementById('field-observation').value = tpl.observation || '';
+        document.getElementById('field-intervention').value = tpl.intervention || '';
+        document.getElementById('field-response').value = tpl.response || '';
+        document.getElementById('field-plan').value = tpl.plan || '';
+        if (tpl.handover_status || tpl.note_type === 'Handover Note') {
+          toggleHandover(true);
+          document.getElementById('field-ho-status').value = tpl.handover_status || '';
+          document.getElementById('field-ho-care').value = tpl.handover_care || '';
+          document.getElementById('field-ho-pending').value = tpl.handover_pending || '';
+          document.getElementById('field-ho-concerns').value = tpl.handover_concerns || '';
+        }
+        showToast('Template applied. Review and edit before saving.', 'info');
+      }
+
+      function collectPayload(status) {
+        const structured_data = {
+          observation: document.getElementById('field-observation').value.trim(),
+          intervention: document.getElementById('field-intervention').value.trim(),
+          response: document.getElementById('field-response').value.trim(),
+          plan: document.getElementById('field-plan').value.trim(),
+          remarks: document.getElementById('field-remarks').value.trim(),
+          handover_status: document.getElementById('field-ho-status').value.trim(),
+          handover_care: document.getElementById('field-ho-care').value.trim(),
+          handover_pending: document.getElementById('field-ho-pending').value.trim(),
+          handover_concerns: document.getElementById('field-ho-concerns').value.trim()
+        };
+        const hasAnyContent = Object.values(structured_data).some(v => v.length > 0);
+        return {
+          hasAnyContent,
+          body: {
+            note_id: editingDraftId || undefined,
+            patient_id: selectedPatient ? selectedPatient.patient_id : null,
+            note_type: document.getElementById('field-note-type').value,
+            status,
+            is_important: document.getElementById('opt-important').checked,
+            structured_data
+          }
+        };
+      }
+
+      async function submitNote(status) {
+        if (!selectedPatient) {
+          showToast('Please select an assigned patient first.', 'warning');
+          return;
+        }
+        if (isSubmitting) return;
+
+        const { hasAnyContent, body } = collectPayload(status);
+        if (!hasAnyContent) {
+          showToast('Please enter clinical observation or documentation details.', 'warning');
+          return;
+        }
+
+        isSubmitting = true;
+        updateComposerButtons();
+        const btnSubmit = document.getElementById('btn-submit-note');
+        const btnDraft = document.getElementById('btn-save-draft');
+        const prevSubmitText = document.getElementById('btn-submit-text').textContent;
+        if (status === 'final') {
+          document.getElementById('btn-submit-text').textContent = 'Saving...';
+        } else {
+          btnDraft.querySelector('span:last-child').textContent = 'Saving Draft...';
+        }
+
+        try {
+          const isEdit = Boolean(editingDraftId);
+          const url = isEdit ? `/api/v1/nursing-notes/${editingDraftId}` : '/api/v1/nursing-notes';
+          const method = isEdit ? 'PUT' : 'POST';
+
+          const res = await fetch(url, {
+            method,
+            headers: authHeaders(),
+            body: JSON.stringify(body)
+          });
+          const json = await res.json();
+          if (!res.ok || !json.success) {
+            throw new Error(json.error || `HTTP ${res.status}`);
+          }
+
+          showToast(
+            status === 'draft'
+              ? 'Draft saved safely.'
+              : 'Clinical nursing note submitted and locked.',
+            'success'
+          );
+
+          cancelDraftEdit();
+          await Promise.all([loadPatientNotes(), loadSummary()]);
+        } catch (err) {
+          console.error('Save note error:', err);
+          showToast(err.message || 'Failed to save nursing note.', 'error');
+        } finally {
+          isSubmitting = false;
+          document.getElementById('btn-submit-text').textContent = editingDraftId ? 'Finalize & Submit' : 'Submit Final Note';
+          btnDraft.querySelector('span:last-child').textContent = 'Save Draft';
+          updateComposerButtons();
+        }
+      }
+
+      async function loadPatientNotes() {
+        if (!selectedPatient) return;
+        const container = document.getElementById('notes-history-container');
+        container.innerHTML = `<div class="py-10 text-center text-xs text-slate-400">Loading patient notes...</div>`;
+
+        const search = encodeURIComponent(document.getElementById('history-search-input').value.trim());
+        const noteType = encodeURIComponent(document.getElementById('history-type-filter').value);
+
+        try {
+          const res = await fetch(
+            `/api/v1/nursing-notes?patient_id=${selectedPatient.patient_id}&note_type=${noteType}&search=${search}`,
+            { headers: authHeaders(), cache: 'no-store' }
+          );
+          const json = await res.json();
+          if (!res.ok || !json.success) {
+            throw new Error(json.error || `HTTP ${res.status}`);
+          }
+          patientNotes = json.data || [];
+          renderNotesHistory();
+        } catch (err) {
+          console.error('Load notes error:', err);
+          container.innerHTML = `<div class="py-10 text-center text-xs text-red-400">${esc(err.message || 'Unable to load notes.')}</div>`;
+        }
+      }
+
+      function renderNotesHistory() {
+        const container = document.getElementById('notes-history-container');
+        if (!patientNotes.length) {
+          container.innerHTML = `
+            <div class="py-12 text-center text-slate-400 text-xs">
+              <span class="material-symbols-outlined text-3xl text-slate-600 block mb-2">description</span>
+              No nursing notes match the current filter for this patient.
+            </div>
+          `;
+          return;
+        }
+
+        const visibleLimit = showAllOlder ? patientNotes.length : 6;
+        const visibleNotes = patientNotes.slice(0, visibleLimit);
+
+        if (historyViewMode === 'timeline') {
+          container.innerHTML = `
+            <div class="relative pl-6 space-y-4 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-px before:bg-slate-700/80">
+              ${visibleNotes.map(n => {
+            const isDraft = n.status === 'draft';
+            const dotColor = isDraft ? 'bg-amber-400 border-amber-200' : (n.is_important ? 'bg-red-500 border-red-200' : 'bg-cyan-400 border-cyan-200');
+            const summaryLine = esc((n.note_text || '').split('\n')[0]).slice(0, 180);
+            return `
+                  <div class="relative">
+                    <span class="absolute -left-[19px] top-2 w-3 h-3 rounded-full border-2 ${dotColor}"></span>
+                    <div class="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 hover:border-slate-700 transition-colors space-y-1.5">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">${esc(n.note_type)}</span>
+                          <span class="text-[10px] font-bold px-2 py-0.5 rounded ${isDraft ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'}">${isDraft ? 'DRAFT' : 'FINAL'}</span>
+                          ${n.is_important ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-red-500/15 text-red-300 border border-red-500/30">IMPORTANT</span>' : ''}
+                        </div>
+                        <span class="text-[11px] font-mono text-slate-400">${formatTs(n.updated_at || n.created_at)}</span>
+                      </div>
+                      <p class="text-xs text-slate-200 leading-relaxed">${summaryLine}</p>
+                      <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1">
+                        <span>By <strong class="text-slate-200">${esc(n.author_name)}</strong> (${esc(n.author_role)})</span>
+                        ${n.can_edit ? `<button type="button" data-edit-draft="${n.note_id}" class="text-amber-300 hover:text-amber-200 font-semibold">Edit Draft</button>` : '<span class="text-slate-500">Locked</span>'}
+                      </div>
+                    </div>
+                  </div>
+                `;
+          }).join('')}
+            </div>
+          `;
+        } else {
+          container.innerHTML = visibleNotes.map((n, idx) => {
+            const isDraft = n.status === 'draft';
+            const sd = n.structured_data || {};
+            const collapsible = idx >= 3;
+            return `
+              <article class="rounded-xl bg-slate-950/70 border ${isDraft ? 'border-amber-500/40' : 'border-slate-800'} p-4 space-y-2.5">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">${esc(n.note_type)}</span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isDraft ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'}">${isDraft ? 'DRAFT' : 'FINALIZED'}</span>
+                    ${n.is_important ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-500/15 text-red-300 border border-red-500/30">IMPORTANT</span>' : ''}
+                  </div>
+                  <div class="text-right">
+                    <p class="text-[11px] font-mono text-slate-300">${formatTs(n.updated_at || n.created_at)}</p>
+                    <p class="text-[10px] text-slate-400">Author: <strong class="text-slate-200">${esc(n.author_name)}</strong></p>
+                  </div>
+                </div>
+
+                <div class="${collapsible ? 'note-body-collapsible hidden' : ''} space-y-1.5 text-xs text-slate-200 leading-relaxed whitespace-pre-line">${esc(n.note_text)}</div>
+                ${collapsible ? `<button type="button" data-expand-note class="text-[11px] font-semibold text-cyan-400 hover:text-cyan-300">Expand older note details</button>` : ''}
+
+                <div class="flex items-center justify-between pt-2 border-t border-slate-800/80 text-[11px]">
+                  <span class="text-slate-500 flex items-center gap-1">
+                    <span class="material-symbols-outlined text-xs">${isDraft ? 'edit_note' : 'lock'}</span>
+                    ${isDraft ? 'Unpublished draft (editable by author)' : 'Finalized clinical record • Immutable'}
+                  </span>
+                  <div class="flex items-center gap-2">
+                    ${n.can_edit ? `
+                      <button type="button" data-edit-draft="${n.note_id}" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 font-semibold">Edit Draft</button>
+                      <button type="button" data-delete-draft="${n.note_id}" class="px-2.5 py-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-300 font-semibold">Delete</button>
+                    ` : ''}
+                  </div>
+                </div>
+              </article>
+            `;
+          }).join('');
+        }
+
+        if (patientNotes.length > 6 && !showAllOlder) {
+          container.insertAdjacentHTML('beforeend', `
+            <div class="pt-2 text-center">
+              <button id="btn-show-older-notes" type="button"
+                class="px-4 py-1.5 rounded-full border border-slate-700 bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-300">
+                Show All ${patientNotes.length} Notes
+              </button>
+            </div>
+          `);
+        }
+      }
+
+      function startDraftEdit(noteId) {
+        const note = patientNotes.find(n => Number(n.note_id) === Number(noteId));
+        if (!note || !note.can_edit) return;
+        editingDraftId = note.note_id;
+        const sd = note.structured_data || {};
+
+        document.getElementById('field-note-type').value = note.note_type || 'General Nursing Note';
+        document.getElementById('opt-important').checked = Boolean(note.is_important);
+        document.getElementById('field-observation').value = sd.observation || (!Object.keys(sd).length ? note.note_text : '');
+        document.getElementById('field-intervention').value = sd.intervention || '';
+        document.getElementById('field-response').value = sd.response || '';
+        document.getElementById('field-plan').value = sd.plan || '';
+        document.getElementById('field-remarks').value = sd.remarks || '';
+        document.getElementById('field-ho-status').value = sd.handover_status || '';
+        document.getElementById('field-ho-care').value = sd.handover_care || '';
+        document.getElementById('field-ho-pending').value = sd.handover_pending || '';
+        document.getElementById('field-ho-concerns').value = sd.handover_concerns || '';
+        if (sd.handover_status || sd.handover_care || sd.handover_pending || sd.handover_concerns) {
+          toggleHandover(true);
+        }
+
+        document.getElementById('draft-editing-banner').classList.remove('hidden');
+        document.getElementById('draft-editing-label').textContent = `Editing Draft #${note.note_id}`;
+        document.getElementById('btn-submit-text').textContent = 'Finalize & Submit';
+        document.getElementById('composer-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      async function deleteDraft(noteId) {
+        try {
+          const res = await fetch(`/api/v1/nursing-notes/${noteId}`, {
+            method: 'DELETE',
+            headers: authHeaders()
+          });
+          const json = await res.json();
+          if (!res.ok || !json.success) throw new Error(json.error || `HTTP ${res.status}`);
+          if (Number(editingDraftId) === Number(noteId)) cancelDraftEdit();
+          showToast('Draft deleted.', 'info');
+          await Promise.all([loadPatientNotes(), loadSummary()]);
+        } catch (err) {
+          showToast(err.message || 'Failed to delete draft.', 'error');
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', async () => {
+        updateClock();
+        setInterval(updateClock, 30000);
+
+        document.getElementById('patient-search-input').addEventListener('input', (e) => {
+          document.getElementById('patient-search-clear').classList.toggle('hidden', !e.target.value);
+          renderPatientList();
+        });
+        document.getElementById('patient-search-clear').addEventListener('click', () => {
+          document.getElementById('patient-search-input').value = '';
+          document.getElementById('patient-search-clear').classList.add('hidden');
+          renderPatientList();
+        });
+        document.getElementById('btn-clear-patient').addEventListener('click', clearSelectedPatient);
+
+        document.getElementById('authorized-patients-list').addEventListener('click', (e) => {
+          const card = e.target.closest('[data-select-pid]');
+          if (!card) return;
+          const pid = Number(card.getAttribute('data-select-pid'));
+          const p = authorizedPatients.find(item => Number(item.patient_id) === pid);
+          if (p) selectPatient(p);
+        });
+
+        document.querySelectorAll('.tpl-btn').forEach(btn => {
+          btn.addEventListener('click', () => applyTemplate(btn.getAttribute('data-template')));
+        });
+
+        document.getElementById('field-note-type').addEventListener('change', (e) => {
+          if (e.target.value === 'Handover Note') toggleHandover(true);
+        });
+        document.getElementById('btn-toggle-handover').addEventListener('click', () => toggleHandover());
+
+        document.getElementById('btn-clear-form').addEventListener('click', clearComposerFields);
+        document.getElementById('btn-cancel-edit').addEventListener('click', cancelDraftEdit);
+        document.getElementById('btn-save-draft').addEventListener('click', () => submitNote('draft'));
+        document.getElementById('btn-submit-note').addEventListener('click', () => submitNote('final'));
+        document.getElementById('btn-focus-composer').addEventListener('click', () => {
+          document.getElementById('composer-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          document.getElementById('field-observation').focus();
+        });
+
+        document.getElementById('history-search-input').addEventListener('input', () => {
+          if (selectedPatient) loadPatientNotes();
+        });
+        document.getElementById('history-type-filter').addEventListener('change', () => {
+          if (selectedPatient) loadPatientNotes();
+        });
+
+        document.getElementById('btn-view-cards').addEventListener('click', () => {
+          historyViewMode = 'cards';
+          document.getElementById('btn-view-cards').className = 'px-2.5 py-1 rounded-lg bg-cyan-600 text-white font-semibold flex items-center gap-1 transition-all';
+          document.getElementById('btn-view-timeline').className = 'px-2.5 py-1 rounded-lg text-slate-400 hover:text-white font-medium flex items-center gap-1 transition-all';
+          renderNotesHistory();
+        });
+        document.getElementById('btn-view-timeline').addEventListener('click', () => {
+          historyViewMode = 'timeline';
+          document.getElementById('btn-view-timeline').className = 'px-2.5 py-1 rounded-lg bg-cyan-600 text-white font-semibold flex items-center gap-1 transition-all';
+          document.getElementById('btn-view-cards').className = 'px-2.5 py-1 rounded-lg text-slate-400 hover:text-white font-medium flex items-center gap-1 transition-all';
+          renderNotesHistory();
+        });
+
+        document.getElementById('notes-history-container').addEventListener('click', (e) => {
+          const editBtn = e.target.closest('[data-edit-draft]');
+          if (editBtn) {
+            startDraftEdit(editBtn.getAttribute('data-edit-draft'));
+            return;
+          }
+          const delBtn = e.target.closest('[data-delete-draft]');
+          if (delBtn) {
+            deleteDraft(delBtn.getAttribute('data-delete-draft'));
+            return;
+          }
+          const expBtn = e.target.closest('[data-expand-note]');
+          if (expBtn) {
+            const body = expBtn.previousElementSibling;
+            if (body) body.classList.toggle('hidden');
+            expBtn.textContent = body && !body.classList.contains('hidden') ? 'Collapse note details' : 'Expand older note details';
+            return;
+          }
+          if (e.target.closest('#btn-show-older-notes')) {
+            showAllOlder = true;
+            renderNotesHistory();
+          }
+        });
+
+        updateComposerButtons();
+        await Promise.all([loadSummary(), loadAuthorizedPatients()]);
+      });
+    })();
+  </script>
+  <script src="/static/js/portal_header.js"></script>
+  <script src="../nurse_navigation.js"></script>
   <script src="../global_alert_manager.js"></script>
-</body></html>
+</body>
+
+</html>

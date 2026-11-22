@@ -377,9 +377,10 @@ def query_rag_chatbot(
     if mode_norm not in ("patient", "general"):
         mode_norm = "patient" if active_patient_id else "general"
 
-    # Enforce strict General Chat isolation upfront
+    # Enforce strict General Chat isolation upfront: zero patient data, zero tool invocation
     if mode_norm == "general":
         active_patient_id = None
+        use_agentic_tools = False
 
     if use_agentic_tools:
         agentic_res = run_agentic_rag_workflow(
@@ -449,13 +450,13 @@ def query_rag_chatbot(
         if any(w in clean_msg.lower().split() for w in ['hi', 'hello', 'hey', 'greetings']) and len(clean_msg.split()) <= 4:
             greeting_text = (
                 "Hello! I am **Dr. Setu** in **General Healthcare Chat mode**.\n\n"
-                "I can assist you with general medical concepts, physiological norms, clinical score definitions (like EWS/NEWS2), and ICU/HDU terminology.\n\n"
+                "I can assist you with general medical concepts, physiological norms, clinical score definitions (like EWS/NEWS2), and ICU/HDU terminology using general medical knowledge.\n\n"
                 "• *Example:* 'What is hypertension?'\n"
                 "• *Example:* 'What is the normal adult respiratory rate?'\n"
                 "• *Example:* 'Explain Early Warning Score (EWS)'\n"
                 "• *Example:* 'What is the difference between ICU and HDU?'\n"
-                "• *Example:* 'What will be the best way to reduce back pain?'\n\n"
-                "*Note: To view live bedside records or telemetry for an admitted patient, please switch to Patient Chat mode.*"
+                "• *Example:* 'What are the red flags for chest pain?'\n\n"
+                "*Note: General Chat uses LLM general knowledge only (no patient data, no ChromaDB document retrieval). To query live bedside telemetry or patient records, please switch to Patient Chat mode.*"
             )
             return {
                 "success": True,
@@ -469,37 +470,14 @@ def query_rag_chatbot(
                 "mysql_sources": [],
                 "tools_invoked": [],
                 "intent": "general_greeting",
+                "architecture_indicator": "General Knowledge · Gemma 4",
             }
 
-        # 3. Retrieve relevant ChromaDB knowledge chunks (OPTIONAL)
-        # ChromaDB miss or unavailability must NEVER prevent Gemma from answering!
-        chunks: List[Dict[str, Any]] = []
-        rag_sources: List[Dict[str, Any]] = []
-        tools_invoked: List[Dict[str, Any]] = []
-        knowledge_context_str: Optional[str] = None
-
-        try:
-            chunks = _retrieve_chroma_chunks(clean_msg, top_k=3, retriever_fn=retriever_fn)
-            rag_sources = _format_rag_sources(chunks)
-            if rag_sources:
-                tool_name = _select_chroma_tool_name(clean_msg, user_role=user_role)
-                tools_invoked.append({
-                    "tool_name": tool_name,
-                    "source_type": "chroma_knowledge",
-                    "status": "success",
-                    "success": True,
-                })
-                # Build concise knowledge context string for prompt
-                knowledge_context_str = _format_knowledge_synthesis_section(rag_sources, patient_context=None)
-        except Exception as exc:
-            logger.warning("Optional ChromaDB retrieval in General Chat encountered exception: %s", exc)
-            chunks = []
-            rag_sources = []
-
-        # 4. Invoke Gemma 4 31B (OpenRouter) with broad general knowledge
+        # 3. STRICT ISOLATION: General Chat is LLM-ONLY (No ChromaDB, No MySQL, No Tools)
         final_text: str = ""
         success_status = True
         intent_type = "general_ai_response"
+        meta: Dict[str, Any] = {}
 
         if is_ai_configured():
             ok, ai_resp, meta = query_openrouter_gemini(
@@ -507,18 +485,12 @@ def query_rag_chatbot(
                 patient_context=None,
                 user_role=user_role,
                 mode="general",
-                knowledge_context=knowledge_context_str,
+                knowledge_context=None,  # STRICT: Never pass ChromaDB knowledge in General Chat
             )
             if ok and ai_resp:
                 final_text = ai_resp
-                # Include citations/sources ONLY when actual retrieved sources are available
-                if rag_sources and "Approved Hospital Knowledge" not in final_text and "Source Document:" not in final_text:
-                    kb_sec = _format_knowledge_synthesis_section(rag_sources, patient_context=None)
-                    if kb_sec:
-                        final_text += kb_sec
             else:
-                # OpenRouter call did not succeed (e.g. upstream rate limit 429 or temporary outage)
-                # First check if this is a verified educational clinical concept available in the medical knowledge base
+                # Upstream error/rate-limit fallback: check embedded medical knowledge
                 med_resp = reason_general_medical_query(clean_msg, context=None)
                 if med_resp and "This is a recognized medical/clinical term" not in med_resp and "Clinical Concept:" not in med_resp:
                     final_text = med_resp
@@ -535,13 +507,16 @@ def query_rag_chatbot(
                         final_text = "The AI service is temporarily unavailable. Please try again later."
                     success_status = False
         else:
-            # Fallback when OpenRouter key is not configured: check static clinical concepts dictionary
+            # Offline / unconfigured test environment: use local medical knowledge reasoning
             med_resp = reason_general_medical_query(clean_msg, context=None)
             if med_resp and "This is a recognized medical/clinical term" not in med_resp:
                 final_text = med_resp
                 intent_type = "general_medical_concept"
             else:
-                final_text = "The OpenRouter AI service is not configured. Please set OPENROUTER_PRIMARY_API_KEY and enable OPENROUTER_ENABLED in the backend environment."
+                final_text = (
+                    "The OpenRouter AI service is not configured. Please set OPENROUTER_PRIMARY_API_KEY "
+                    "and enable OPENROUTER_ENABLED in the backend environment."
+                )
                 success_status = False
 
         response = {
@@ -553,11 +528,15 @@ def query_rag_chatbot(
             "context": None,
             "text": final_text,
             "response": final_text,
-            "rag_sources": rag_sources,
+            "rag_sources": [],
             "mysql_sources": [],
-            "tools_invoked": tools_invoked,
+            "tools_invoked": [],
             "intent": intent_type,
-            "rag_context_attached": bool(rag_sources),
+            "rag_context_attached": False,
+            "architecture_indicator": "General Knowledge · Gemma 4",
+            "requested_model": meta.get("requested_model", "google/gemma-4-31b-it"),
+            "actual_model": meta.get("actual_model", "google/gemma-4-31b-it"),
+            "is_fallback": meta.get("is_fallback", False),
         }
 
         if ChatbotConversation is not None and clean_msg and success_status:
@@ -570,8 +549,8 @@ def query_rag_chatbot(
                     intent=intent_type,
                     confidence=0.95,
                     chat_mode="general",
-                    tools_invoked=tools_invoked,
-                    rag_sources=rag_sources,
+                    tools_invoked=[],
+                    rag_sources=[],
                 )
             except Exception:
                 pass
@@ -685,5 +664,6 @@ def query_rag_chatbot(
     response["tools_invoked"] = all_tools
     response["patient_images"] = patient_images_list
     response["rag_context_attached"] = bool(rag_sources or mysql_sources)
+    response["architecture_indicator"] = "ChromaDB Knowledge + Gemma 4"
 
     return response

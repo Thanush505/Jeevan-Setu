@@ -30,7 +30,7 @@
           label: 'Alerts',
           href: '../Nurse_alerts/Nurse_alerts.html',
           match: ['nurse_alerts', 'alerts'],
-          badge: '35',
+          hasBadge: true,
           icon: 'notifications'
         },
         {
@@ -46,6 +46,13 @@
           href: '../Nurse_enter_vitals/Nurse_enter_vitals.html',
           match: ['nurse_enter_vitals', 'enter_vitals', 'vitals'],
           icon: 'vital_signs'
+        },
+        {
+          id: 'medication_mar',
+          label: 'Medication MAR',
+          href: '../Nurse_medication_log/Nurse_medication_log.html',
+          match: ['nurse_medication_log', 'medication_mar'],
+          icon: 'medication'
         },
         {
           id: 'nursing_notes',
@@ -75,6 +82,7 @@
     }
     if (path.includes('nurse_patient_monitoring')) return 'patient_monitoring';
     if (path.includes('nurse_enter_vitals')) return 'enter_vitals';
+    if (path.includes('nurse_medication_log')) return 'medication_mar';
     if (path.includes('nurse_nursing_notes')) return 'nursing_notes';
     if (path.includes('nurse_patient_summary_ai') || path.includes('patient_summary_ai')) return 'patient_summary_ai';
     if (path.includes('nurse_settings') || path.includes('settings')) return 'settings';
@@ -96,21 +104,49 @@
   }
 
   function getStoredNurseUser() {
+    if (window.JeevanSetuPortalHeader && typeof window.JeevanSetuPortalHeader.getStoredPortalUser === 'function') {
+      const u = window.JeevanSetuPortalHeader.getStoredPortalUser('nurse');
+      if (u && String(u.role || '').toLowerCase() === 'nurse') {
+        const nd = u.nurse_details || {};
+        return {
+          id: u.id || u.user_id,
+          name: u.full_name || u.name || u.username || 'Nurse',
+          username: u.username || 'nurse',
+          role: 'Staff Nurse',
+          ward: u.ward || nd.ward_assignment || u.department || 'Ward',
+          email: u.email || `${u.username || 'nurse'}@jeevansetu.in`,
+          avatar: u.avatar || DEFAULT_NURSE_AVATAR
+        };
+      }
+    }
     try {
-      const raw = localStorage.getItem('jeevan_setu_user') || sessionStorage.getItem('jeevan_setu_user');
-      if (raw) {
-        const u = JSON.parse(raw);
-        if (u.role && u.role.toLowerCase() === 'nurse') {
-          const nd = u.nurse_details || {};
-          return {
-            id: u.id || u.user_id,
-            name: u.full_name || u.name || u.username || 'Nurse',
-            username: u.username || 'nurse',
-            role: 'Staff Nurse',
-            ward: u.ward || nd.ward_assignment || u.department || 'Ward',
-            email: u.email || `${u.username || 'nurse'}@jeevansetu.in`,
-            avatar: u.avatar || DEFAULT_NURSE_AVATAR
-          };
+      const token = getNurseAuthToken();
+      let payloadSub = null;
+      if (token && token.split('.').length === 3) {
+        try {
+          const p = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+          if (p.sub != null) payloadSub = String(p.sub);
+        } catch (e) { }
+      }
+      for (const store of [localStorage, sessionStorage]) {
+        for (const key of ['jeevan_setu_nurse_user', 'jeevan_setu_user']) {
+          const raw = store.getItem(key);
+          if (!raw) continue;
+          const u = JSON.parse(raw);
+          if (u && String(u.role || '').toLowerCase() === 'nurse') {
+            const uid = u.id != null ? String(u.id) : (u.user_id != null ? String(u.user_id) : null);
+            if (payloadSub && uid && payloadSub !== uid) continue;
+            const nd = u.nurse_details || {};
+            return {
+              id: u.id || u.user_id,
+              name: u.full_name || u.name || u.username || 'Nurse',
+              username: u.username || 'nurse',
+              role: 'Staff Nurse',
+              ward: u.ward || nd.ward_assignment || u.department || 'Ward',
+              email: u.email || `${u.username || 'nurse'}@jeevansetu.in`,
+              avatar: u.avatar || DEFAULT_NURSE_AVATAR
+            };
+          }
         }
       }
     } catch (e) {
@@ -129,47 +165,71 @@
 
   async function syncLiveNurseHeader() {
     try {
-      const token = localStorage.getItem('jeevan_setu_token') || sessionStorage.getItem('jeevan_setu_token') || '';
-      const headers = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = 'Bearer ' + token;
+      const token = getNurseAuthToken();
+      if (!token) {
+        if (!window.location.pathname.toLowerCase().includes('login')) {
+          window.location.href = '../../Login/Login.html';
+        }
+        return;
+      }
 
-      const res = await fetch('/api/v1/auth/me', { headers });
+      if (window.JeevanSetuPortalHeader) {
+        const user = await window.JeevanSetuPortalHeader.syncLivePortalProfile(true);
+        if (user && user.role && user.role.toLowerCase() === 'nurse') {
+          const nd = user.nurse_details || {};
+          currentNurseAvailability = (user.availability || nd.availability || 'active').toLowerCase() === 'inactive' ? 'inactive' : 'active';
+          updateNurseAvailabilityUI(currentNurseAvailability, false);
+        }
+        return;
+      }
+
+      const headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
+
+      const res = await fetch('/api/v1/auth/me', { headers, cache: 'no-store' });
+      if (res.status === 401 || res.status === 403) {
+        if (!window.location.pathname.toLowerCase().includes('login')) {
+          window.location.href = '../../Login/Login.html';
+        }
+        return;
+      }
       if (res.ok) {
         const json = await res.json();
         if (json.success && json.data && json.data.role && json.data.role.toLowerCase() === 'nurse') {
           const u = json.data;
           const nd = u.nurse_details || {};
-          const name = u.full_name || u.username || 'Nurse';
+          const name = u.full_name || u.username || 'Staff Nurse';
           const ward = u.ward || nd.ward_assignment || u.department || 'Ward';
           const avatar = u.avatar || DEFAULT_NURSE_AVATAR;
 
-          // Sync storage
-          localStorage.setItem('jeevan_setu_user', JSON.stringify(u));
+          const store = localStorage.getItem('jeevan_setu_nurse_token') ? localStorage : sessionStorage;
+          store.setItem('jeevan_setu_nurse_user', JSON.stringify(u));
+          store.setItem('jeevan_setu_user', JSON.stringify(u));
 
-          // Update header DOM elements if present
-          document.querySelectorAll('.nurse-profile-name, #header-nurse-name, #topbar-nurse-name').forEach(el => {
+          document.querySelectorAll('.nurse-profile-name, #header-nurse-name, #topbar-nurse-name, #portal-profile-name, #portal-dropdown-name').forEach(el => {
             el.textContent = name;
           });
-          document.querySelectorAll('#header-nurse-ward, #topbar-nurse-ward').forEach(el => {
+          document.querySelectorAll('#header-nurse-ward, #topbar-nurse-ward, #portal-profile-subtitle').forEach(el => {
             el.textContent = ward;
           });
           document.querySelectorAll('#header-nurse-avatar, #topbar-nurse-avatar').forEach(el => {
             if (el.tagName === 'IMG') el.src = avatar;
           });
 
-          // Sync Availability
           if (u.availability) {
             currentNurseAvailability = u.availability;
           } else if (nd.availability) {
             currentNurseAvailability = nd.availability;
           }
           updateNurseAvailabilityUI(currentNurseAvailability, false);
+        } else if (json.success && json.data) {
+          window.location.href = '../../Login/Login.html';
         }
       }
     } catch (err) {
       console.warn('Nurse header sync warning:', err);
     }
   }
+  window.syncLiveNurseHeader = syncLiveNurseHeader;
 
   // --- Nurse Availability Management ---
   let currentNurseAvailability = 'active';
@@ -254,7 +314,7 @@
 
     const activeClasses = 'flex items-center gap-1.5 px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md transition-all duration-200 cursor-pointer shadow-xs bg-emerald-600 text-white border border-emerald-600 focus:outline-none';
     const inactiveSelectedClasses = 'flex items-center gap-1.5 px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md transition-all duration-200 cursor-pointer shadow-xs bg-rose-600 text-white border border-rose-600 focus:outline-none';
-    const unselectedClasses = 'flex items-center gap-1.5 px-2 sm:px-2.5 py-1 text-xs font-medium rounded-md transition-all duration-200 cursor-pointer text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 border border-transparent focus:outline-none';
+    const unselectedClasses = 'flex items-center gap-1.5 px-2 sm:px-2.5 py-1 text-xs font-medium rounded-md transition-all duration-200 cursor-pointer text-slate-400 hover:text-white hover:bg-white/10 border border-transparent focus:outline-none';
 
     if (status === 'inactive') {
       btnActive.className = unselectedClasses;
@@ -280,10 +340,22 @@
       btnInactive.classList.remove('opacity-60', 'cursor-not-allowed', 'pointer-events-none');
     }
 
-    // Update mobile avatar status dot
+    // Update mobile & common portal status indicators
     const mobileDot = document.getElementById('nurse-mobile-avatar-dot');
     if (mobileDot) {
-      mobileDot.className = `absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full ${status === 'active' ? 'bg-emerald-500' : 'bg-rose-500'} ring-2 ring-white`;
+      mobileDot.className = `absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full ${status === 'active' ? 'bg-emerald-500' : 'bg-rose-500'} ring-2 ring-[#0b1528]`;
+    }
+    const portalAvatarDot = document.getElementById('portal-avatar-online-dot');
+    if (portalAvatarDot) {
+      portalAvatarDot.className = `portal-avatar-online-dot ${status === 'active' ? 'bg-emerald-500' : 'bg-rose-500'}`;
+    }
+    const portalOnlineDot = document.getElementById('portal-online-dot');
+    if (portalOnlineDot) {
+      portalOnlineDot.className = `portal-profile-status-dot ${status === 'active' ? 'bg-emerald-400' : 'bg-rose-400'}`;
+    }
+    const portalOnlineLabel = document.getElementById('portal-online-label');
+    if (portalOnlineLabel) {
+      portalOnlineLabel.textContent = status === 'active' ? 'Online' : 'Offline';
     }
 
     // Update Row 3 status
@@ -298,7 +370,24 @@
   }
 
   function getNurseAuthToken() {
-    return localStorage.getItem('jeevan_setu_token') || localStorage.getItem('token') || sessionStorage.getItem('jeevan_setu_token') || sessionStorage.getItem('token') || '';
+    if (window.JeevanSetuPortalHeader && typeof window.JeevanSetuPortalHeader.getPortalToken === 'function') {
+      return window.JeevanSetuPortalHeader.getPortalToken('nurse');
+    }
+    const isNurseJwt = (t) => {
+      if (!t || typeof t !== 'string' || t.split('.').length !== 3) return false;
+      try {
+        const p = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+        if (p.exp && Date.now() >= p.exp * 1000) return false;
+        return String(p.role || '').toLowerCase() === 'nurse';
+      } catch (e) { return false; }
+    };
+    for (const store of [localStorage, sessionStorage]) {
+      for (const key of ['jeevan_setu_nurse_token', 'jeevan_setu_token', 'token']) {
+        const candidate = store.getItem(key);
+        if (isNurseJwt(candidate)) return candidate;
+      }
+    }
+    return '';
   }
 
   function escapeNurseModalHtml(str) {
@@ -761,44 +850,62 @@
       roleTitle: 'Nurse',
       targetStatus: targetStatus,
       onConfirm: async () => {
+        const token = getNurseAuthToken();
+        if (!token) {
+          updateNurseAvailabilityUI(currentNurseAvailability, false);
+          showNurseAvailabilityToast('Nurse session expired or missing. Please sign in again.', 'error');
+          setTimeout(() => {
+            if (!window.location.pathname.toLowerCase().includes('login')) {
+              window.location.href = '../../Login/Login.html';
+            }
+          }, 900);
+          throw new Error('Nurse authentication required.');
+        }
+
         isNurseAvailabilityUpdating = true;
         updateNurseAvailabilityUI(targetStatus, true);
 
-        const token = getNurseAuthToken();
         const res = await fetch('/api/nurse/availability', {
           method: 'PATCH',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': token ? `Bearer ${token}` : ''
+            'Accept': 'application/json',
+            'Authorization': `Bearer ${token}`
           },
           credentials: 'include',
           body: JSON.stringify({ availability: targetStatus })
         });
 
         const data = await res.json().catch(() => ({}));
+        const confirmedStatus = String(data.availability || (data.data && data.data.availability) || '').trim().toLowerCase();
 
-        if (res.ok && data.success) {
-          currentNurseAvailability = targetStatus;
-          updateNurseAvailabilityUI(targetStatus, false);
+        if (res.ok && data.success && (confirmedStatus === 'active' || confirmedStatus === 'inactive')) {
+          currentNurseAvailability = confirmedStatus;
+          updateNurseAvailabilityUI(confirmedStatus, false);
 
-          // Update cached user in storage
-          try {
-            const uStr = localStorage.getItem('jeevan_setu_user');
-            if (uStr) {
-              const u = JSON.parse(uStr);
-              u.availability = targetStatus;
-              if (u.nurse_details) u.nurse_details.availability = targetStatus;
-              localStorage.setItem('jeevan_setu_user', JSON.stringify(u));
-            }
-          } catch (e) { }
+          // Update cached user in storage with backend-confirmed availability
+          for (const store of [localStorage, sessionStorage]) {
+            try {
+              for (const key of ['jeevan_setu_nurse_user', 'jeevan_setu_user', 'user']) {
+                const uStr = store.getItem(key);
+                if (uStr) {
+                  const u = JSON.parse(uStr);
+                  if (key !== 'jeevan_setu_nurse_user' && u.role && String(u.role).toLowerCase() !== 'nurse') continue;
+                  u.availability = confirmedStatus;
+                  if (u.nurse_details) u.nurse_details.availability = confirmedStatus;
+                  store.setItem(key, JSON.stringify(u));
+                }
+              }
+            } catch (e) { }
+          }
 
-          const targetLabel = targetStatus === 'active' ? 'Active' : 'Inactive';
+          const targetLabel = confirmedStatus === 'active' ? 'Active' : 'Inactive';
           showNurseAvailabilityToast(`Nurse availability set to ${targetLabel}.`, 'success');
           isNurseAvailabilityUpdating = false;
         } else {
           isNurseAvailabilityUpdating = false;
           updateNurseAvailabilityUI(currentNurseAvailability, false);
-          const errorMsg = data.error || data.message || `Server returned status ${res.status}`;
+          const errorMsg = data.error || data.message || `Server returned status ${res.status} without confirmed availability`;
           showNurseAvailabilityToast(`Failed to update availability: ${errorMsg}`, 'error');
           throw new Error(errorMsg);
         }
@@ -811,13 +918,17 @@
 
   async function syncNurseAvailability() {
     if (isNurseAvailabilityUpdating) return;
+    const token = getNurseAuthToken();
+    if (!token) return;
     try {
-      const token = getNurseAuthToken();
-      const headers = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = 'Bearer ' + token;
       const res = await fetch('/api/nurse/availability', {
-        headers,
-        credentials: 'include'
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        cache: 'no-store'
       });
       if (res.ok) {
         const json = await res.json();
@@ -825,15 +936,20 @@
         if (avail && avail !== currentNurseAvailability && !isNurseAvailabilityUpdating) {
           currentNurseAvailability = avail;
           updateNurseAvailabilityUI(avail, false);
-          try {
-            const uStr = localStorage.getItem('jeevan_setu_user');
-            if (uStr) {
-              const u = JSON.parse(uStr);
-              u.availability = avail;
-              if (u.nurse_details) u.nurse_details.availability = avail;
-              localStorage.setItem('jeevan_setu_user', JSON.stringify(u));
-            }
-          } catch (e) { }
+          for (const store of [localStorage, sessionStorage]) {
+            try {
+              for (const key of ['jeevan_setu_nurse_user', 'jeevan_setu_user']) {
+                const uStr = store.getItem(key);
+                if (!uStr) continue;
+                const u = JSON.parse(uStr);
+                if (key === 'jeevan_setu_nurse_user' || String(u.role || '').toLowerCase() === 'nurse') {
+                  u.availability = avail;
+                  if (u.nurse_details) u.nurse_details.availability = avail;
+                  store.setItem(key, JSON.stringify(u));
+                }
+              }
+            } catch (e) { }
+          }
         }
       }
     } catch (e) {
@@ -847,6 +963,13 @@
       link.id = 'jeevan-responsive-unified-styles';
       link.rel = 'stylesheet';
       link.href = '/static/css/responsive_unified.css';
+      document.head.appendChild(link);
+    }
+    if (!document.getElementById('jeevan-portal-header-css')) {
+      const link = document.createElement('link');
+      link.id = 'jeevan-portal-header-css';
+      link.rel = 'stylesheet';
+      link.href = '/static/css/portal_header.css';
       document.head.appendChild(link);
     }
     if (!document.getElementById('jeevan-dropdown-enhancer-js')) {
@@ -863,41 +986,6 @@
     const style = document.createElement('style');
     style.id = 'nurse-unified-theme-styles';
     style.textContent = `
-      .nurse-top-header {
-        background-color: #ffffff !important;
-        border-bottom: 1px solid #e2e8f0 !important;
-        color: #0f172a !important;
-        height: 64px !important;
-        min-height: 64px !important;
-        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05) !important;
-      }
-      .nurse-header-search-wrap {
-        background-color: #f8fafc !important;
-        border: 1px solid #cbd5e1 !important;
-        transition: all 0.2s ease-in-out;
-      }
-      .nurse-header-search-wrap:focus-within {
-        border-color: #004ac6 !important;
-        box-shadow: 0 0 0 2px rgba(0, 74, 198, 0.18) !important;
-        background-color: #ffffff !important;
-      }
-      .nurse-ctrl-k-badge {
-        background-color: #f1f5f9 !important;
-        color: #64748b !important;
-        border: 1px solid #cbd5e1 !important;
-        font-family: inherit;
-        letter-spacing: 0.04em;
-      }
-      .nurse-dropdown-menu {
-        background-color: #ffffff !important;
-        border: 1px solid #e2e8f0 !important;
-        box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.15), 0 8px 10px -6px rgba(15, 23, 42, 0.1) !important;
-      }
-      .nurse-search-dropdown {
-        background-color: #ffffff !important;
-        border: 1px solid #cbd5e1 !important;
-        box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.2) !important;
-      }
       .sidebar-transition {
         transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
                     min-width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
@@ -1039,8 +1127,9 @@
 
     const currentActiveId = detectCurrentNursePage();
 
+    aside.id = 'nurse-sidebar';
     aside.setAttribute('data-purpose', 'sidebar');
-    aside.className = 'w-64 bg-[#0a1931] text-white flex flex-col flex-shrink-0 h-screen fixed left-0 top-0 z-50 select-none -translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out border-r border-slate-800';
+    aside.className = 'w-64 bg-[#0a1931] text-white flex flex-col flex-shrink-0 h-screen overflow-y-auto fixed left-0 top-0 z-50 select-none shadow-xl -translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out border-r border-slate-800';
 
     // Mobile backdrop
     let backdrop = document.getElementById('nurse-sidebar-backdrop');
@@ -1064,7 +1153,7 @@
             <p class="sidebar-brand-subtitle text-[9px] text-cyan-400 font-semibold tracking-wider uppercase font-['Inter']">ICU TO HDU TRANSFER DSS</p>
           </div>
         </div>
-        <button class="md:hidden text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer ml-auto" onclick="window.toggleMobileNurseSidebar();" aria-label="Close sidebar">
+        <button class="md:hidden text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer ml-auto" onclick="window.toggleMobileNurseSidebar(event);" aria-label="Close sidebar">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
         </button>
       </div>
@@ -1094,7 +1183,7 @@
                 <span class="material-symbols-outlined mr-3 text-[20px] ${iconClass} transition-colors flex-shrink-0">${item.icon}</span>
                 <span>${item.label}</span>
               </div>
-              ${item.badge ? `<span id="nurse-sidebar-${item.id}-badge" class="bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full ml-auto">${item.badge}</span>` : ''}
+              ${item.hasBadge ? `<span id="nurse-sidebar-${item.id}-badge" class="bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full ml-auto" style="display: none;">0</span>` : ''}
             </a>
           </li>
         `;
@@ -1151,359 +1240,27 @@
   function renderSharedNurseHeader() {
     injectNurseStyles();
 
-    if (detectCurrentNursePage() === 'patient_summary_ai') {
-      const user = getStoredNurseUser();
-      document.querySelectorAll('.nurse-profile-name, #header-nurse-name, #topbar-nurse-name').forEach(el => {
-        el.textContent = user.name;
-      });
-      document.querySelectorAll('#header-nurse-ward, #topbar-nurse-ward').forEach(el => {
-        el.textContent = user.ward;
-      });
+    if (window.JeevanSetuPortalHeader) {
+      window.JeevanSetuPortalHeader.renderCommonHeader('nurse');
       return;
     }
 
-    let header = document.querySelector('header.nurse-top-header, header[data-purpose="nurse-header"], header');
-    if (!header) {
-      const mainContainer = document.querySelector('main, .pl-64, .pl-0, body > div');
-      header = document.createElement('header');
-      if (mainContainer) {
-        mainContainer.insertBefore(header, mainContainer.firstChild);
-      } else {
-        document.body.insertBefore(header, document.body.firstChild);
-      }
+    if (!document.getElementById('jeevan-portal-header-js')) {
+      const scr = document.createElement('script');
+      scr.id = 'jeevan-portal-header-js';
+      scr.src = '/static/js/portal_header.js';
+      scr.onload = function () {
+        if (window.JeevanSetuPortalHeader) {
+          window.JeevanSetuPortalHeader.renderCommonHeader('nurse');
+          syncLiveNurseHeader();
+        }
+      };
+      document.head.appendChild(scr);
     }
-
-    header.className = 'nurse-top-header portal-header bg-white text-slate-900 border-b border-slate-200/90 h-16 flex items-center justify-between px-6 fixed top-0 left-0 md:left-64 right-0 z-40 shadow-sm transition-all duration-200';
-    header.setAttribute('data-purpose', 'nurse-header');
-
-    const user = getStoredNurseUser();
-    const isNurseActive = currentNurseAvailability === 'active';
-
-    header.innerHTML = `
-      <!-- ROW 1: [☰ Menu] [Nurse Station Branding] [Mobile Profile Avatar] -->
-      <div class="nurse-header-row-1 flex items-center justify-between w-full">
-        <!-- Left: Mobile Sidebar Hamburger Toggle + Nurse Station Brand -->
-        <div class="flex items-center gap-2.5 sm:gap-3 flex-shrink-0">
-          <button id="nurse-sidebar-toggle" class="md:hidden text-slate-600 hover:text-slate-900 p-1.5 rounded-lg hover:bg-slate-100 transition-colors focus:outline-none cursor-pointer" aria-label="Toggle menu">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path d="M4 6h16M4 12h16M4 18h16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
-            </svg>
-          </button>
-
-          <div class="flex items-center gap-2 sm:gap-2.5">
-            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-sm flex-shrink-0">
-              <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path d="M9 12h6m-3-3v6m9-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
-              </svg>
-            </div>
-            <div>
-              <h1 class="font-bold text-slate-900 text-sm sm:text-base leading-tight tracking-tight">Nurse Station</h1>
-            </div>
-          </div>
-        </div>
-
-        <!-- Right (Mobile Only): Profile Avatar with Online indicator -->
-        <div class="nurse-header-mobile-profile">
-          <div class="relative cursor-pointer p-0.5" id="nurse-mobile-avatar-trigger" title="${escapeHtml(user.name)} (${escapeHtml(user.ward)})">
-            <img id="nurse-mobile-avatar-img" class="w-8 h-8 rounded-full object-cover ring-2 ring-blue-500/50 shadow-sm" src="${user.avatar}" alt="${escapeHtml(user.name)}" onerror="this.onerror=null; this.src='../nurse_avatar.jpg';" />
-            <span id="nurse-mobile-avatar-dot" class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full ${isNurseActive ? 'bg-emerald-500' : 'bg-rose-500'} ring-2 ring-white"></span>
-          </div>
-        </div>
-      </div>
-
-      <!-- ROW 2: [Search Box] [Active/Inactive Availability] [Notifications] [Sync Indicator] [Desktop Profile] -->
-      <div class="nurse-header-row-2 flex items-center justify-between w-full">
-        <!-- Left: Live Patient Search with CTRL+K -->
-        <div class="relative flex-1 max-w-[130px] sm:max-w-xs md:max-w-md mr-2" id="nurse-search-container">
-          <div class="nurse-header-search-wrap flex items-center rounded-lg px-2.5 sm:px-3 py-1.5 w-full relative">
-            <svg class="w-4 h-4 text-slate-400 flex-shrink-0 mr-1.5 sm:mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
-            </svg>
-            <input 
-              id="nurse-global-search-input" 
-              class="w-full bg-transparent border-none outline-none text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:ring-0 p-0" 
-              placeholder="Search..." 
-              type="text"
-              autocomplete="off"
-              spellcheck="false"
-            />
-            <kbd class="nurse-ctrl-k-badge hidden sm:inline-block text-[10px] font-semibold text-slate-500 px-1.5 py-0.5 rounded ml-2 flex-shrink-0 select-none shadow-xs">CTRL + K</kbd>
-          </div>
-
-          <!-- Live Search Results Dropdown -->
-          <div id="nurse-search-results-dropdown" class="nurse-search-dropdown absolute left-0 right-0 top-full mt-2 rounded-xl border border-slate-200 bg-white p-2 shadow-2xl z-50 hidden max-h-[420px] overflow-y-auto">
-            <div id="nurse-search-results-content">
-              <!-- Populated dynamically via search API -->
-            </div>
-          </div>
-        </div>
-
-        <!-- Right: Availability + Sync + Notifications + Desktop Profile -->
-        <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0">
-          
-          <!-- Nurse Availability Selector (Active / Inactive) -->
-          <div id="nurse-availability-wrapper" class="flex items-center flex-shrink-0">
-            <div id="nurse-availability-container" class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 shadow-2xs select-none" data-availability="${currentNurseAvailability}">
-              <button id="nurse-btn-active" type="button" onclick="window.changeNurseAvailability('active')"
-                class="flex items-center gap-1.5 px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md transition-all duration-200 cursor-pointer shadow-xs ${isNurseActive ? 'bg-emerald-600 text-white border border-emerald-600' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 border border-transparent'} focus:outline-none" title="Set working availability to Active">
-                <span class="w-2 h-2 rounded-full ${isNurseActive ? 'bg-white animate-pulse' : 'bg-emerald-500 hidden'}"></span>
-                <span>Active</span>
-              </button>
-              <button id="nurse-btn-inactive" type="button" onclick="window.changeNurseAvailability('inactive')"
-                class="flex items-center gap-1.5 px-2 sm:px-2.5 py-1 text-xs font-medium rounded-md transition-all duration-200 cursor-pointer ${!isNurseActive ? 'bg-rose-600 text-white border border-rose-600' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 border border-transparent'} focus:outline-none" title="Set working availability to Inactive">
-                <span class="w-2 h-2 rounded-full ${!isNurseActive ? 'bg-white animate-pulse' : 'bg-rose-500 hidden'}"></span>
-                <span>Inactive</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Notifications Bell Button & Dropdown -->
-          <div class="relative" id="nurse-notifications-container">
-            <button id="nurse-notifications-btn" class="relative p-1.5 sm:p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer focus:outline-none" title="Notifications">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
-              </svg>
-              <span id="nurse-notif-badge" class="absolute -top-1 -right-1 bg-red-600 text-white text-[10px] font-bold h-4 min-w-[16px] px-1 flex items-center justify-center rounded-full border border-white shadow-sm" style="display: none;">0</span>
-            </button>
-
-            <!-- Notifications Dropdown Panel -->
-            <div id="nurse-notifications-dropdown" class="nurse-dropdown-menu absolute right-0 top-full mt-2 w-80 sm:w-96 rounded-xl border border-slate-200 bg-white p-0 shadow-2xl z-50 hidden overflow-hidden">
-              <div class="p-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-                <div class="flex items-center space-x-2">
-                  <span class="text-sm font-bold text-slate-900">Notifications</span>
-                  <span id="nurse-notif-count-pill" class="text-[10px] bg-blue-100 text-blue-700 font-semibold px-2 py-0.5 rounded-full border border-blue-200">Live</span>
-                </div>
-                <button id="nurse-mark-read-btn" class="text-xs text-blue-600 hover:text-blue-800 transition-colors font-medium cursor-pointer">Mark all as read</button>
-              </div>
-              <div id="nurse-notifications-list" class="max-h-72 overflow-y-auto divide-y divide-slate-100">
-                <!-- Live notifications injected here -->
-              </div>
-              <div class="p-2.5 bg-slate-50 border-t border-slate-200 text-center">
-                <a href="../Nurse_alerts/Nurse_alerts.html" class="text-xs text-blue-600 hover:text-blue-800 font-medium transition-colors block py-1">View All Alerts &rarr;</a>
-              </div>
-            </div>
-          </div>
-
-          <!-- Live Data Freshness & Sync Indicator -->
-          <div id="nurse-sync-indicator-wrap" class="flex items-center">
-            <div id="nurse-sync-indicator" class="js-sync-indicator inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 cursor-pointer select-none transition-all shadow-xs hover:bg-emerald-500/20" title="Data automatically refreshing every 5s • Click to sync now">
-              <span data-sync-dot class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span data-sync-text id="nurse-sync-text">Live</span>
-            </div>
-          </div>
-
-          <!-- Nurse Desktop Profile Trigger & Dropdown (Hidden on mobile via responsive_unified.css) -->
-          <div class="nurse-header-desktop-profile relative" id="nurse-profile-container">
-            <div id="nurse-profile-trigger" class="flex items-center gap-2.5 sm:gap-3 cursor-pointer p-1 rounded-lg hover:bg-slate-100 transition-colors select-none">
-              <div class="text-right hidden sm:block">
-                <p id="header-nurse-name" class="text-xs sm:text-sm font-bold text-slate-900 leading-tight nurse-profile-name">${escapeHtml(user.name)}</p>
-                <p id="header-nurse-ward" class="text-[11px] font-medium text-slate-500 leading-tight mt-0.5">${escapeHtml(user.ward)}</p>
-              </div>
-              <div class="w-9 h-9 rounded-full overflow-hidden ring-2 ring-blue-600/30 bg-blue-50 flex items-center justify-center flex-shrink-0">
-                <img id="header-nurse-avatar" alt="Avatar" class="w-full h-full object-cover" src="${user.avatar}" onerror="this.onerror=null; this.src='../nurse_avatar.jpg';"/>
-              </div>
-              <svg id="header-nurse-chevron" class="w-4 h-4 text-slate-400 transition-transform duration-200 hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path d="M19 9l-7 7-7-7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
-              </svg>
-            </div>
-
-            <!-- Profile Dropdown Menu -->
-            <div id="nurse-profile-dropdown" class="nurse-dropdown-menu absolute right-0 top-full mt-2 w-64 rounded-xl border border-slate-200 bg-white p-2 shadow-2xl z-50 hidden">
-              <!-- User Summary -->
-              <div class="px-3 py-2.5 border-b border-slate-100 mb-1">
-                <p class="text-xs font-bold text-slate-900">${escapeHtml(user.name)}</p>
-                <p class="text-[11px] text-slate-500 truncate">${escapeHtml(user.email)}</p>
-                <div class="mt-1.5 flex items-center gap-1.5">
-                  <span class="inline-block text-[10px] bg-blue-50 text-blue-700 font-semibold px-2 py-0.5 rounded-full border border-blue-200">${escapeHtml(user.role)}</span>
-                  <span class="inline-block text-[10px] bg-emerald-50 text-emerald-700 font-semibold px-2 py-0.5 rounded-full border border-emerald-200">${escapeHtml(user.ward)}</span>
-                </div>
-              </div>
-
-              <!-- Navigation Links -->
-              <a href="../Nurse_my_patients/Nurse_my_patients.html" class="flex items-center space-x-2.5 px-3 py-2 text-xs text-slate-700 hover:text-blue-700 hover:bg-blue-50/60 rounded-lg transition-colors">
-                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
-                <span>My Patients</span>
-              </a>
-
-              <a href="../nurse_patient_monitoring/nurse_patient_monitoring.html" class="flex items-center space-x-2.5 px-3 py-2 text-xs text-slate-700 hover:text-blue-700 hover:bg-blue-50/60 rounded-lg transition-colors">
-                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
-                <span>Patient Monitoring</span>
-              </a>
-
-              <a href="../Nurse_enter_vitals/Nurse_enter_vitals.html" class="flex items-center space-x-2.5 px-3 py-2 text-xs text-slate-700 hover:text-blue-700 hover:bg-blue-50/60 rounded-lg transition-colors">
-                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
-                <span>Enter Vitals</span>
-              </a>
-
-              <a href="../Nurse_settings/Nurse_settings.html" class="flex items-center space-x-2.5 px-3 py-2 text-xs text-slate-700 hover:text-blue-700 hover:bg-blue-50/60 rounded-lg transition-colors">
-                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
-                <span>Account Settings</span>
-              </a>
-
-              <div class="border-t border-slate-100 my-1"></div>
-
-              <a href="javascript:alert('Jeevan Setu Nurse Help: Contact Nurse In-Charge or IT Support at Ext. 204');" class="flex items-center space-x-2.5 px-3 py-2 text-xs text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg transition-colors">
-                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
-                <span>Help &amp; Guidelines</span>
-              </a>
-
-              <div class="border-t border-slate-100 my-1"></div>
-
-              <!-- Logout -->
-              <button onclick="window.logoutNurse()" class="w-full text-left flex items-center space-x-2.5 px-3 py-2 text-xs text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors cursor-pointer">
-                <svg class="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-                <span class="font-semibold">Sign Out</span>
-              </button>
-            </div>
-          </div>
-
-        </div>
-      </div>
-
-      <!-- ROW 3: Secondary info (Nurse Name • Ward • Duty Status) -->
-      <div class="nurse-header-row-3 flex items-center justify-between w-full text-[11px] pt-1 text-slate-500 border-t border-slate-200">
-        <span id="nurse-row3-name-ward" class="truncate font-medium text-slate-700">${escapeHtml(user.name)} • ${escapeHtml(user.ward)}</span>
-        <span id="nurse-row3-status" class="flex items-center gap-1.5 font-semibold ${isNurseActive ? 'text-emerald-600' : 'text-rose-600'}">
-          <span class="w-1.5 h-1.5 rounded-full ${isNurseActive ? 'bg-emerald-500' : 'bg-rose-500'} animate-pulse"></span>
-          <span>${isNurseActive ? 'Duty Active' : 'Duty Inactive'}</span>
-        </span>
-      </div>
-    `;
-
-    setupNurseHeaderInteractions();
-    fetchLiveNurseNotifications();
   }
 
   function setupNurseHeaderInteractions() {
-    // 1. Mobile Sidebar Toggle
-    const sidebarToggle = document.getElementById('nurse-sidebar-toggle');
-    if (sidebarToggle) {
-      sidebarToggle.addEventListener('click', (e) => {
-        e.preventDefault();
-        window.toggleMobileNurseSidebar();
-      });
-    }
-
-    // 1b. Mobile Profile Avatar Toggle
-    const mobileAvatarTrigger = document.getElementById('nurse-mobile-avatar-trigger');
-    if (mobileAvatarTrigger) {
-      mobileAvatarTrigger.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const dropdown = document.getElementById('nurse-profile-dropdown');
-        if (dropdown) dropdown.classList.toggle('hidden');
-      });
-    }
-
-    // 2. CTRL + K Shortcut Listener
-    document.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
-        e.preventDefault();
-        const searchInput = document.getElementById('nurse-global-search-input');
-        if (searchInput) {
-          searchInput.focus();
-          searchInput.select();
-          openNurseSearchDropdown();
-        }
-      }
-      if (e.key === 'Escape') {
-        closeAllNurseHeaderDropdowns();
-      }
-    });
-
-    // 3. Search Input & Autocomplete
-    const searchInput = document.getElementById('nurse-global-search-input');
-    const searchDropdown = document.getElementById('nurse-search-results-dropdown');
-    let searchDebounceTimer = null;
-
-    if (searchInput) {
-      searchInput.addEventListener('focus', () => {
-        openNurseSearchDropdown();
-      });
-
-      searchInput.addEventListener('input', (e) => {
-        const query = e.target.value.trim();
-        clearTimeout(searchDebounceTimer);
-        searchDebounceTimer = setTimeout(() => {
-          performNursePatientSearch(query);
-        }, 200);
-      });
-
-      // Keyboard navigation
-      searchInput.addEventListener('keydown', (e) => {
-        const items = searchDropdown ? searchDropdown.querySelectorAll('.nurse-search-item') : [];
-        if (!items.length) return;
-
-        let activeIdx = Array.from(items).findIndex(el => el.classList.contains('bg-slate-100'));
-
-        if (e.key === 'ArrowDown') {
-          e.preventDefault();
-          if (activeIdx >= 0) items[activeIdx].classList.remove('bg-slate-100');
-          activeIdx = (activeIdx + 1) % items.length;
-          items[activeIdx].classList.add('bg-slate-100');
-          items[activeIdx].scrollIntoView({ block: 'nearest' });
-        } else if (e.key === 'ArrowUp') {
-          e.preventDefault();
-          if (activeIdx >= 0) items[activeIdx].classList.remove('bg-slate-100');
-          activeIdx = (activeIdx - 1 + items.length) % items.length;
-          items[activeIdx].classList.add('bg-slate-100');
-          items[activeIdx].scrollIntoView({ block: 'nearest' });
-        } else if (e.key === 'Enter') {
-          if (activeIdx >= 0 && items[activeIdx]) {
-            e.preventDefault();
-            items[activeIdx].click();
-          }
-        }
-      });
-    }
-
-    // 4. Notifications Dropdown Toggle
-    const notifBtn = document.getElementById('nurse-notifications-btn');
-    const notifDropdown = document.getElementById('nurse-notifications-dropdown');
-    if (notifBtn && notifDropdown) {
-      notifBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const isHidden = notifDropdown.classList.contains('hidden');
-        closeAllNurseHeaderDropdowns();
-        if (isHidden) notifDropdown.classList.remove('hidden');
-      });
-    }
-
-    const markReadBtn = document.getElementById('nurse-mark-read-btn');
-    if (markReadBtn) {
-      markReadBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        markAllNurseNotificationsRead();
-      });
-    }
-
-    // 5. Profile Dropdown Toggle
-    const profileTrigger = document.getElementById('nurse-profile-trigger');
-    const profileDropdown = document.getElementById('nurse-profile-dropdown');
-    const profileChevron = document.getElementById('header-nurse-chevron');
-    if (profileTrigger && profileDropdown) {
-      profileTrigger.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const isHidden = profileDropdown.classList.contains('hidden');
-        closeAllNurseHeaderDropdowns();
-        if (isHidden) {
-          profileDropdown.classList.remove('hidden');
-          if (profileChevron) profileChevron.classList.add('rotate-180');
-        }
-      });
-    }
-
-    // Click outside to close
-    document.addEventListener('click', (e) => {
-      const searchContainer = document.getElementById('nurse-search-container');
-      const notifContainer = document.getElementById('nurse-notifications-container');
-      const profileContainer = document.getElementById('nurse-profile-container');
-
-      if (!searchContainer?.contains(e.target) &&
-        !notifContainer?.contains(e.target) &&
-        !profileContainer?.contains(e.target)) {
-        closeAllNurseHeaderDropdowns();
-      }
-    });
+    // Handled centrally by window.JeevanSetuPortalHeader
   }
 
   function closeAllNurseHeaderDropdowns() {
@@ -1585,7 +1342,7 @@
     `;
 
     try {
-      const token = localStorage.getItem('jeevan_setu_token') || sessionStorage.getItem('jeevan_setu_token');
+      const token = getNurseAuthToken();
       const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
       const res = await fetch(`/patients/nurse-search?q=${encodeURIComponent(query)}`, { headers });
       const data = await res.json();
@@ -1659,7 +1416,7 @@
 
   async function fetchLiveNurseNotifications() {
     try {
-      const token = localStorage.getItem('jeevan_setu_token') || sessionStorage.getItem('jeevan_setu_token');
+      const token = getNurseAuthToken();
       const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
       const res = await fetch('/api/v1/notifications?limit=6', { headers });
       const data = await res.json();
@@ -1678,16 +1435,6 @@
           badge.style.display = 'flex';
         } else {
           badge.style.display = 'none';
-        }
-      }
-
-      const sidebarAlertsBadge = document.getElementById('nurse-sidebar-alerts-badge');
-      if (sidebarAlertsBadge) {
-        if (unreadCount > 0) {
-          sidebarAlertsBadge.textContent = unreadCount > 99 ? '99+' : unreadCount;
-          sidebarAlertsBadge.style.display = 'inline-block';
-        } else {
-          sidebarAlertsBadge.style.display = 'none';
         }
       }
 
@@ -1734,7 +1481,7 @@
 
   async function markAllNurseNotificationsRead() {
     try {
-      const token = localStorage.getItem('jeevan_setu_token') || sessionStorage.getItem('jeevan_setu_token');
+      const token = getNurseAuthToken();
       const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
       await fetch('/api/v1/notifications/read-all', { method: 'POST', headers });
       fetchLiveNurseNotifications();
@@ -1764,10 +1511,19 @@
     }
   }
 
-  window.toggleMobileNurseSidebar = function () {
-    const aside = document.querySelector('aside[data-purpose="sidebar"], aside.w-64, aside');
+  window.toggleMobileNurseSidebar = function (event) {
+    if (event) {
+      if (typeof event.stopPropagation === 'function') event.stopPropagation();
+      if (typeof event.preventDefault === 'function') event.preventDefault();
+    }
+    const aside = document.querySelector('#nurse-sidebar, aside[data-purpose="sidebar"], aside.w-64, aside');
     const backdrop = document.getElementById('nurse-sidebar-backdrop');
     if (!aside) return;
+
+    if (window.innerWidth > 1024) {
+      document.body.classList.toggle('nurse-sidebar-collapsed');
+      return;
+    }
 
     const isClosed = aside.classList.contains('-translate-x-full');
     if (isClosed) {
@@ -1781,9 +1537,21 @@
     }
   };
 
-  window.logoutNurse = function () {
-    localStorage.clear();
-    sessionStorage.clear();
+  window.logoutNurse = async function (event) {
+    if (event) event.preventDefault();
+    try {
+      const token = getNurseAuthToken();
+      const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+      await fetch('/api/v1/auth/logout', { method: 'POST', headers }).catch(() => { });
+      await fetch('/auth/logout', { method: 'POST' }).catch(() => { });
+    } catch (e) { }
+    if (window.JeevanSetuPortalHeader && typeof window.JeevanSetuPortalHeader.clearPortalSession === 'function') {
+      window.JeevanSetuPortalHeader.clearPortalSession('nurse');
+    } else {
+      for (const store of [localStorage, sessionStorage]) {
+        ['jeevan_setu_nurse_token', 'jeevan_setu_nurse_user', 'jeevan_setu_token', 'jeevan_setu_user', 'token', 'user', 'userName', 'user_id', 'role'].forEach(k => store.removeItem(k));
+      }
+    }
     window.location.href = '../../Login/Login.html';
   };
 
@@ -1805,28 +1573,34 @@
       });
     });
 
-    // 2. Alert Acknowledge & Response buttons
-    document.querySelectorAll('button').forEach(btn => {
-      const text = btn.textContent.trim().toLowerCase();
-      if (text.includes('acknowledge') || text.includes('respond now') || text.includes('mark administered') || text.includes('snooze') || text.includes('assign porter') || text.includes('review request')) {
-        if (!btn.hasAttribute('data-audit-bound')) {
-          btn.setAttribute('data-audit-bound', 'true');
-          btn.addEventListener('click', function (e) {
-            if (this.closest('form')) return;
-            const parentCard = this.closest('.bg-surface-container-low') || this.closest('.bg-surface') || this.closest('.rounded-xl');
-            if (parentCard) {
-              const prevText = this.innerHTML;
-              this.innerHTML = '<span class="inline-flex items-center gap-1 text-emerald-600 font-semibold"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg> Done</span>';
-              parentCard.style.opacity = '0.6';
-              setTimeout(() => {
-                this.innerHTML = prevText;
-                parentCard.style.opacity = '1';
-              }, 2500);
-            }
-          });
+    // 2. Alert Acknowledge & Response buttons (skip buttons with real wired onclick/handlers)
+    const pathLower = (window.location.pathname || '').toLowerCase();
+    if (!pathLower.includes('nurse_alerts') && !pathLower.includes('nurse_patient_monitoring')) {
+      document.querySelectorAll('button').forEach(btn => {
+        if (btn.hasAttribute('onclick') || btn.closest('[role="dialog"]') || btn.classList.contains('js-btn') || btn.type === 'submit') {
+          return;
         }
-      }
-    });
+        const text = btn.textContent.trim().toLowerCase();
+        if (text.includes('acknowledge') || text.includes('respond now') || text.includes('mark administered') || text.includes('snooze') || text.includes('assign porter') || text.includes('review request')) {
+          if (!btn.hasAttribute('data-audit-bound')) {
+            btn.setAttribute('data-audit-bound', 'true');
+            btn.addEventListener('click', function () {
+              if (this.closest('form')) return;
+              const parentCard = this.closest('.bg-surface-container-low') || this.closest('.bg-surface') || this.closest('.rounded-xl');
+              if (parentCard) {
+                const prevText = this.innerHTML;
+                this.innerHTML = '<span class="inline-flex items-center gap-1 text-emerald-600 font-semibold"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg> Done</span>';
+                parentCard.style.opacity = '0.6';
+                setTimeout(() => {
+                  this.innerHTML = prevText;
+                  parentCard.style.opacity = '1';
+                }, 2500);
+              }
+            });
+          }
+        }
+      });
+    }
 
     // 3. Nursing Notes "Save Note" action
     const saveNoteBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim().toLowerCase() === 'save note');
@@ -1897,6 +1671,16 @@
     updateNurseAvailabilityUI(currentNurseAvailability, false);
     auditNursePortalControls();
     syncLiveNurseHeader();
+    if (window.JeevanSetuPortalHeader) {
+      const cachedCount = typeof window.JeevanSetuPortalHeader.getLatestNurseActiveAlertsCount === 'function'
+        ? window.JeevanSetuPortalHeader.getLatestNurseActiveAlertsCount()
+        : null;
+      if (typeof cachedCount === 'number') {
+        window.JeevanSetuPortalHeader.updateNurseSidebarAlertBadge(cachedCount);
+      } else if (!window.__nurseAlertsPageOwnsBadgeSync && typeof window.JeevanSetuPortalHeader.syncNurseSidebarAlertBadge === 'function') {
+        window.JeevanSetuPortalHeader.syncNurseSidebarAlertBadge();
+      }
+    }
     if (window.AutoRefreshManager) {
       window.AutoRefreshManager.attachIndicator('#nurse-sync-indicator-wrap');
       window.AutoRefreshManager.start('nurse_availability_sync', syncNurseAvailability, 5000);

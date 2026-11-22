@@ -282,7 +282,7 @@ def test_combined_patient_and_knowledge_context_sections(
 
 
 # =============================================================================
-# TEST 4: General Chat with ChromaDB
+# TEST 4: General Chat is LLM-only (No ChromaDB retrieval)
 # =============================================================================
 
 def test_general_chat_with_chromadb(fictional_knowledge_chunks):
@@ -300,10 +300,11 @@ def test_general_chat_with_chromadb(fictional_knowledge_chunks):
     assert ctx["patient_context"] is None
     assert ctx["context_metadata"]["validation_status"] == "general_mode"
     assert ctx["context_metadata"]["patient_data_included"] is False
-    assert ctx["context_metadata"]["knowledge_chunks_included"] == 2
-    assert len(ctx["knowledge_context"]["chunks"]) == 2
+    assert ctx["context_metadata"]["knowledge_chunks_included"] == 0
+    assert len(ctx["knowledge_context"]["chunks"]) == 0
+    assert len(ctx["knowledge_context"]["sources"]) == 0
     assert "STRICT ISOLATION: NO PATIENT DATA ACCESSIBLE" in ctx["formatted_context"]
-    retriever_mock.assert_called_once()
+    retriever_mock.assert_not_called()
 
 
 # =============================================================================

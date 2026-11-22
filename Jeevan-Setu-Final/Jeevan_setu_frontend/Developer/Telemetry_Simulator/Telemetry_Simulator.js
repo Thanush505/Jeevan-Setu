@@ -21,7 +21,6 @@
   let selectedPatientIds = new Set();
   let currentSinglePatientId = null;
   let selectionMode = 'single'; // 'single' or 'multi'
-  let currentScenario = 'STABLE';
 
   // DOM Elements Cache
   const el = {};
@@ -58,20 +57,6 @@
     el.patientSearchInput = document.getElementById('patient-search-input');
     el.patientListContainer = document.getElementById('patient-list-container');
     el.selectedPatientsCounter = document.getElementById('selected-patients-counter');
-
-    el.scenarioSelectorGrid = document.getElementById('scenario-selector-grid');
-    el.manualInputsPanel = document.getElementById('manual-inputs-panel');
-    el.manualHr = document.getElementById('manual-hr');
-    el.manualRr = document.getElementById('manual-rr');
-    el.manualSbp = document.getElementById('manual-sbp');
-    el.manualTemp = document.getElementById('manual-temp');
-
-    el.btnStartSim = document.getElementById('btn-start-sim');
-    el.btnStartText = document.getElementById('btn-start-text');
-    el.btnStopSim = document.getElementById('btn-stop-sim');
-    el.btnStopText = document.getElementById('btn-stop-text');
-    el.btnSendOne = document.getElementById('btn-send-one');
-    el.btnSendOneText = document.getElementById('btn-send-one-text');
 
     el.singleMonitorSection = document.getElementById('single-patient-monitor-section');
     el.multiMonitorSection = document.getElementById('multi-patient-monitor-section');
@@ -143,11 +128,11 @@
         const json = await res.json();
         if (json.success && json.data) {
           if (json.data.authenticated) {
-            el.userDisplayName.textContent = json.data.full_name || json.data.username;
-            el.userDisplayRole.textContent = `ROLE: ${(json.data.role || 'USER').toUpperCase()}`;
+            if (el.userDisplayName) el.userDisplayName.textContent = json.data.full_name || json.data.username;
+            if (el.userDisplayRole) el.userDisplayRole.textContent = `ROLE: ${(json.data.role || 'USER').toUpperCase()}`;
           } else {
-            el.userDisplayName.textContent = 'Developer / Guest';
-            el.userDisplayRole.textContent = 'MODE: PUBLIC TESTING';
+            if (el.userDisplayName) el.userDisplayName.textContent = 'Developer / Guest';
+            if (el.userDisplayRole) el.userDisplayRole.textContent = 'MODE: PUBLIC TESTING';
           }
         }
       }
@@ -194,7 +179,7 @@
           <span>Loading authorized patients from database...</span>
         </div>`;
 
-      const res = await fetch('/api/v1/patients?status=admitted&limit=50', {
+      const res = await fetch('/api/v1/patients?status=admitted&scope=all&limit=100', {
         headers: getAuthHeaders(),
         credentials: 'same-origin'
       });
@@ -256,11 +241,10 @@
     patients.forEach(p => {
       const isSelected = selectedPatientIds.has(p.patient_id);
       const row = document.createElement('div');
-      row.className = `p-2.5 rounded-xl border cursor-pointer transition-all flex items-center justify-between text-xs select-none ${
-        isSelected 
-          ? 'bg-cyan-950/40 border-cyan-500/60 text-white shadow-sm' 
-          : 'bg-slate-900/60 border-slate-800 text-slate-300 hover:border-slate-700'
-      }`;
+      row.className = `p-2.5 rounded-xl border cursor-pointer transition-all flex items-center justify-between text-xs select-none ${isSelected
+        ? 'bg-cyan-950/40 border-cyan-500/60 text-white shadow-sm'
+        : 'bg-slate-900/60 border-slate-800 text-slate-300 hover:border-slate-700'
+        }`;
       row.dataset.patientId = p.patient_id;
 
       const pCode = p.patient_code || `P${String(p.patient_id).padStart(3, '0')}`;
@@ -289,11 +273,10 @@
           </div>
         </div>
         <div class="text-right">
-          <span class="text-[10px] px-2 py-0.5 rounded font-mono font-bold ${
-            (p.ews_score || 0) >= 7 ? 'bg-rose-950 text-rose-300 border border-rose-800/40' :
-            (p.ews_score || 0) >= 5 ? 'bg-amber-950 text-amber-300 border border-amber-800/40' :
+          <span class="text-[10px] px-2 py-0.5 rounded font-mono font-bold ${(p.ews_score || 0) >= 7 ? 'bg-rose-950 text-rose-300 border border-rose-800/40' :
+          (p.ews_score || 0) >= 5 ? 'bg-amber-950 text-amber-300 border border-amber-800/40' :
             'bg-emerald-950 text-emerald-300 border border-emerald-800/40'
-          }">
+        }">
             EWS: ${p.ews_score || 0}
           </span>
         </div>
@@ -317,6 +300,38 @@
     updateSelectionCounters();
   }
 
+  function getFilteredPatients() {
+    const query = (el.patientSearchInput && el.patientSearchInput.value ? el.patientSearchInput.value : '').toLowerCase().trim();
+    if (!query) return allPatients;
+    return allPatients.filter(p => {
+      const name = (p.name || '').toLowerCase();
+      const code = (p.patient_code || '').toLowerCase();
+      const bed = (p.bed_number || '').toLowerCase();
+      return name.includes(query) || code.includes(query) || bed.includes(query);
+    });
+  }
+
+  function syncMonitorPreviewToPatient(patientId) {
+    const pid = patientId ? parseInt(patientId, 10) : null;
+    const p = pid ? allPatients.find(item => item.patient_id === pid) : null;
+    if (!p) {
+      currentSinglePatientId = null;
+      if (el.singlePatientNameBadge) el.singlePatientNameBadge.textContent = 'No Patient Selected';
+      resetSingleTiles();
+      return;
+    }
+    currentSinglePatientId = pid;
+    const pCode = p.patient_code || `P${String(p.patient_id).padStart(3, '0')}`;
+    const bed = p.bed_number || 'ICU-Bed';
+    if (el.singlePatientNameBadge) el.singlePatientNameBadge.textContent = `${p.name} (${pCode} • ${bed})`;
+    const pState = engine.getPatient(pid);
+    if (pState) {
+      applySingleMonitorState(pState);
+    } else {
+      resetSingleTiles();
+    }
+  }
+
   function togglePatientSelection(patientId) {
     patientId = parseInt(patientId, 10);
     if (selectionMode === 'single') {
@@ -325,10 +340,15 @@
       if (selectedPatientIds.has(patientId)) {
         selectedPatientIds.delete(patientId);
         engine.stopPatient(patientId);
+        if (currentSinglePatientId === patientId) {
+          const fallbackPid = selectedPatientIds.size > 0 ? Array.from(selectedPatientIds)[0] : null;
+          syncMonitorPreviewToPatient(fallbackPid);
+        }
       } else {
         selectedPatientIds.add(patientId);
+        syncMonitorPreviewToPatient(patientId);
       }
-      renderPatientList(allPatients);
+      renderPatientList(getFilteredPatients());
       renderMultiPatientTable();
     }
   }
@@ -349,26 +369,73 @@
       }
     }
 
-    currentSinglePatientId = patientId;
     selectedPatientIds.clear();
     selectedPatientIds.add(patientId);
+    syncMonitorPreviewToPatient(patientId);
 
-    // Update single monitor display badge
-    const pCode = p.patient_code || `P${String(p.patient_id).padStart(3, '0')}`;
-    const bed = p.bed_number || 'ICU-Bed';
-    el.singlePatientNameBadge.textContent = `${p.name} (${pCode} • ${bed})`;
+    renderPatientList(getFilteredPatients());
+    renderMultiPatientTable();
+    updateSelectionCounters();
+  }
 
-    // Reset single tile display
-    const pState = engine.getPatient(patientId);
-    if (pState && pState.lastReading) {
+  function updatePatientListEwsBadge(patientId, pState) {
+    if (!pState || !pState.lastResponse || !pState.lastResponse.success) return;
+    const score = pState.lastResponse.total_score !== undefined ? pState.lastResponse.total_score : 0;
+    const pat = allPatients.find(item => parseInt(item.patient_id, 10) === parseInt(patientId, 10));
+    if (pat) {
+      pat.ews_score = score;
+      pat.condition = pState.lastResponse.condition;
+      pat.recommendation = pState.lastResponse.recommendation;
+    }
+    const row = el.patientListContainer ? el.patientListContainer.querySelector(`[data-patient-id="${patientId}"]`) : null;
+    if (!row) return;
+    const badge = row.querySelector('span[class*="px-2 py-0.5 rounded font-mono"]');
+    if (!badge) return;
+    badge.textContent = `EWS: ${score}`;
+    badge.className = `text-[10px] px-2 py-0.5 rounded font-mono font-bold ${score >= 5 ? 'bg-rose-950 text-rose-300 border border-rose-800/40' :
+      score >= 3 ? 'bg-amber-950 text-amber-300 border border-amber-800/40' :
+        'bg-emerald-950 text-emerald-300 border border-emerald-800/40'
+      }`;
+  }
+
+  function applySingleMonitorState(pState) {
+    if (!pState) return;
+    if (pState.lastReading) {
       updateSingleTiles(pState.lastReading);
+      if (el.singleLastTime) el.singleLastTime.textContent = pState.lastSentTime || pState.lastReading.timestamp || '--';
     } else {
       resetSingleTiles();
     }
 
-    renderPatientList(allPatients);
-    updateSelectionCounters();
-    updateButtonStates();
+    if (pState.lastResponse) {
+      if (pState.lastResponse.success) {
+        if (el.singleResponseBadge) {
+          el.singleResponseBadge.textContent = pState.lastResponse.fromDb ? 'DB Synced' : '✓ Transmitted';
+          el.singleResponseBadge.className = pState.lastResponse.fromDb
+            ? 'px-2 py-0.5 rounded bg-cyan-950 border border-cyan-500/40 text-cyan-300'
+            : 'px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500/40 text-emerald-300';
+        }
+        if (el.singleBackendEws) el.singleBackendEws.textContent = pState.lastResponse.total_score !== undefined ? pState.lastResponse.total_score : '--';
+        if (el.singleBackendCondition) el.singleBackendCondition.textContent = pState.lastResponse.condition || '--';
+        if (el.singleBackendRecommendation) el.singleBackendRecommendation.textContent = pState.lastResponse.recommendation || '--';
+      } else {
+        if (el.singleResponseBadge) {
+          el.singleResponseBadge.textContent = `✕ ${pState.lastResponse.error || 'Error'}`;
+          el.singleResponseBadge.className = 'px-2 py-0.5 rounded bg-rose-950 border border-rose-500/40 text-rose-300';
+        }
+        if (el.singleBackendEws) el.singleBackendEws.textContent = 'ERR';
+        if (el.singleBackendCondition) el.singleBackendCondition.textContent = 'Sync Failed';
+        if (el.singleBackendRecommendation) el.singleBackendRecommendation.textContent = pState.lastResponse.error || 'Backend Error';
+      }
+    } else {
+      if (el.singleBackendEws) el.singleBackendEws.textContent = '--';
+      if (el.singleBackendCondition) el.singleBackendCondition.textContent = '--';
+      if (el.singleBackendRecommendation) el.singleBackendRecommendation.textContent = '--';
+      if (el.singleResponseBadge) {
+        el.singleResponseBadge.textContent = 'Ready';
+        el.singleResponseBadge.className = 'px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300';
+      }
+    }
   }
 
   function updateSelectionCounters() {
@@ -377,53 +444,39 @@
   }
 
   function resetSingleTiles() {
-    el.tileHrVal.textContent = '--';
-    el.tileRrVal.textContent = '--';
-    el.tileSbpVal.textContent = '--';
-    el.tileTempVal.textContent = '--';
-    el.singleBackendEws.textContent = '--';
-    el.singleBackendCondition.textContent = '--';
-    el.singleBackendRecommendation.textContent = '--';
-    el.singleLastTime.textContent = '--';
-    el.singleResponseBadge.textContent = 'Ready';
-    el.singleResponseBadge.className = 'px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300';
+    if (el.tileHrVal) el.tileHrVal.textContent = '--';
+    if (el.tileRrVal) el.tileRrVal.textContent = '--';
+    if (el.tileSbpVal) el.tileSbpVal.textContent = '--';
+    if (el.tileTempVal) el.tileTempVal.textContent = '--';
+    if (el.singleBackendEws) el.singleBackendEws.textContent = '--';
+    if (el.singleBackendCondition) el.singleBackendCondition.textContent = '--';
+    if (el.singleBackendRecommendation) el.singleBackendRecommendation.textContent = '--';
+    if (el.singleLastTime) el.singleLastTime.textContent = '--';
+    if (el.singleResponseBadge) {
+      el.singleResponseBadge.textContent = 'Ready';
+      el.singleResponseBadge.className = 'px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300';
+    }
   }
 
   function updateSingleTiles(reading) {
-    el.tileHrVal.textContent = reading.heart_rate !== undefined ? reading.heart_rate : '--';
-    el.tileRrVal.textContent = reading.respiratory_rate !== undefined ? reading.respiratory_rate : '--';
-    el.tileSbpVal.textContent = reading.systolic_bp !== undefined ? reading.systolic_bp : '--';
-    el.tileTempVal.textContent = reading.temperature !== undefined ? reading.temperature : '--';
+    if (!reading) return;
+    if (el.tileHrVal) el.tileHrVal.textContent = reading.heart_rate !== undefined ? reading.heart_rate : '--';
+    if (el.tileRrVal) el.tileRrVal.textContent = reading.respiratory_rate !== undefined ? reading.respiratory_rate : '--';
+    if (el.tileSbpVal) el.tileSbpVal.textContent = reading.systolic_bp !== undefined ? reading.systolic_bp : '--';
+    if (el.tileTempVal) el.tileTempVal.textContent = reading.temperature !== undefined ? reading.temperature : '--';
   }
 
   function handlePatientUpdate(patientId, pState) {
-    // 1. Single mode updates
-    if (selectionMode === 'single' && currentSinglePatientId === patientId) {
-      if (pState.lastReading) {
-        updateSingleTiles(pState.lastReading);
-        el.singleLastTime.textContent = pState.lastSentTime || '--';
-      }
+    // Keep patient list EWS badge aligned
+    updatePatientListEwsBadge(patientId, pState);
 
-      if (pState.lastResponse) {
-        if (pState.lastResponse.success) {
-          el.singleResponseBadge.textContent = '✓ Transmitted';
-          el.singleResponseBadge.className = 'px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500/40 text-emerald-300';
-          el.singleBackendEws.textContent = pState.lastResponse.total_score !== undefined ? pState.lastResponse.total_score : '--';
-          el.singleBackendCondition.textContent = pState.lastResponse.condition || '--';
-          el.singleBackendRecommendation.textContent = pState.lastResponse.recommendation || '--';
-        } else {
-          el.singleResponseBadge.textContent = '✕ Error';
-          el.singleResponseBadge.className = 'px-2 py-0.5 rounded bg-rose-950 border border-rose-500/40 text-rose-300';
-        }
-      }
+    // Keep Live Patient Multi-Parameter Monitor synced with active/previewed patient if present
+    if (currentSinglePatientId === patientId) {
+      applySingleMonitorState(pState);
     }
 
-    // 2. Multi mode table row update
-    if (selectionMode === 'multi') {
-      updateMultiTableRow(pState);
-    }
-
-    updateButtonStates();
+    // Always update table row (both single and multi mode)
+    updateMultiTableRow(pState);
   }
 
   function handleMetricsUpdate(metrics) {
@@ -455,7 +508,7 @@
       el.multiPatientTableBody.innerHTML = `
         <tr>
           <td colspan="12" class="p-6 text-center text-slate-500 text-xs">
-            No patients selected. Select one or more patients from the left panel.
+            No patients selected. Select one or more patients from the Patient Selection panel above.
           </td>
         </tr>`;
       return;
@@ -469,103 +522,229 @@
     });
   }
 
-  function getScenarioBadgeClass(scenario) {
+  const ALL_SCENARIOS = [
+    { value: 'STABLE', label: 'Stable' },
+    { value: 'MODERATE', label: 'Moderate' },
+    { value: 'CRITICAL', label: 'Critical' },
+    { value: 'RECOVERY', label: 'Recovery' },
+    { value: 'MANUAL', label: 'Manual' }
+  ];
+
+  function normalizeScenarioName(scenario) {
     const s = (scenario || 'STABLE').toUpperCase();
+    if (s === 'GRADUAL_DETERIORATION' || s === 'DETERIORATION') return 'MODERATE';
+    return s;
+  }
+
+  function formatScenarioName(scenario) {
+    const s = normalizeScenarioName(scenario);
     switch (s) {
-      case 'STABLE': return 'scenario-badge-stable';
-      case 'MODERATE':
-      case 'GRADUAL_DETERIORATION': return 'scenario-badge-moderate';
-      case 'CRITICAL': return 'scenario-badge-critical';
-      case 'RECOVERY': return 'scenario-badge-recovery';
-      case 'MANUAL': return 'scenario-badge-manual';
-      default: return 'scenario-badge-stable';
+      case 'STABLE': return 'Stable';
+      case 'MODERATE': return 'Moderate';
+      case 'CRITICAL': return 'Critical';
+      case 'RECOVERY': return 'Recovery';
+      case 'MANUAL': return 'Manual';
+      default: return s.charAt(0) + s.slice(1).toLowerCase();
     }
   }
 
-  function getScenarioIcon(scenario) {
-    const s = (scenario || 'STABLE').toUpperCase();
+  function getScenarioTintClass(scenario) {
+    const s = normalizeScenarioName(scenario);
     switch (s) {
-      case 'STABLE': return '<span class="material-symbols-outlined text-[13px]">favorite</span>';
-      case 'MODERATE':
-      case 'GRADUAL_DETERIORATION': return '<span class="material-symbols-outlined text-[13px]">trending_down</span>';
-      case 'CRITICAL': return '<span class="material-symbols-outlined text-[13px]">crisis_alert</span>';
-      case 'RECOVERY': return '<span class="material-symbols-outlined text-[13px]">healing</span>';
-      case 'MANUAL': return '<span class="material-symbols-outlined text-[13px]">edit_note</span>';
-      default: return '<span class="material-symbols-outlined text-[13px]">favorite</span>';
+      case 'STABLE': return 'scenario-tint-stable';
+      case 'MODERATE': return 'scenario-tint-moderate';
+      case 'CRITICAL': return 'scenario-tint-critical';
+      case 'RECOVERY': return 'scenario-tint-recovery';
+      case 'MANUAL': return 'scenario-tint-manual';
+      default: return 'scenario-tint-stable';
     }
   }
 
-  function renderTransitionOptions(currentScenario) {
-    const current = (currentScenario || 'STABLE').toUpperCase();
-    const all = [
-      { id: 'STABLE', label: 'Stable (Healthy Baseline)' },
-      { id: 'MODERATE', label: 'Moderate (Deterioration)' },
-      { id: 'CRITICAL', label: 'Critical (Acute Severe)' },
-      { id: 'RECOVERY', label: 'Recovery (Stabilizing)' },
-      { id: 'MANUAL', label: 'Manual Parameters' }
-    ];
-
-    const targets = all.filter(item => item.id !== current && (current !== 'GRADUAL_DETERIORATION' || item.id !== 'MODERATE'));
-    return targets.map(item => `<option value="${item.id}">→ ${item.label}</option>`).join('');
-  }
-
-  function getNextWorsenScenario(currentScenario) {
-    const s = (currentScenario || 'STABLE').toUpperCase();
+  function getDefaultDestinationScenario(fromScenario) {
+    const s = normalizeScenarioName(fromScenario);
     if (s === 'STABLE') return 'MODERATE';
-    if (s === 'MODERATE' || s === 'GRADUAL_DETERIORATION') return 'CRITICAL';
-    if (s === 'RECOVERY') return 'MODERATE';
-    if (s === 'MANUAL') return 'MODERATE';
-    return null; // Already at highest deterioration
-  }
-
-  function getNextImproveScenario(currentScenario) {
-    const s = (currentScenario || 'STABLE').toUpperCase();
-    if (s === 'CRITICAL') return 'MODERATE';
-    if (s === 'MODERATE' || s === 'GRADUAL_DETERIORATION') return 'STABLE';
+    if (s === 'MODERATE') return 'CRITICAL';
+    if (s === 'CRITICAL') return 'RECOVERY';
     if (s === 'RECOVERY') return 'STABLE';
     if (s === 'MANUAL') return 'STABLE';
-    return null; // Already at stable baseline
+    return 'MODERATE';
   }
 
-  async function performScenarioTransition(patientId, targetScenario, reason) {
+  function renderAllScenarioOptions(selectedValue) {
+    const sel = normalizeScenarioName(selectedValue);
+    return ALL_SCENARIOS.map(opt =>
+      `<option value="${opt.value}" ${opt.value === sel ? 'selected' : ''}>${opt.label}</option>`
+    ).join('');
+  }
+
+  function renderTransitionFeedbackHtml(pState) {
+    if (pState.isTransitioning) {
+      const msg = (pState.lastTransitionStatus && pState.lastTransitionStatus.message) || 'Applying transition...';
+      return `<span class="text-cyan-400 flex items-center gap-1 font-medium"><span class="material-symbols-outlined text-[13px] animate-spin">sync</span> ${escapeHtml(msg)}</span>`;
+    }
+    if (pState.lastTransitionError) {
+      return `<span class="text-rose-400 font-semibold flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">error</span> ${escapeHtml(pState.lastTransitionError)}</span>`;
+    }
+
+    const curActual = normalizeScenarioName(pState.scenario);
+    const pendingFrom = pState._uiPendingFrom ? normalizeScenarioName(pState._uiPendingFrom) : curActual;
+    const pendingTo = pState._uiPendingTo ? normalizeScenarioName(pState._uiPendingTo) : null;
+
+    if (pendingTo && pendingFrom === pendingTo) {
+      return `<span class="text-amber-400 font-medium flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">warning</span> Select different From &amp; To scenarios</span>`;
+    }
+    if (pendingFrom !== curActual) {
+      return `<span class="text-amber-300 font-medium flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">info</span> Active: ${escapeHtml(formatScenarioName(curActual))} • Click Apply to start from ${escapeHtml(formatScenarioName(pendingFrom))}</span>`;
+    }
+
+    const prog = pState.scenarioEngine && pState.scenarioEngine.getTransitionProgress
+      ? pState.scenarioEngine.getTransitionProgress()
+      : null;
+
+    if (prog && prog.active && prog.step < prog.totalSteps) {
+      const fromLbl = formatScenarioName(prog.fromScenario);
+      const toLbl = formatScenarioName(prog.toScenario);
+      return `<span class="text-cyan-400 font-medium flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">trending_flat</span> Progressing: ${escapeHtml(fromLbl)} → ${escapeHtml(toLbl)} (Step ${prog.step}/${prog.totalSteps})</span>`;
+    }
+
+    const ts = pState.lastTransitionStatus;
+    if (ts && ts.state === 'warning') {
+      return `<span class="text-amber-400 font-medium flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">warning</span> ${escapeHtml(ts.message)}</span>`;
+    }
+    if (ts && ts.state === 'success') {
+      return `<span class="text-emerald-400 font-medium flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">check_circle</span> ${escapeHtml(ts.message)}</span>`;
+    }
+    return `<span class="text-slate-400">Active: ${escapeHtml(formatScenarioName(curActual))}</span>`;
+  }
+
+  function getManualValuesForTransition() {
+    return {
+      heart_rate: 75,
+      respiratory_rate: 16,
+      systolic_bp: 120,
+      temperature: 36.8
+    };
+  }
+
+  function escapeHtml(str) {
+    return String(str === null || str === undefined ? '' : str).replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+  }
+
+  function getEwsBadgeHtml(scoreText, ok) {
+    if (!ok && scoreText === '--') {
+      return '<span class="font-mono font-bold text-slate-300">--</span>';
+    }
+    if (!ok) {
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded font-mono font-bold text-rose-300 bg-rose-950/70 border border-rose-700/50">${escapeHtml(scoreText)}</span>`;
+    }
+    const s = Number(scoreText);
+    if (isNaN(s)) {
+      return '<span class="font-mono font-bold text-slate-300">--</span>';
+    }
+    const cls = s >= 5
+      ? 'text-rose-300 bg-rose-950/70 border border-rose-700/50'
+      : (s >= 3
+        ? 'text-amber-300 bg-amber-950/70 border border-amber-700/50'
+        : 'text-emerald-300 bg-emerald-950/70 border border-emerald-700/50');
+    return `<span class="inline-flex items-center px-2 py-0.5 rounded font-mono font-bold ${cls}">${escapeHtml(scoreText)}</span>`;
+  }
+
+  function formatVerificationCell(pState) {
+    const rb = pState.readBackVerification;
+    const ev = pState.ewsVerification;
+    if (!rb && !ev) {
+      return { text: '--', cls: 'font-mono text-[10px] cell-readback text-slate-400', title: 'Not verified yet' };
+    }
+    const parts = [];
+    let allPass = true;
+    let anyFail = false;
+    if (rb) {
+      parts.push(`DB:${rb.result}`);
+      if (rb.result !== 'PASS') { allPass = false; anyFail = true; }
+    }
+    if (ev) {
+      const evLabel = ev.status === 'VERIFIED' ? 'PASS' : ev.status;
+      parts.push(`EWS:${evLabel}`);
+      if (ev.status !== 'VERIFIED') { allPass = false; anyFail = true; }
+    }
+    const title = [rb && rb.reason, ev && ev.message].filter(Boolean).join(' | ');
+    const cls = `font-mono text-[10px] cell-readback font-bold ${anyFail ? 'text-rose-400' : (allPass ? 'text-emerald-400' : 'text-amber-400')
+      }`;
+    return { text: parts.join(' • '), cls, title };
+  }
+
+  async function performScenarioTransition(patientId, fromScenario, toScenario) {
     const pState = engine.getPatient(patientId);
     if (!pState) return;
 
-    const tr = document.getElementById(`multi-row-${patientId}`);
-    const statusEl = tr ? tr.querySelector('.cell-trans-status') : null;
-    const worsenBtn = tr ? tr.querySelector('.btn-stepper-worsen') : null;
-    const improveBtn = tr ? tr.querySelector('.btn-stepper-improve') : null;
-    const targetSelect = tr ? tr.querySelector('.transition-target-select') : null;
-    const applyBtn = tr ? tr.querySelector('.btn-apply-transition') : null;
+    const fromVal = normalizeScenarioName(fromScenario);
+    const toVal = normalizeScenarioName(toScenario);
+    const curActual = normalizeScenarioName(pState.scenario);
 
-    if (statusEl) {
-      statusEl.innerHTML = `<span class="text-amber-400 flex items-center gap-1"><span class="material-symbols-outlined text-[13px] animate-spin">sync</span> Transitioning to ${targetScenario}...</span>`;
+    if (!fromVal || !toVal || fromVal === toVal) {
+      pState.lastTransitionError = 'Please select different From and To scenarios.';
+      updateMultiTableRow(pState);
+      return { success: false, error: pState.lastTransitionError };
     }
-    if (worsenBtn) worsenBtn.disabled = true;
-    if (improveBtn) improveBtn.disabled = true;
-    if (targetSelect) targetSelect.disabled = true;
-    if (applyBtn) applyBtn.disabled = true;
+
+    pState._uiPendingFrom = null;
+    pState._uiPendingTo = null;
+    pState.lastTransitionError = null;
 
     try {
-      const res = await engine.transitionPatientScenario(patientId, targetScenario, reason);
-      const newScenario = res.data.current_scenario || targetScenario;
-
-      if (statusEl) {
-        statusEl.innerHTML = `<span class="text-emerald-400 font-semibold flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">check_circle</span> Transitioned to ${newScenario}</span>`;
+      // If the user explicitly selected a starting From scenario that differs from the
+      // patient's active simulation state, align the engine baseline explicitly first.
+      if (fromVal !== curActual) {
+        const alignRes = await engine.transitionPatientScenario(
+          patientId,
+          fromVal,
+          `Align starting state to ${fromVal}`,
+          {
+            immediate: true,
+            submitImmediate: false,
+            skipReschedule: true,
+            manualValues: fromVal === 'MANUAL' ? getManualValuesForTransition() : undefined
+          }
+        );
+        if (!alignRes || !alignRes.success) {
+          throw new Error((alignRes && alignRes.error) || `Failed to set starting state to ${fromVal}`);
+        }
       }
 
-      // If viewing this patient in single monitor mode, keep card selection aligned
-      if (currentSinglePatientId === patientId) {
-        currentScenario = newScenario;
-        document.querySelectorAll('.scenario-card').forEach(c => {
-          c.classList.toggle('border-cyan-500', c.dataset.scenario === newScenario);
-          c.classList.toggle('bg-cyan-950/40', c.dataset.scenario === newScenario);
-        });
+      // Apply target transition gradually (immediate: false preserves starting vitals and progresses in steps)
+      const res = await engine.transitionPatientScenario(
+        patientId,
+        toVal,
+        `Transition: ${fromVal} → ${toVal}`,
+        {
+          immediate: false,
+          submitImmediate: true,
+          manualValues: toVal === 'MANUAL' ? getManualValuesForTransition() : undefined
+        }
+      );
+
+      if (res && res.success) {
+        const prog = pState.scenarioEngine && pState.scenarioEngine.getTransitionProgress
+          ? pState.scenarioEngine.getTransitionProgress()
+          : null;
+        pState.lastTransitionError = null;
+        pState.lastTransitionStatus = {
+          state: 'success',
+          message: prog && prog.active
+            ? `Progressing: ${formatScenarioName(fromVal)} → ${formatScenarioName(toVal)} (Step ${prog.step}/${prog.totalSteps})`
+            : `✓ Applied ${formatScenarioName(fromVal)} → ${formatScenarioName(toVal)}`
+        };
       }
+      return res;
     } catch (err) {
-      if (statusEl) {
-        statusEl.innerHTML = `<span class="text-rose-400 font-semibold flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">error</span> ${err.message}</span>`;
-      }
+      pState.lastTransitionError = err.message;
+      pState.lastTransitionStatus = {
+        state: 'error',
+        message: err.message
+      };
+      return { success: false, error: err.message };
     } finally {
       updateMultiTableRow(pState);
     }
@@ -574,58 +753,75 @@
   function createMultiTableRow(pState) {
     const tr = document.createElement('tr');
     tr.id = `multi-row-${pState.patientId}`;
-    tr.className = `transition-colors hover:bg-slate-900/50 ${pState.isRunning ? 'table-row-running' : ''}`;
+    tr.className = `transition-colors hover:bg-slate-900/50 ${pState.isRunning ? 'table-row-running' : ''} whitespace-nowrap`;
 
     const p = pState.patient;
-    const pCode = p.patient_code || `P${String(p.patientId).padStart(3, '0')}`;
+    const pCode = p.patient_code || `P${String(pState.patientId).padStart(3, '0')}`;
     const bed = p.bed_number || 'ICU-Bed';
-    const normScen = (pState.scenario === 'GRADUAL_DETERIORATION' ? 'MODERATE' : pState.scenario) || 'STABLE';
+    const ward = p.ward_type || '';
+    const normScen = normalizeScenarioName(pState.scenario);
+    const initialFrom = pState._uiPendingFrom ? normalizeScenarioName(pState._uiPendingFrom) : normScen;
+    const initialTo = pState._uiPendingTo ? normalizeScenarioName(pState._uiPendingTo) : getDefaultDestinationScenario(initialFrom);
 
-    const canWorsen = getNextWorsenScenario(normScen) !== null && !pState.isTransitioning;
-    const canImprove = getNextImproveScenario(normScen) !== null && !pState.isTransitioning;
+    const verifCell = formatVerificationCell(pState);
+    const hasResp = !!pState.lastResponse;
+    const respOk = hasResp && pState.lastResponse.success;
+    const ewsText = hasResp ? (respOk && pState.lastResponse.total_score !== undefined ? pState.lastResponse.total_score : 'ERR') : '--';
+    const ewsHtml = getEwsBadgeHtml(ewsText, respOk || !hasResp);
+    const recText = hasResp ? (respOk ? (pState.lastResponse.recommendation || '--') : (pState.lastResponse.error || 'Error')) : '--';
 
     tr.innerHTML = `
-      <td class="p-3 font-bold text-white">${p.name}</td>
-      <td class="p-3 text-[11px] font-mono text-slate-400">${pCode} • ${bed}</td>
+      <td class="p-3 font-bold text-white">${escapeHtml(p.name)}</td>
+      <td class="p-3 text-[11px] font-mono text-slate-400">${escapeHtml(pCode)} • ${escapeHtml(bed)}${ward ? ` (${escapeHtml(ward)})` : ''}</td>
       <td class="p-3">
         <div class="scenario-transition-box" id="trans-box-${pState.patientId}">
-          <!-- Current Scenario & Quick Stepper Controls -->
-          <div class="flex items-center justify-between gap-1.5 flex-wrap">
+          <div class="flex items-center gap-1.5 flex-nowrap">
+            <!-- From: Selectable Starting Scenario Dropdown -->
             <div class="flex items-center gap-1">
-              <span class="text-[10px] text-slate-400 font-semibold uppercase">Current:</span>
-              <span class="scenario-badge ${getScenarioBadgeClass(normScen)} cell-current-scenario">
-                ${getScenarioIcon(normScen)}
-                <span>${normScen}</span>
-              </span>
+              <span class="text-slate-400 text-[11px] font-medium select-none">From:</span>
+              <div class="scenario-dropdown-wrap">
+                <select class="from-scenario-select scenario-dropdown ${getScenarioTintClass(initialFrom)}"
+                  data-patient-id="${pState.patientId}"
+                  aria-label="From scenario for ${escapeHtml(p.name)}"
+                  title="Starting scenario for ${escapeHtml(p.name)} (Current: ${formatScenarioName(normScen)})"
+                  ${pState.isTransitioning ? 'disabled' : ''}>
+                  ${renderAllScenarioOptions(initialFrom)}
+                </select>
+                <span class="scenario-dropdown-arrow material-symbols-outlined">expand_more</span>
+              </div>
             </div>
-            <div class="flex items-center gap-1">
-              <button class="btn-stepper btn-stepper-worsen" data-patient-id="${pState.patientId}" title="Deteriorate (Stable → Moderate → Critical)" ${!canWorsen ? 'disabled' : ''}>
-                <span class="material-symbols-outlined text-[13px]">trending_up</span>
-                <span>⚡ Worsen</span>
-              </button>
-              <button class="btn-stepper btn-stepper-improve" data-patient-id="${pState.patientId}" title="Improve (Critical → Moderate → Stable)" ${!canImprove ? 'disabled' : ''}>
-                <span class="material-symbols-outlined text-[13px]">trending_down</span>
-                <span>🌱 Improve</span>
-              </button>
-            </div>
-          </div>
 
-          <!-- Destination Target Dropdown & Apply Action -->
-          <div class="flex items-center gap-1.5 mt-1">
-            <span class="text-[10px] text-slate-400 font-semibold uppercase">To:</span>
-            <select class="transition-target-select flex-1 bg-slate-900 text-slate-200 text-[11px] rounded border border-slate-700 px-1.5 py-0.5 focus:border-cyan-500 focus:outline-none" data-patient-id="${pState.patientId}" ${pState.isTransitioning ? 'disabled' : ''}>
-              ${renderTransitionOptions(normScen)}
-            </select>
-            <button class="btn-apply-transition px-2 py-0.5 rounded text-[11px] font-bold bg-cyan-900 hover:bg-cyan-800 text-cyan-200 border border-cyan-700/60 transition-colors" data-patient-id="${pState.patientId}" ${pState.isTransitioning ? 'disabled' : ''}>
-              Apply
+            <span class="text-slate-500 font-bold text-xs select-none">→</span>
+
+            <!-- To: Selectable Destination Scenario Dropdown -->
+            <div class="flex items-center gap-1">
+              <span class="text-slate-400 text-[11px] font-medium select-none">To:</span>
+              <div class="scenario-dropdown-wrap">
+                <select class="to-scenario-select scenario-dropdown ${getScenarioTintClass(initialTo)}"
+                  data-patient-id="${pState.patientId}"
+                  aria-label="To scenario for ${escapeHtml(p.name)}"
+                  title="Destination scenario for ${escapeHtml(p.name)}"
+                  ${pState.isTransitioning ? 'disabled' : ''}>
+                  ${renderAllScenarioOptions(initialTo)}
+                </select>
+                <span class="scenario-dropdown-arrow material-symbols-outlined">expand_more</span>
+              </div>
+            </div>
+
+            <span class="text-slate-500 font-bold text-xs select-none">→</span>
+
+            <!-- Apply Button -->
+            <button class="btn-apply-transition"
+              data-patient-id="${pState.patientId}"
+              title="Apply gradual transition for ${escapeHtml(p.name)}"
+              ${pState.isTransitioning ? 'disabled' : ''}>
+              <span>Apply</span>
             </button>
           </div>
 
-          <!-- Transition Status Feedback -->
-          <div class="cell-trans-status text-[10px] text-slate-400 font-medium flex items-center gap-1 mt-0.5">
-            ${pState.isTransitioning 
-              ? '<span class="text-amber-400 flex items-center gap-1"><span class="material-symbols-outlined text-[13px] animate-spin">sync</span> Transitioning...</span>' 
-              : (pState.lastTransition ? `<span class="text-emerald-400 font-medium">✓ Authoritative: ${normScen}</span>` : '<span class="text-slate-500">Ready</span>')}
+          <!-- Feedback Status Message (compact) -->
+          <div class="transition-feedback-msg text-[10.5px] min-h-[14px] flex items-center gap-1">
+            ${renderTransitionFeedbackHtml(pState)}
           </div>
         </div>
       </td>
@@ -634,27 +830,19 @@
       <td class="p-3 font-mono font-bold text-amber-400 text-sm cell-sbp">${pState.lastReading ? pState.lastReading.systolic_bp : '--'}</td>
       <td class="p-3 font-mono font-bold text-pink-400 text-sm cell-temp">${pState.lastReading ? pState.lastReading.temperature : '--'}</td>
       <td class="p-3">
-        <span class="cell-status text-[10px] px-2 py-0.5 rounded font-bold uppercase ${
-          pState.isRunning 
-            ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/40' 
-            : 'bg-slate-900 text-slate-400 border border-slate-700'
-        }">
+        <span class="cell-status text-[10px] px-2 py-0.5 rounded font-bold uppercase ${pState.isRunning
+        ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/40'
+        : 'bg-slate-900 text-slate-400 border border-slate-700'
+      }">
           ${pState.isRunning ? 'Running' : 'Stopped'}
         </span>
       </td>
-      <td class="p-3 font-mono font-bold cell-ews text-slate-300">
-        ${pState.lastResponse && pState.lastResponse.total_score !== undefined ? pState.lastResponse.total_score : '--'}
-      </td>
-      <td class="p-3 text-[11px] cell-rec text-slate-300 truncate max-w-[140px]">
-        ${pState.lastResponse && pState.lastResponse.recommendation ? pState.lastResponse.recommendation : '--'}
-      </td>
-      <td class="p-3 font-mono text-[10px] cell-readback text-slate-400">
-        ${pState.readBackVerification ? pState.readBackVerification.result : '--'}
-      </td>
+      <td class="p-3 font-mono font-bold cell-ews text-slate-300">${ewsHtml}</td>
+      <td class="p-3 text-[11px] cell-rec text-slate-300 truncate max-w-[160px]" title="${escapeHtml(recText)}">${escapeHtml(recText)}</td>
+      <td class="${verifCell.cls}" title="${escapeHtml(verifCell.title)}">${escapeHtml(verifCell.text)}</td>
       <td class="p-3 text-right space-x-1">
-        <button class="btn-row-toggle px-2 py-1 rounded text-[11px] font-bold ${
-          pState.isRunning ? 'bg-rose-950 text-rose-300 hover:bg-rose-900 border border-rose-800/40' : 'bg-emerald-950 text-emerald-300 hover:bg-emerald-900 border border-emerald-800/40'
-        }" data-patient-id="${pState.patientId}">
+        <button class="btn-row-toggle px-2 py-1 rounded text-[11px] font-bold ${pState.isRunning ? 'bg-rose-950 text-rose-300 hover:bg-rose-900 border border-rose-800/40' : 'bg-emerald-950 text-emerald-300 hover:bg-emerald-900 border border-emerald-800/40'
+      }" data-patient-id="${pState.patientId}">
           ${pState.isRunning ? 'Stop' : 'Start'}
         </button>
         <button class="btn-row-sendone px-2 py-1 rounded text-[11px] bg-slate-800 text-cyan-300 hover:bg-slate-700 border border-slate-700" data-patient-id="${pState.patientId}" title="Send One Reading">
@@ -664,29 +852,48 @@
     `;
 
     // Row Event Listeners
-    const worsenBtn = tr.querySelector('.btn-stepper-worsen');
-    worsenBtn.addEventListener('click', () => {
-      const cur = pState.scenario === 'GRADUAL_DETERIORATION' ? 'MODERATE' : pState.scenario;
-      const next = getNextWorsenScenario(cur);
-      if (next) performScenarioTransition(pState.patientId, next, `Deterioration step: ${cur} → ${next}`);
-    });
-
-    const improveBtn = tr.querySelector('.btn-stepper-improve');
-    improveBtn.addEventListener('click', () => {
-      const cur = pState.scenario === 'GRADUAL_DETERIORATION' ? 'MODERATE' : pState.scenario;
-      const next = getNextImproveScenario(cur);
-      if (next) performScenarioTransition(pState.patientId, next, `Improvement step: ${cur} → ${next}`);
-    });
-
-    const targetSelect = tr.querySelector('.transition-target-select');
+    const fromSelect = tr.querySelector('.from-scenario-select');
+    const toSelect = tr.querySelector('.to-scenario-select');
     const applyBtn = tr.querySelector('.btn-apply-transition');
-    applyBtn.addEventListener('click', () => {
-      const target = targetSelect.value;
-      if (target) {
-        const cur = pState.scenario === 'GRADUAL_DETERIORATION' ? 'MODERATE' : pState.scenario;
-        performScenarioTransition(pState.patientId, target, `Manual transition: ${cur} → ${target}`);
-      }
-    });
+
+    if (fromSelect && toSelect && applyBtn) {
+      fromSelect.addEventListener('change', () => {
+        const chosenFrom = normalizeScenarioName(fromSelect.value);
+        pState._uiPendingFrom = chosenFrom;
+        pState.lastTransitionError = null;
+        fromSelect.className = `from-scenario-select scenario-dropdown ${getScenarioTintClass(chosenFrom)}`;
+        const feedbackEl = tr.querySelector('.transition-feedback-msg');
+        if (feedbackEl) feedbackEl.innerHTML = renderTransitionFeedbackHtml(pState);
+      });
+
+      toSelect.addEventListener('change', () => {
+        const chosenTo = normalizeScenarioName(toSelect.value);
+        pState._uiPendingTo = chosenTo;
+        pState.lastTransitionError = null;
+        toSelect.className = `to-scenario-select scenario-dropdown ${getScenarioTintClass(chosenTo)}`;
+        const feedbackEl = tr.querySelector('.transition-feedback-msg');
+        if (feedbackEl) feedbackEl.innerHTML = renderTransitionFeedbackHtml(pState);
+      });
+
+      applyBtn.addEventListener('click', async () => {
+        if (pState.isTransitioning) return;
+        const fromVal = normalizeScenarioName(fromSelect.value);
+        const toVal = normalizeScenarioName(toSelect.value);
+
+        if (!fromVal || !toVal || fromVal === toVal) {
+          pState.lastTransitionError = 'Please select different From and To scenarios.';
+          updateMultiTableRow(pState);
+          return;
+        }
+
+        applyBtn.disabled = true;
+        fromSelect.disabled = true;
+        toSelect.disabled = true;
+        applyBtn.innerHTML = '<span class="material-symbols-outlined text-[12px] animate-spin">sync</span><span>...</span>';
+
+        await performScenarioTransition(pState.patientId, fromVal, toVal);
+      });
+    }
 
     const toggleBtn = tr.querySelector('.btn-row-toggle');
     toggleBtn.addEventListener('click', () => {
@@ -715,46 +922,56 @@
       tr.classList.remove('table-row-running');
     }
 
-    const normScen = (pState.scenario === 'GRADUAL_DETERIORATION' ? 'MODERATE' : pState.scenario) || 'STABLE';
+    const normScen = normalizeScenarioName(pState.scenario);
+    const prog = pState.scenarioEngine && pState.scenarioEngine.getTransitionProgress
+      ? pState.scenarioEngine.getTransitionProgress()
+      : null;
 
-    // Update Scenario Transition Controller elements
-    const badge = tr.querySelector('.cell-current-scenario');
-    if (badge) {
-      badge.className = `scenario-badge ${getScenarioBadgeClass(normScen)} cell-current-scenario`;
-      badge.innerHTML = `${getScenarioIcon(normScen)}<span>${normScen}</span>`;
+    if (prog && !prog.active && prog.step > 0 && pState.lastTransitionStatus &&
+      pState.lastTransitionStatus.message && pState.lastTransitionStatus.message.startsWith('Progressing:')) {
+      pState.lastTransitionStatus = {
+        state: 'success',
+        message: `✓ Reached ${formatScenarioName(normScen)}`
+      };
     }
 
-    const worsenBtn = tr.querySelector('.btn-stepper-worsen');
-    if (worsenBtn) {
-      const canWorsen = getNextWorsenScenario(normScen) !== null && !pState.isTransitioning;
-      worsenBtn.disabled = !canWorsen;
-    }
-
-    const improveBtn = tr.querySelector('.btn-stepper-improve');
-    if (improveBtn) {
-      const canImprove = getNextImproveScenario(normScen) !== null && !pState.isTransitioning;
-      improveBtn.disabled = !canImprove;
-    }
-
-    const targetSelect = tr.querySelector('.transition-target-select');
-    if (targetSelect && !pState.isTransitioning) {
-      targetSelect.disabled = false;
-      // Refresh options if selected value matches current scenario
-      if (targetSelect.value === normScen || !targetSelect.querySelector(`option[value="${targetSelect.value}"]`)) {
-        targetSelect.innerHTML = renderTransitionOptions(normScen);
+    // Update From dropdown (preserve pending selection if user picked one before clicking Apply)
+    const fromSelect = tr.querySelector('.from-scenario-select');
+    if (fromSelect) {
+      const targetFrom = pState._uiPendingFrom ? normalizeScenarioName(pState._uiPendingFrom) : normScen;
+      if (fromSelect.value !== targetFrom) {
+        fromSelect.value = targetFrom;
       }
-    } else if (targetSelect) {
-      targetSelect.disabled = true;
+      fromSelect.className = `from-scenario-select scenario-dropdown ${getScenarioTintClass(targetFrom)}`;
+      fromSelect.title = `Starting scenario for ${pState.patient.name} (Current: ${formatScenarioName(normScen)})`;
+      fromSelect.disabled = !!pState.isTransitioning;
     }
 
+    // Update To dropdown (preserve pending selection or pick sensible next destination when synced)
+    const toSelect = tr.querySelector('.to-scenario-select');
+    if (toSelect) {
+      let targetTo = pState._uiPendingTo ? normalizeScenarioName(pState._uiPendingTo) : normalizeScenarioName(toSelect.value);
+      if (!pState._uiPendingTo && targetTo === normScen) {
+        targetTo = getDefaultDestinationScenario(normScen);
+      }
+      if (toSelect.value !== targetTo) {
+        toSelect.value = targetTo;
+      }
+      toSelect.className = `to-scenario-select scenario-dropdown ${getScenarioTintClass(targetTo)}`;
+      toSelect.disabled = !!pState.isTransitioning;
+    }
+
+    // Update Apply button
     const applyBtn = tr.querySelector('.btn-apply-transition');
     if (applyBtn) {
       applyBtn.disabled = !!pState.isTransitioning;
+      applyBtn.innerHTML = '<span>Apply</span>';
     }
 
-    const statusEl = tr.querySelector('.cell-trans-status');
-    if (statusEl && pState.isTransitioning) {
-      statusEl.innerHTML = `<span class="text-amber-400 flex items-center gap-1"><span class="material-symbols-outlined text-[13px] animate-spin">sync</span> Transitioning...</span>`;
+    // Update feedback status message
+    const feedbackEl = tr.querySelector('.transition-feedback-msg');
+    if (feedbackEl) {
+      feedbackEl.innerHTML = renderTransitionFeedbackHtml(pState);
     }
 
     if (pState.lastReading) {
@@ -766,59 +983,41 @@
 
     const statusBadge = tr.querySelector('.cell-status');
     statusBadge.textContent = pState.isRunning ? 'Running' : 'Stopped';
-    statusBadge.className = `cell-status text-[10px] px-2 py-0.5 rounded font-bold uppercase ${
-      pState.isRunning 
-        ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/40' 
-        : 'bg-slate-900 text-slate-400 border border-slate-700'
-    }`;
+    statusBadge.className = `cell-status text-[10px] px-2 py-0.5 rounded font-bold uppercase ${pState.isRunning
+      ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/40'
+      : 'bg-slate-900 text-slate-400 border border-slate-700'
+      }`;
 
+    const ewsCell = tr.querySelector('.cell-ews');
+    const recCell = tr.querySelector('.cell-rec');
     if (pState.lastResponse) {
-      tr.querySelector('.cell-ews').textContent = pState.lastResponse.total_score !== undefined ? pState.lastResponse.total_score : '--';
-      tr.querySelector('.cell-rec').textContent = pState.lastResponse.recommendation || '--';
+      if (pState.lastResponse.success) {
+        const scoreVal = pState.lastResponse.total_score !== undefined ? pState.lastResponse.total_score : '--';
+        ewsCell.innerHTML = getEwsBadgeHtml(scoreVal, true);
+        const recText = pState.lastResponse.recommendation || '--';
+        recCell.textContent = recText;
+        recCell.title = pState.lastResponse.condition ? `${pState.lastResponse.condition} — ${recText}` : recText;
+      } else {
+        ewsCell.innerHTML = getEwsBadgeHtml('ERR', false);
+        recCell.textContent = pState.lastResponse.error || 'Submission Error';
+        recCell.title = pState.lastResponse.error || 'Submission Error';
+      }
     }
 
-    if (pState.readBackVerification) {
-      const rb = tr.querySelector('.cell-readback');
-      rb.textContent = pState.readBackVerification.result;
-      rb.className = `font-mono text-[10px] cell-readback font-bold ${
-        pState.readBackVerification.result === 'PASS' ? 'text-emerald-400' : 'text-rose-400'
-      }`;
+    const rbCell = tr.querySelector('.cell-readback');
+    if (rbCell) {
+      const verifCell = formatVerificationCell(pState);
+      rbCell.textContent = verifCell.text;
+      rbCell.className = verifCell.cls;
+      rbCell.title = verifCell.title;
     }
 
     const toggleBtn = tr.querySelector('.btn-row-toggle');
     toggleBtn.textContent = pState.isRunning ? 'Stop' : 'Start';
-    toggleBtn.className = `btn-row-toggle px-2 py-1 rounded text-[11px] font-bold ${
-      pState.isRunning 
-        ? 'bg-rose-950 text-rose-300 hover:bg-rose-900 border border-rose-800/40' 
-        : 'bg-emerald-950 text-emerald-300 hover:bg-emerald-900 border border-emerald-800/40'
-    }`;
-  }
-
-  function updateButtonStates() {
-    const isAny = engine.isAnyRunning();
-    el.btnStopSim.disabled = !isAny;
-
-    if (selectionMode === 'single') {
-      const p = engine.getPatient(currentSinglePatientId);
-      const isSingleRunning = p ? p.isRunning : false;
-      el.btnStartSim.disabled = isSingleRunning;
-      if (isSingleRunning) {
-        el.btnStartSim.classList.add('opacity-50', 'cursor-not-allowed');
-      } else {
-        el.btnStartSim.classList.remove('opacity-50', 'cursor-not-allowed');
-      }
-    } else {
-      const allSelectedRunning = Array.from(selectedPatientIds).every(pid => {
-        const p = engine.getPatient(pid);
-        return p && p.isRunning;
-      });
-      el.btnStartSim.disabled = allSelectedRunning && selectedPatientIds.size > 0;
-      if (el.btnStartSim.disabled) {
-        el.btnStartSim.classList.add('opacity-50', 'cursor-not-allowed');
-      } else {
-        el.btnStartSim.classList.remove('opacity-50', 'cursor-not-allowed');
-      }
-    }
+    toggleBtn.className = `btn-row-toggle px-2 py-1 rounded text-[11px] font-bold ${pState.isRunning
+      ? 'bg-rose-950 text-rose-300 hover:bg-rose-900 border border-rose-800/40'
+      : 'bg-emerald-950 text-emerald-300 hover:bg-emerald-900 border border-emerald-800/40'
+      }`;
   }
 
   function setupEventListeners() {
@@ -827,23 +1026,19 @@
       radio.addEventListener('change', (e) => {
         selectionMode = e.target.value;
         if (selectionMode === 'single') {
-          el.singleMonitorSection.classList.remove('hidden');
-          el.multiMonitorSection.classList.add('hidden');
-          el.btnStartText.textContent = 'Start Simulation';
-          el.btnSendOneText.textContent = 'Send One Reading';
-          if (selectedPatientIds.size > 0) {
+          if (selectedPatientIds.size > 1) {
             const first = Array.from(selectedPatientIds)[0];
             selectPatient(first, false);
+          } else {
+            renderMultiPatientTable();
           }
         } else {
-          el.singleMonitorSection.classList.add('hidden');
-          el.multiMonitorSection.classList.remove('hidden');
-          el.btnStartText.textContent = 'Start Selected Patients';
-          el.btnSendOneText.textContent = 'Send One to Selected';
+          if (!currentSinglePatientId && selectedPatientIds.size > 0) {
+            syncMonitorPreviewToPatient(Array.from(selectedPatientIds)[0]);
+          }
           renderMultiPatientTable();
         }
         renderPatientList(allPatients);
-        updateButtonStates();
       });
     });
 
@@ -851,44 +1046,29 @@
     el.btnSelectAll.addEventListener('click', () => {
       allPatients.forEach(p => selectedPatientIds.add(p.patient_id));
       if (selectionMode === 'single') {
-        // In single mode, selecting all prompts user to switch to multi mode
         selectionMode = 'multi';
-        document.querySelector('input[name="selectionMode"][value="multi"]').checked = true;
-        el.singleMonitorSection.classList.add('hidden');
-        el.multiMonitorSection.classList.remove('hidden');
-        el.btnStartText.textContent = 'Start Selected Patients';
-        el.btnSendOneText.textContent = 'Send One to Selected';
+        const multiRadio = document.querySelector('input[name="selectionMode"][value="multi"]');
+        if (multiRadio) multiRadio.checked = true;
+      }
+      if (!currentSinglePatientId && selectedPatientIds.size > 0) {
+        syncMonitorPreviewToPatient(Array.from(selectedPatientIds)[0]);
       }
       renderPatientList(allPatients);
       renderMultiPatientTable();
-      updateButtonStates();
     });
 
     // Clear All
     el.btnClearAll.addEventListener('click', () => {
       engine.stopAll();
       selectedPatientIds.clear();
-      currentSinglePatientId = null;
-      resetSingleTiles();
+      syncMonitorPreviewToPatient(null);
       renderPatientList(allPatients);
       renderMultiPatientTable();
-      updateButtonStates();
     });
 
     // Search filter
-    el.patientSearchInput.addEventListener('input', (e) => {
-      const query = (e.target.value || '').toLowerCase().trim();
-      if (!query) {
-        renderPatientList(allPatients);
-        return;
-      }
-      const filtered = allPatients.filter(p => {
-        const name = (p.name || '').toLowerCase();
-        const code = (p.patient_code || '').toLowerCase();
-        const bed = (p.bed_number || '').toLowerCase();
-        return name.includes(query) || code.includes(query) || bed.includes(query);
-      });
-      renderPatientList(filtered);
+    el.patientSearchInput.addEventListener('input', () => {
+      renderPatientList(getFilteredPatients());
     });
 
     // Sampling Interval change
@@ -905,161 +1085,106 @@
       engine.setInterval(val);
     });
 
-    // Scenario Selection
-    document.querySelectorAll('.scenario-card').forEach(card => {
-      card.addEventListener('click', () => {
-        const scenario = card.dataset.scenario;
-        currentScenario = scenario;
-
-        // Visual selection update
-        document.querySelectorAll('.scenario-card').forEach(c => {
-          c.classList.remove('border-cyan-500', 'bg-cyan-950/40');
-        });
-        card.classList.add('border-cyan-500', 'bg-cyan-950/40');
-
-        if (scenario === 'MANUAL') {
-          el.manualInputsPanel.classList.remove('hidden');
-        } else {
-          el.manualInputsPanel.classList.add('hidden');
-        }
-
-        // Apply scenario transition to selected patient(s)
-        selectedPatientIds.forEach(pid => {
-          if (scenario === 'MANUAL') {
-            const manualValues = {
-              heart_rate: el.manualHr.value,
-              respiratory_rate: el.manualRr.value,
-              systolic_bp: el.manualSbp.value,
-              temperature: el.manualTemp.value
-            };
-            engine.setPatientScenario(pid, scenario, manualValues);
-          } else {
-            performScenarioTransition(pid, scenario, `Card selection: ${scenario}`);
+    // Single Verification Buttons (if present)
+    if (el.btnSingleVerifyReadback) {
+      el.btnSingleVerifyReadback.addEventListener('click', async () => {
+        if (!currentSinglePatientId) return;
+        try {
+          const res = await engine.verifyReadBack(currentSinglePatientId);
+          if (res.result === 'NO_DATA') {
+            alert(`Read-Back Verification for Patient #${currentSinglePatientId}:\n\nResult: NO_DATA\n${res.reason}`);
+            return;
           }
-        });
-
-        if (selectionMode === 'multi') {
-          renderMultiPatientTable();
+          const s = res.sent || {};
+          const d = res.db || {};
+          alert(`Read-Back Verification for Patient #${currentSinglePatientId}:\n\nResult: ${res.result}\nDetail: ${res.reason}\nSent HR: ${s.hr ?? '--'} | DB HR: ${d.hr ?? '--'}\nSent RR: ${s.rr ?? '--'} | DB RR: ${d.rr ?? '--'}\nSent SBP: ${s.sbp ?? '--'} | DB SBP: ${d.sbp ?? '--'}\nSent Temp: ${s.temp ?? '--'} | DB Temp: ${d.temp ?? '--'}\nVital ID: #${d.vital_id ?? '--'} | DB EWS: ${d.total_score ?? '--'}\nDB Recorded At: ${d.recorded_at ?? '--'}`);
+        } catch (err) {
+          alert(`Read-Back Verification Error: ${err.message}`);
         }
       });
-    });
+    }
 
-    // Start Simulation Button
-    el.btnStartSim.addEventListener('click', () => {
-      if (selectedPatientIds.size === 0) {
-        alert('Please select at least one patient to start simulation.');
-        return;
-      }
-      if (selectionMode === 'single') {
-        engine.startPatient(currentSinglePatientId);
-      } else {
-        engine.startSelected(Array.from(selectedPatientIds));
-      }
-      updateButtonStates();
-    });
-
-    // Stop Simulation Button
-    el.btnStopSim.addEventListener('click', () => {
-      if (selectionMode === 'single') {
-        engine.stopPatient(currentSinglePatientId);
-      } else {
-        engine.stopAll();
-      }
-      updateButtonStates();
-    });
-
-    // Send One Reading Button
-    el.btnSendOne.addEventListener('click', async () => {
-      if (selectedPatientIds.size === 0) {
-        alert('Please select a patient first.');
-        return;
-      }
-
-      let manualData = null;
-      if (currentScenario === 'MANUAL') {
-        // Validate manual parameters
-        const hr = parseFloat(el.manualHr.value);
-        const rr = parseFloat(el.manualRr.value);
-        const sbp = parseFloat(el.manualSbp.value);
-        const temp = parseFloat(el.manualTemp.value);
-
-        if (isNaN(hr) || hr < 20 || hr > 300) { alert('Heart Rate must be between 20 and 300 bpm.'); return; }
-        if (isNaN(rr) || rr < 4 || rr > 80) { alert('Respiratory Rate must be between 4 and 80 /min.'); return; }
-        if (isNaN(sbp) || sbp < 40 || sbp > 300) { alert('Systolic BP must be between 40 and 300 mmHg.'); return; }
-        if (isNaN(temp) || temp < 25.0 || temp > 45.0) { alert('Temperature must be between 25.0 and 45.0 °C.'); return; }
-
-        manualData = { heart_rate: hr, respiratory_rate: rr, systolic_bp: sbp, temperature: temp };
-      }
-
-      if (selectionMode === 'single') {
-        el.btnSendOne.disabled = true;
+    if (el.btnSingleVerifyEws) {
+      el.btnSingleVerifyEws.addEventListener('click', async () => {
+        if (!currentSinglePatientId) return;
         try {
-          await engine.sendSingleReading(currentSinglePatientId, manualData);
-        } finally {
-          el.btnSendOne.disabled = false;
+          const res = await engine.verifyEwsRelationship(currentSinglePatientId);
+          if (res.status === 'NO_DATA') {
+            alert(`EWS Relationship Verification for Patient #${currentSinglePatientId}:\n\nStatus: NO_DATA\n${res.message}`);
+            return;
+          }
+          alert(`EWS Relationship Verification for Patient #${currentSinglePatientId}:\n\nResult: ${res.result} (${res.status})\nDetail: ${res.message}\nVital ID: ${res.vitalId} | EWS Vital ID: ${res.ewsVitalId}\nPatient Integrity: ${res.patientIdMatch ? 'PASS' : 'FAIL'}\nVital-to-EWS Match: ${res.vitalIdMatch ? 'PASS' : 'FAIL'}\nBreakdown Sum Match: ${res.breakdownMatch ? 'PASS' : 'FAIL'}\nUI Sync Match: ${res.uiSyncMatch ? 'PASS' : 'FAIL'}\nTotal Score: ${res.totalScore} (${res.riskLevel})\nRecorded At: ${res.recordedAt}`);
+        } catch (err) {
+          alert(`EWS Verification Error: ${err.message}`);
         }
-      } else {
-        el.btnSendOne.disabled = true;
-        try {
-          await engine.sendSingleReadingToSelected(Array.from(selectedPatientIds));
-        } finally {
-          el.btnSendOne.disabled = false;
-        }
-      }
-    });
-
-    // Single Verification Buttons
-    el.btnSingleVerifyReadback.addEventListener('click', async () => {
-      if (!currentSinglePatientId) return;
-      try {
-        const res = await engine.verifyReadBack(currentSinglePatientId);
-        alert(`Read-Back Verification for Patient #${currentSinglePatientId}:\n\nResult: ${res.result}\nSent HR: ${res.sent.hr} | DB HR: ${res.db.hr}\nSent RR: ${res.sent.rr} | DB RR: ${res.db.rr}\nSent SBP: ${res.sent.sbp} | DB SBP: ${res.db.sbp}\nSent Temp: ${res.sent.temp} | DB Temp: ${res.db.temp}\nDB Recorded At: ${res.db.recorded_at}`);
-      } catch (err) {
-        alert(`Read-Back Verification Error: ${err.message}`);
-      }
-    });
-
-    el.btnSingleVerifyEws.addEventListener('click', async () => {
-      if (!currentSinglePatientId) return;
-      try {
-        const res = await engine.verifyEwsRelationship(currentSinglePatientId);
-        alert(`EWS Relationship Verification for Patient #${currentSinglePatientId}:\n\nStatus: ${res.status}\nVital ID: ${res.vitalId}\nEWS Vital ID: ${res.ewsVitalId}\nVital-to-EWS Match: ${res.vitalIdMatch ? 'PASS' : 'FAIL'}\nTotal Score: ${res.totalScore} (${res.riskLevel})\nRecorded At: ${res.recordedAt}`);
-      } catch (err) {
-        alert(`EWS Verification Error: ${err.message}`);
-      }
-    });
+      });
+    }
 
     // Multi-Patient Verification Buttons
     el.btnVerifyAllReadback.addEventListener('click', async () => {
       if (selectedPatientIds.size === 0) return;
       let passed = 0;
       let mismatches = 0;
+      let noData = 0;
+      const details = [];
       for (const pid of selectedPatientIds) {
+        const pState = engine.getPatient(pid);
+        const pName = (pState && pState.patient && pState.patient.name) || `#${pid}`;
         try {
           const res = await engine.verifyReadBack(pid);
-          if (res.result === 'PASS') passed++; else mismatches++;
-        } catch (_) {
+          if (res.result === 'PASS') {
+            passed++;
+          } else if (res.result === 'NO_DATA') {
+            noData++;
+            details.push(`• ${pName}: NO_DATA (${res.reason})`);
+          } else {
+            mismatches++;
+            details.push(`• ${pName}: ${res.result} (${res.reason})`);
+          }
+        } catch (err) {
           mismatches++;
+          details.push(`• ${pName}: ERROR (${err.message})`);
         }
       }
-      el.vsumReadback.textContent = `${passed}/${selectedPatientIds.size} Matched`;
-      alert(`Multi-Patient Database Read-Back Verification Completed:\n\nTotal Checked: ${selectedPatientIds.size}\nVerified Matches: ${passed}\nMismatches: ${mismatches}`);
+      const total = selectedPatientIds.size;
+      el.vsumReadback.textContent = `${passed}/${total} Matched`;
+      el.vsumReadback.className = `font-mono font-bold ${passed === total ? 'text-emerald-400' : (mismatches > 0 ? 'text-rose-400' : 'text-amber-400')
+        }`;
+      const detailBlock = details.length ? `\n\nDetails:\n${details.join('\n')}` : '';
+      alert(`Multi-Patient Database Read-Back Verification Completed:\n\nTotal Checked: ${total}\nVerified Matches (PASS): ${passed}\nMismatches / Failures: ${mismatches}\nNo DB Data: ${noData}${detailBlock}`);
     });
 
     el.btnVerifyAllEws.addEventListener('click', async () => {
       if (selectedPatientIds.size === 0) return;
       let passed = 0;
       let errors = 0;
+      let noData = 0;
+      const details = [];
       for (const pid of selectedPatientIds) {
+        const pState = engine.getPatient(pid);
+        const pName = (pState && pState.patient && pState.patient.name) || `#${pid}`;
         try {
           const res = await engine.verifyEwsRelationship(pid);
-          if (res.status === 'VERIFIED') passed++; else errors++;
-        } catch (_) {
+          if (res.status === 'VERIFIED') {
+            passed++;
+          } else if (res.status === 'NO_DATA') {
+            noData++;
+            details.push(`• ${pName}: NO_DATA (${res.message})`);
+          } else {
+            errors++;
+            details.push(`• ${pName}: FAIL (${res.message})`);
+          }
+        } catch (err) {
           errors++;
+          details.push(`• ${pName}: ERROR (${err.message})`);
         }
       }
-      el.vsumEwsMap.textContent = `${passed}/${selectedPatientIds.size} Correct`;
-      alert(`Multi-Patient EWS Relationship Verification Completed:\n\nTotal Checked: ${selectedPatientIds.size}\nAuthoritative EWS Matches: ${passed}\nRelationship Errors: ${errors}`);
+      const total = selectedPatientIds.size;
+      el.vsumEwsMap.textContent = `${passed}/${total} Correct`;
+      el.vsumEwsMap.className = `font-mono font-bold ${passed === total ? 'text-emerald-400' : (errors > 0 ? 'text-rose-400' : 'text-amber-400')
+        }`;
+      const detailBlock = details.length ? `\n\nDetails:\n${details.join('\n')}` : '';
+      alert(`Multi-Patient EWS Relationship Verification Completed:\n\nTotal Checked: ${total}\nAuthoritative EWS Matches (PASS): ${passed}\nRelationship / Sync Failures: ${errors}\nNo DB Data: ${noData}${detailBlock}`);
     });
 
     // DB Ping Button
@@ -1086,14 +1211,13 @@
 
     function setMultiModeAndRender() {
       selectionMode = 'multi';
-      document.querySelector('input[name="selectionMode"][value="multi"]').checked = true;
-      el.singleMonitorSection.classList.add('hidden');
-      el.multiMonitorSection.classList.remove('hidden');
-      el.btnStartText.textContent = 'Start Selected Patients';
-      el.btnSendOneText.textContent = 'Send One to Selected';
+      const multiRadio = document.querySelector('input[name="selectionMode"][value="multi"]');
+      if (multiRadio) multiRadio.checked = true;
+      if (selectedPatientIds.size > 0) {
+        syncMonitorPreviewToPatient(Array.from(selectedPatientIds)[0]);
+      }
       renderPatientList(allPatients);
       renderMultiPatientTable();
-      updateButtonStates();
     }
 
     // Export Test Results (JSON)
@@ -1146,7 +1270,7 @@
           headers: getAuthHeaders(),
           credentials: 'same-origin'
         });
-      } catch (_) {}
+      } catch (_) { }
       localStorage.removeItem('jeevan_setu_token');
       localStorage.removeItem('token');
       sessionStorage.clear();

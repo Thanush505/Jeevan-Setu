@@ -144,7 +144,7 @@ def test_05_tool_execution_error_handled_without_leaking_internals():
                 "requires_patient_auth": False,
                 "source_type": "chroma_knowledge",
             },
-            allowed_chat_modes=("patient", "general"),
+            allowed_chat_modes=("patient",),
             execution_fn=crashing_tool,
         )
     )
@@ -152,7 +152,7 @@ def test_05_tool_execution_error_handled_without_leaking_internals():
     res = execute_tool_call(
         tool_name="search_knowledge_base",
         arguments={"query": "sepsis"},
-        request_context={"user_id": 1, "user_role": "doctor", "chat_mode": "general"},
+        request_context={"user_id": 1, "user_role": "doctor", "chat_mode": "patient", "active_patient_id": 101},
         registry=registry,
     )
     assert res["success"] is False

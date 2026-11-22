@@ -58,9 +58,37 @@ def validate_vitals_data(data):
 
 
 def validate_email(email):
-    """Validate email format."""
+    """Validate email format safely."""
+    if not isinstance(email, str):
+        return False
+    cleaned = email.strip()
+    if not cleaned or len(cleaned) > 254:
+        return False
     pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
-    return bool(re.match(pattern, email))
+    return bool(re.match(pattern, cleaned))
+
+
+def validate_password_strength(password):
+    """
+    Validate password strength requirements.
+    Returns (is_valid: bool, errors: list[str]).
+    """
+    errors = []
+    if not isinstance(password, str) or not password:
+        return False, ['Password is required.']
+    if len(password) < 8:
+        errors.append('Password must be at least 8 characters long.')
+    if len(password) > 128:
+        errors.append('Password must not exceed 128 characters.')
+    if not re.search(r'[A-Z]', password):
+        errors.append('Password must include at least one uppercase letter (A-Z).')
+    if not re.search(r'[a-z]', password):
+        errors.append('Password must include at least one lowercase letter (a-z).')
+    if not re.search(r'\d', password):
+        errors.append('Password must include at least one number (0-9).')
+    if not re.search(r'[^A-Za-z0-9\s]', password):
+        errors.append('Password must include at least one special character (e.g., !@#$%^&*).')
+    return len(errors) == 0, errors
 
 
 def validate_username(username):

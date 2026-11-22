@@ -1301,7 +1301,8 @@ def build_general_chat_context(
       decisions, or patient medical images.
     - Ignores and strips any `patient_id` passed by the caller (`patient_id=None`,
       `patient_context=None`, `patient_data_included=False`).
-    - Retrieves only general medical / protocol knowledge from ChromaDB.
+    - Strictly LLM general knowledge only: never queries ChromaDB knowledge base or documents.
+    - Zero knowledge chunks included (`chunks=[]`, `sources=[]`).
     """
     now_iso = datetime.now(timezone.utc).isoformat()
     role_norm = str(user_role or "doctor").strip().lower()
@@ -1350,36 +1351,13 @@ def build_general_chat_context(
             },
         }
 
-    # Retrieve ChromaDB knowledge chunks only
+    # General Chat is strictly LLM general knowledge only — no ChromaDB retrieval
     raw_chunks: List[Dict[str, Any]] = []
     if pre_retrieved_chunks is not None:
         raw_chunks = list(pre_retrieved_chunks)
     else:
-        active_retriever = retriever_fn or retrieve_relevant_chunks
-        try:
-            if active_retriever is retrieve_relevant_chunks:
-                raw_chunks = active_retriever(
-                    query=cleaned_question,
-                    top_k=top_k,
-                    store=collection,
-                    category=category,
-                    document_id=document_id,
-                    min_relevance=min_relevance,
-                )
-            else:
-                raw_chunks = active_retriever(
-                    query=cleaned_question,
-                    top_k=top_k,
-                    min_relevance=min_relevance,
-                    category=category,
-                    document_id=document_id,
-                    source=source,
-                    collection=collection,
-                )
-        except Exception as exc:
-            logger.error("ChromaDB retrieval error in General Chat: %s", exc)
-            errors.append(f"Knowledge retrieval error: {exc}")
-            raw_chunks = []
+        # Strict isolation: retriever is never invoked in General Chat
+        raw_chunks = []
 
     deduped_chunks, chunk_warnings = _deduplicate_and_sanitize_chunks(
         raw_chunks, min_relevance=min_relevance

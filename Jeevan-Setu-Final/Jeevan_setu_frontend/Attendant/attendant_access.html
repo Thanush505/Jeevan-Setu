@@ -1,16 +1,22 @@
 <!DOCTYPE html>
 <html lang="en" class="h-full bg-slate-900">
+
 <head>
   <link rel="icon" type="image/png" href="/assets/jeevan_setu_logo.png">
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Attendant Mobile Access — Jeevan Setu</title>
-  
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
-  
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
+    rel="stylesheet">
+
   <script src="/static/js/i18n/translations.js"></script>
   <script src="/static/js/i18n/language_manager.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
@@ -45,10 +51,11 @@
       }
     };
   </script>
-  
+
   <style>
     /* iOS / Android Mobile Frame Styling */
-    html, body {
+    html,
+    body {
       min-height: 100%;
       height: 100%;
       font-family: 'Plus Jakarta Sans', sans-serif;
@@ -61,6 +68,7 @@
     ::-webkit-scrollbar {
       display: none;
     }
+
     * {
       -ms-overflow-style: none;
       scrollbar-width: none;
@@ -68,26 +76,54 @@
 
     /* Radar Laser Animation for QR Scanner */
     @keyframes scannerLaser {
-      0% { top: 6%; opacity: 0.8; }
-      50% { top: 88%; opacity: 1; }
-      100% { top: 6%; opacity: 0.8; }
+      0% {
+        top: 6%;
+        opacity: 0.8;
+      }
+
+      50% {
+        top: 88%;
+        opacity: 1;
+      }
+
+      100% {
+        top: 6%;
+        opacity: 0.8;
+      }
     }
+
     .animate-laser {
       animation: scannerLaser 2.4s ease-in-out infinite;
     }
 
     @keyframes pulseGlow {
-      0%, 100% { transform: scale(1); opacity: 0.9; }
-      50% { transform: scale(1.04); opacity: 1; }
+
+      0%,
+      100% {
+        transform: scale(1);
+        opacity: 0.9;
+      }
+
+      50% {
+        transform: scale(1.04);
+        opacity: 1;
+      }
     }
+
     .animate-glow {
       animation: pulseGlow 3s ease-in-out infinite;
     }
 
     @keyframes spinCustom {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
+      from {
+        transform: rotate(0deg);
+      }
+
+      to {
+        transform: rotate(360deg);
+      }
     }
+
     .animate-spin-custom {
       animation: spinCustom 0.9s linear infinite;
     }
@@ -97,6 +133,7 @@
       color: #ffffff;
       box-shadow: 0 4px 12px rgba(0, 82, 204, 0.28);
     }
+
     .inactive-tab {
       background: transparent;
       color: #64748b;
@@ -116,16 +153,31 @@
       position: relative !important;
       overflow: hidden !important;
       border-radius: 1rem !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      background-color: #020617 !important;
     }
+
     #qr-camera-stream video {
       width: 100% !important;
       height: 100% !important;
       object-fit: cover !important;
       border-radius: 1rem !important;
+      display: block !important;
     }
+
+    /* Offscreen / hidden canvas without WebKit GPU acceleration bypass */
     #qr-camera-stream canvas {
-      display: none !important;
+      position: absolute !important;
+      top: -9999px !important;
+      left: -9999px !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+      width: 1px !important;
+      height: 1px !important;
     }
+
     #qr-canvas-visible {
       width: 100% !important;
       height: 100% !important;
@@ -133,32 +185,61 @@
       border-radius: 1rem !important;
       display: block !important;
     }
+
+    /* Scanner Viewfinder Visual States */
+    .viewfinder-glow-active {
+      box-shadow: 0 0 20px rgba(6, 182, 212, 0.45) !important;
+      border-color: rgba(34, 211, 238, 0.8) !important;
+    }
+
+    .viewfinder-detected {
+      border-color: #10b981 !important;
+      box-shadow: 0 0 28px rgba(16, 185, 129, 0.7) !important;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    }
+
+    .corner-detected {
+      border-color: #10b981 !important;
+      box-shadow: 0 0 10px #10b981 !important;
+    }
   </style>
 </head>
 
-<body class="bg-slate-900 text-textMain antialiased flex flex-col items-center justify-start sm:justify-center sm:py-6 p-0 selection:bg-primary selection:text-white">
+<body
+  class="bg-slate-900 text-textMain antialiased flex flex-col items-center justify-start sm:justify-center sm:py-6 p-0 selection:bg-primary selection:text-white">
 
   <!-- Mobile Device Constraint Shell (Max 430px wide like iPhone 15 Pro Max) -->
-  <div class="w-full max-w-[430px] min-h-[100dvh] sm:min-h-[860px] sm:max-h-[920px] bg-slate-50 flex flex-col justify-between shadow-2xl sm:rounded-[36px] sm:border-[5px] sm:border-slate-800 relative overflow-hidden">
-    
+  <div
+    class="w-full max-w-[430px] min-h-[100dvh] sm:min-h-[860px] sm:max-h-[920px] bg-slate-50 flex flex-col justify-between shadow-2xl sm:rounded-[36px] sm:border-[5px] sm:border-slate-800 relative overflow-hidden">
+
     <!-- Top System Bar / Notch on Desktop View -->
-    <div class="w-full bg-[#071b40] pt-3 pb-3 px-5 text-white flex items-center justify-between select-none z-20 shrink-0">
-      <div class="flex items-center gap-2">
+    <div
+      class="w-full bg-[#071b40] pt-3 pb-3 px-4 text-white flex items-center justify-between gap-2 select-none z-20 shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
         <div class="w-8 h-8 rounded-lg flex items-center justify-center overflow-hidden shrink-0">
-          <img src="/assets/jeevan_setu_logo.png" onerror="this.onerror=null; this.src='../assets/jeevan_setu_logo.png';" alt="Jeevan Setu Logo" class="w-full h-full object-contain">
+          <img src="/assets/jeevan_setu_logo.png"
+            onerror="this.onerror=null; this.src='../assets/jeevan_setu_logo.png';" alt="Jeevan Setu Logo"
+            class="w-full h-full object-contain">
         </div>
-        <div>
-          <span class="font-bold text-xs tracking-wider uppercase" data-i18n="common.app_title">Jeevan Setu</span>
-          <span class="text-[9px] text-blue-300 block -mt-0.5 font-medium tracking-tight" data-i18n="common.companion">Family Companion</span>
+        <div class="min-w-0">
+          <span class="font-bold text-xs tracking-wider uppercase whitespace-nowrap block"
+            data-i18n="common.app_title">Jeevan Setu</span>
+          <span class="text-[9px] text-blue-300 block -mt-0.5 font-medium tracking-tight whitespace-nowrap"
+            data-i18n="common.companion">Family Companion</span>
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5 shrink-0">
         <!-- Language Selector Dropdown -->
         <div class="relative inline-flex items-center">
-          <div class="flex items-center gap-1 px-2 py-1 rounded-full border border-blue-400/30 bg-blue-900/60 text-blue-100 text-[11px] shadow-xs focus-within:ring-2 focus-within:ring-cyan-400/40">
-            <span class="material-symbols-outlined text-[13px] text-cyan-300 shrink-0 select-none pointer-events-none">language</span>
-            <select id="attendant-access-lang-select" aria-label="Select Language" data-i18n-aria-label="common.select_language" class="attendant-language-select bg-transparent text-[10px] font-bold text-inherit border-none outline-none focus:ring-0 p-0 pr-0.5 cursor-pointer appearance-none">
+          <div
+            class="flex items-center gap-1 px-2 py-1 rounded-full border border-blue-400/30 bg-blue-900/60 text-blue-100 text-[11px] shadow-xs focus-within:ring-2 focus-within:ring-cyan-400/40">
+            <span
+              class="material-symbols-outlined text-[13px] text-cyan-300 shrink-0 select-none pointer-events-none">language</span>
+            <select id="attendant-access-lang-select" aria-label="Select Language"
+              data-i18n-aria-label="common.select_language"
+              class="attendant-language-select bg-transparent text-[10px] font-bold text-inherit border-none outline-none focus:ring-0 p-0 pr-0.5 cursor-pointer appearance-none max-w-[64px] truncate"
+              style="background-image: none;">
               <option value="en" class="bg-slate-900 text-white">English</option>
               <option value="kn" class="bg-slate-900 text-white">ಕನ್ನಡ (Kannada)</option>
               <option value="hi" class="bg-slate-900 text-white">हिन्दी (Hindi)</option>
@@ -166,16 +247,14 @@
               <option value="te" class="bg-slate-900 text-white">తెలుగు (Telugu)</option>
               <option value="ml" class="bg-slate-900 text-white">മലയാളം (Malayalam)</option>
             </select>
-            <span class="material-symbols-outlined text-[12px] text-cyan-300 shrink-0 select-none pointer-events-none -ml-0.5">expand_more</span>
+            <span
+              class="material-symbols-outlined text-[12px] text-cyan-300 shrink-0 select-none pointer-events-none -ml-0.5">expand_more</span>
           </div>
         </div>
 
         <!-- Quick Hospital Call Button -->
-        <button 
-          type="button" 
-          onclick="openHelplineModal()" 
-          class="flex items-center gap-1 bg-blue-500/20 hover:bg-blue-500/30 text-blue-200 border border-blue-400/30 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all active:scale-95"
-        >
+        <button type="button" onclick="openHelplineModal()"
+          class="flex items-center gap-1 bg-blue-500/20 hover:bg-blue-500/30 text-blue-200 border border-blue-400/30 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all active:scale-95 whitespace-nowrap shrink-0">
           <span class="material-symbols-outlined text-xs text-blue-300">call</span>
           <span data-i18n="common.icu_desk">ICU Desk</span>
         </button>
@@ -184,25 +263,29 @@
 
     <!-- Main Scrollable Mobile Content -->
     <div class="flex-1 overflow-y-auto px-4 py-3.5 space-y-4">
-      
+
       <!-- Greeting & Hero Card -->
-      <div class="bg-gradient-to-br from-[#071b40] via-[#0d2a63] to-[#0052cc] rounded-2xl p-4 text-white shadow-md relative overflow-hidden">
+      <div
+        class="bg-gradient-to-br from-[#071b40] via-[#0d2a63] to-[#0052cc] rounded-2xl p-4 text-white shadow-md relative overflow-hidden">
         <div class="absolute -right-6 -bottom-6 w-28 h-28 rounded-full bg-blue-400/10 pointer-events-none"></div>
         <div class="absolute right-8 top-2 w-16 h-16 rounded-full bg-indigo-400/10 pointer-events-none"></div>
 
         <div class="relative z-10 flex items-start justify-between">
           <div>
-            <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-blue-500/30 border border-blue-300/20 text-[10px] text-blue-100 font-semibold mb-1.5">
+            <div
+              class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-blue-500/30 border border-blue-300/20 text-[10px] text-blue-100 font-semibold mb-1.5">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
               <span data-i18n="access.live_telemetry">Live Patient Telemetry</span>
             </div>
-            <h1 class="text-lg font-bold tracking-tight text-white" data-i18n="access.sign_in_title">Attendant Sign-In</h1>
+            <h1 class="text-lg font-bold tracking-tight text-white" data-i18n="access.sign_in_title">Attendant Sign-In
+            </h1>
             <p class="text-[11px] text-blue-100/80 mt-0.5 max-w-[240px]" data-i18n="access.sign_in_subtitle">
               Access real-time vital signs, doctor notes, and recovery metrics.
             </p>
           </div>
 
-          <div class="w-11 h-11 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center shadow-inner shrink-0 text-blue-200">
+          <div
+            class="w-11 h-11 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center shadow-inner shrink-0 text-blue-200">
             <span class="material-symbols-outlined text-2xl">favorite</span>
           </div>
         </div>
@@ -210,21 +293,13 @@
 
       <!-- Segmented iOS-Style Navigation Tabs -->
       <div class="bg-slate-200/80 p-1 rounded-2xl flex items-center text-xs font-semibold select-none shadow-inner">
-        <button 
-          id="tab-btn-manual" 
-          type="button" 
-          onclick="switchTab('manual')" 
-          class="flex-1 py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition-all duration-200 active-tab"
-        >
+        <button id="tab-btn-manual" type="button" onclick="switchTab('manual')"
+          class="flex-1 py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition-all duration-200 active-tab">
           <span class="material-symbols-outlined text-[17px]">person_search</span>
           <span data-i18n="access.tab_manual">Manual Search</span>
         </button>
-        <button 
-          id="tab-btn-qr" 
-          type="button" 
-          onclick="switchTab('qr')" 
-          class="flex-1 py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition-all duration-200 inactive-tab"
-        >
+        <button id="tab-btn-qr" type="button" onclick="switchTab('qr')"
+          class="flex-1 py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition-all duration-200 inactive-tab">
           <span class="material-symbols-outlined text-[17px]">qr_code_scanner</span>
           <span data-i18n="access.tab_qr">Scan Patient QR</span>
         </button>
@@ -234,90 +309,88 @@
       <!-- TAB 1: MANUAL ATTENDANT LOGIN -->
       <!-- ========================================================= -->
       <div id="tab-content-manual" class="space-y-3.5">
-        <form id="manual-login-form" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3.5" onsubmit="handleManualLoginSubmit(event)">
-          
+        <form id="manual-login-form" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3.5"
+          onsubmit="handleManualLoginSubmit(event)">
+
           <!-- 1. Patient Name / Search -->
           <div class="relative">
-            <label for="input-patient-name" class="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
-              <span><span data-i18n="access.patient_label">Patient Name / UHID</span> <span class="text-red-500">*</span></span>
-              <span class="text-[10px] text-slate-400 font-normal" data-i18n="access.patient_hint">e.g. Rajesh Kumar</span>
+            <label for="input-patient-name"
+              class="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
+              <span><span data-i18n="access.patient_label">Patient Name / UHID</span> <span
+                  class="text-red-500">*</span></span>
+              <span class="text-[10px] text-slate-400 font-normal" data-i18n="access.patient_hint">e.g. Rajesh
+                Kumar</span>
             </label>
-            <div class="relative flex items-center mobile-input bg-slate-50 border border-slate-200 rounded-xl transition-all">
+            <div
+              class="relative flex items-center mobile-input bg-slate-50 border border-slate-200 rounded-xl transition-all">
               <span class="material-symbols-outlined text-slate-400 text-lg pl-3 pointer-events-none">search</span>
-              <input 
-                type="text" 
-                id="input-patient-name" 
-                name="patient_name" 
-                required 
-                minlength="2" 
-                maxlength="100"
-                placeholder="Search patient name or UHID..."
-                data-i18n-placeholder="access.patient_placeholder"
-                autocomplete="off"
-                oninput="handlePatientSearchInput(event)"
-                class="w-full pl-2 pr-8 py-2.5 bg-transparent text-xs sm:text-sm text-textMain placeholder:text-slate-400 focus:outline-none font-medium"
-              >
-              <span id="patient-search-spinner" class="hidden absolute right-3 material-symbols-outlined text-primary text-base animate-spin-custom">progress_activity</span>
+              <input type="text" id="input-patient-name" name="patient_name" required minlength="2" maxlength="100"
+                placeholder="Search patient name or UHID..." data-i18n-placeholder="access.patient_placeholder"
+                autocomplete="off" oninput="handlePatientSearchInput(event)"
+                class="w-full pl-2 pr-8 py-2.5 bg-transparent text-xs sm:text-sm text-textMain placeholder:text-slate-400 focus:outline-none font-medium">
+              <span id="patient-search-spinner"
+                class="hidden absolute right-3 material-symbols-outlined text-primary text-base animate-spin-custom">progress_activity</span>
             </div>
 
             <!-- Auto-Suggestions Dropdown Popover -->
-            <div id="patient-suggestions" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white rounded-2xl shadow-xl border border-slate-200 z-30 max-h-52 overflow-y-auto divide-y divide-slate-100"></div>
+            <div id="patient-suggestions"
+              class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white rounded-2xl shadow-xl border border-slate-200 z-30 max-h-52 overflow-y-auto divide-y divide-slate-100">
+            </div>
           </div>
 
           <!-- Hidden Selected Patient ID -->
           <input type="hidden" id="selected-patient-id" value="">
 
           <!-- Selected Patient Confirmation Card -->
-          <div id="selected-patient-pill" class="hidden bg-blue-50/90 border border-blue-200 rounded-xl p-2.5 flex items-center justify-between text-xs">
-            <div class="flex items-center gap-2">
-              <div class="w-8 h-8 rounded-lg bg-primary text-white flex items-center justify-center font-bold text-xs shrink-0">
+          <div id="selected-patient-pill"
+            class="hidden bg-blue-50/90 border border-blue-200 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <div
+                class="w-8 h-8 rounded-lg bg-primary text-white flex items-center justify-center font-bold text-xs shrink-0">
                 <span class="material-symbols-outlined text-base">check</span>
               </div>
-              <div>
-                <p id="selected-patient-title" class="font-bold text-slate-900 leading-tight">Patient Name</p>
-                <p id="selected-patient-sub" class="text-[10px] text-blue-700 font-medium">UHID · Bed</p>
+              <div class="min-w-0 flex-1">
+                <p id="selected-patient-title" class="font-bold text-slate-900 leading-snug break-words">Patient Name
+                </p>
+                <p id="selected-patient-sub" class="text-[11px] text-blue-700 font-medium break-words">UHID · Bed</p>
               </div>
             </div>
-            <button type="button" onclick="clearSelectedPatient()" class="text-slate-400 hover:text-red-500 p-1 active:scale-95">
+            <button type="button" onclick="clearSelectedPatient()"
+              class="text-slate-400 hover:text-red-500 p-1 active:scale-95 shrink-0">
               <span class="material-symbols-outlined text-base">cancel</span>
             </button>
           </div>
 
           <!-- 2. Attendant Name -->
           <div>
-            <label for="input-manual-attendant-name" class="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
-              <span><span data-i18n="access.attendant_label">Your Name (Attendant)</span> <span class="text-red-500">*</span></span>
-              <span class="text-[10px] text-slate-400 font-normal" data-i18n="access.attendant_hint">Person logging in</span>
+            <label for="input-manual-attendant-name"
+              class="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
+              <span><span data-i18n="access.attendant_label">Your Name (Attendant)</span> <span
+                  class="text-red-500">*</span></span>
+              <span class="text-[10px] text-slate-400 font-normal" data-i18n="access.attendant_hint">Person logging
+                in</span>
             </label>
-            <div class="relative flex items-center mobile-input bg-slate-50 border border-slate-200 rounded-xl transition-all">
+            <div
+              class="relative flex items-center mobile-input bg-slate-50 border border-slate-200 rounded-xl transition-all">
               <span class="material-symbols-outlined text-slate-400 text-lg pl-3 pointer-events-none">badge</span>
-              <input 
-                type="text" 
-                id="input-manual-attendant-name" 
-                name="attendant_name" 
-                required 
-                minlength="2" 
-                maxlength="80"
-                placeholder="e.g. Suman Kumar"
-                data-i18n-placeholder="access.attendant_placeholder"
+              <input type="text" id="input-manual-attendant-name" name="attendant_name" required minlength="2"
+                maxlength="80" placeholder="e.g. Suman Kumar" data-i18n-placeholder="access.attendant_placeholder"
                 class="w-full pl-2 pr-3 py-2.5 bg-transparent text-xs sm:text-sm text-textMain placeholder:text-slate-400 focus:outline-none font-medium"
-                autocomplete="name"
-              >
+                autocomplete="name">
             </div>
           </div>
 
           <!-- 3. Relationship Dropdown -->
           <div>
-            <label for="select-relationship" class="block text-xs font-bold text-slate-700 mb-1" data-i18n="access.relationship_label">
+            <label for="select-relationship" class="block text-xs font-bold text-slate-700 mb-1"
+              data-i18n="access.relationship_label">
               Relationship to Patient
             </label>
-            <div class="relative flex items-center mobile-input bg-slate-50 border border-slate-200 rounded-xl transition-all">
+            <div
+              class="relative flex items-center mobile-input bg-slate-50 border border-slate-200 rounded-xl transition-all">
               <span class="material-symbols-outlined text-slate-400 text-lg pl-3 pointer-events-none">diversity_3</span>
-              <select 
-                id="select-relationship" 
-                name="relationship"
-                class="w-full pl-2 pr-8 py-2.5 bg-transparent text-xs sm:text-sm text-textMain focus:outline-none font-medium appearance-none"
-              >
+              <select id="select-relationship" name="relationship"
+                class="w-full pl-2 pr-8 py-2.5 bg-transparent text-xs sm:text-sm text-textMain focus:outline-none font-medium appearance-none">
                 <option value="Family Member" data-i18n="access.rel_family">Family Member</option>
                 <option value="Spouse" data-i18n="access.rel_spouse">Spouse / Partner</option>
                 <option value="Son / Daughter" data-i18n="access.rel_child">Son / Daughter</option>
@@ -326,12 +399,14 @@
                 <option value="Relative / Friend" data-i18n="access.rel_other">Relative / Friend</option>
                 <option value="Other" data-i18n="access.rel_other">Other Attendant</option>
               </select>
-              <span class="material-symbols-outlined absolute right-3 text-slate-400 text-base pointer-events-none">expand_more</span>
+              <span
+                class="material-symbols-outlined absolute right-3 text-slate-400 text-base pointer-events-none">expand_more</span>
             </div>
           </div>
 
           <!-- Error Alert Message -->
-          <div id="manual-error-msg" class="hidden p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 font-medium flex items-center gap-1.5">
+          <div id="manual-error-msg"
+            class="hidden p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 font-medium flex items-center gap-1.5">
             <span class="material-symbols-outlined text-base text-red-500 shrink-0">error</span>
             <span id="manual-error-text">Error message</span>
           </div>
@@ -346,11 +421,8 @@
           </div>
 
           <!-- Primary Submit Button -->
-          <button 
-            type="submit" 
-            id="btn-manual-submit"
-            class="w-full py-3.5 px-4 bg-primary hover:bg-primaryHover active:scale-[0.98] text-white font-bold text-xs sm:text-sm rounded-xl shadow-float transition-all flex items-center justify-center gap-2"
-          >
+          <button type="submit" id="btn-manual-submit"
+            class="w-full py-3.5 px-4 bg-primary hover:bg-primaryHover active:scale-[0.98] text-white font-bold text-xs sm:text-sm rounded-xl shadow-float transition-all flex items-center justify-center gap-2">
             <span id="btn-manual-submit-text" data-i18n="access.sign_in_btn">Enter Patient Dashboard</span>
             <span class="material-symbols-outlined text-base">arrow_forward</span>
           </button>
@@ -362,32 +434,38 @@
       <!-- TAB 2: QR CODE SCAN / TOKEN FLOW -->
       <!-- ========================================================= -->
       <div id="tab-content-qr" class="hidden space-y-3.5">
-        
+
         <!-- Camera Privacy & Clinical Scope Notice -->
-        <div class="bg-blue-900/30 border border-blue-400/20 rounded-xl p-2.5 text-left text-white flex items-start gap-2">
+        <div
+          class="bg-blue-900/30 border border-blue-400/20 rounded-xl p-2.5 text-left text-white flex items-start gap-2">
           <span class="material-symbols-outlined text-cyan-400 text-base mt-0.5 shrink-0">privacy_tip</span>
           <p class="text-[10px] text-blue-100/90 leading-relaxed">
-            <strong>Bedside QR Verification:</strong> Camera access is used solely to scan the admitted patient's bedside QR badge. No video is recorded, saved, or uploaded.
+            <strong>Bedside QR Verification:</strong> Camera access is used solely to scan the admitted patient's
+            bedside QR badge. No video is recorded, saved, or uploaded.
           </p>
         </div>
 
         <!-- Insecure Context Notice (when accessed over plain HTTP on LAN IP) -->
-        <div id="banner-insecure-context" class="hidden bg-amber-500/15 border border-amber-400/30 rounded-xl p-3 text-left text-amber-200 space-y-1.5">
+        <div id="banner-insecure-context"
+          class="hidden bg-amber-500/15 border border-amber-400/30 rounded-xl p-3 text-left text-amber-200 space-y-1.5">
           <div class="flex items-center gap-1.5 font-bold text-xs text-amber-300">
             <span class="material-symbols-outlined text-base">lock_open</span>
             <span>Mobile Camera Security Notice</span>
           </div>
           <p class="text-[10px] text-amber-100/90 leading-relaxed">
-            Mobile browsers restrict live camera video to secure HTTPS connections. Switch to the secure gateway or use the <strong>Photo Scan</strong> button below.
+            Mobile browsers restrict live camera video to secure HTTPS connections. Switch to the secure gateway or use
+            the <strong>Photo Scan</strong> button below.
           </p>
-          <a id="btn-switch-https" href="#" class="inline-flex items-center gap-1 text-[11px] font-bold text-cyan-300 hover:text-cyan-200 underline pt-0.5">
+          <a id="btn-switch-https" href="#"
+            class="inline-flex items-center gap-1 text-[11px] font-bold text-cyan-300 hover:text-cyan-200 underline pt-0.5">
             <span class="material-symbols-outlined text-xs">open_in_new</span>
             <span>Switch to Secure HTTPS Gateway (Port 5443) →</span>
           </a>
         </div>
 
         <!-- Camera Permission / Hardware Error Card -->
-        <div id="banner-camera-error" class="hidden bg-red-500/15 border border-red-500/30 rounded-2xl p-3.5 text-left text-white space-y-2">
+        <div id="banner-camera-error"
+          class="hidden bg-red-500/15 border border-red-500/30 rounded-2xl p-3.5 text-left text-white space-y-2">
           <div class="flex items-center gap-2 text-red-400 font-bold text-xs">
             <span id="camera-error-icon" class="material-symbols-outlined text-base">no_photography</span>
             <span id="camera-error-title">Camera Permission Denied</span>
@@ -396,27 +474,18 @@
             Please allow camera permissions in your browser settings to scan patient badges.
           </p>
           <div class="flex items-center gap-2 pt-1 flex-wrap">
-            <button 
-              type="button" 
-              id="btn-retry-camera" 
-              onclick="startLiveCamera()" 
-              class="px-3 py-1.5 bg-red-600 hover:bg-red-500 active:scale-95 text-white font-bold text-[11px] rounded-lg transition-all flex items-center gap-1"
-            >
+            <button type="button" id="btn-retry-camera" onclick="startLiveCamera()"
+              class="px-3 py-1.5 bg-red-600 hover:bg-red-500 active:scale-95 text-white font-bold text-[11px] rounded-lg transition-all flex items-center gap-1">
               <span class="material-symbols-outlined text-xs">refresh</span>
               <span>Retry Camera</span>
             </button>
-            <label 
-              for="input-camera-photo" 
-              class="cursor-pointer px-3 py-1.5 bg-slate-800 hover:bg-slate-700 active:scale-95 text-cyan-300 font-semibold text-[11px] rounded-lg border border-slate-700 flex items-center gap-1"
-            >
+            <label for="input-camera-photo"
+              class="cursor-pointer px-3 py-1.5 bg-slate-800 hover:bg-slate-700 active:scale-95 text-cyan-300 font-semibold text-[11px] rounded-lg border border-slate-700 flex items-center gap-1">
               <span class="material-symbols-outlined text-xs">photo_camera</span>
               <span>Use Photo Scan</span>
             </label>
-            <a 
-              id="btn-error-switch-https" 
-              href="#" 
-              class="hidden px-3 py-1.5 bg-cyan-600/30 hover:bg-cyan-600/50 active:scale-95 text-cyan-200 font-semibold text-[11px] rounded-lg border border-cyan-500/40 flex items-center gap-1"
-            >
+            <a id="btn-error-switch-https" href="#"
+              class="hidden px-3 py-1.5 bg-cyan-600/30 hover:bg-cyan-600/50 active:scale-95 text-cyan-200 font-semibold text-[11px] rounded-lg border border-cyan-500/40 flex items-center gap-1">
               <span class="material-symbols-outlined text-xs">open_in_new</span>
               <span>Open HTTPS (Port 5443)</span>
             </a>
@@ -424,39 +493,69 @@
         </div>
 
         <!-- QR Scan Success Flash Card -->
-        <div id="banner-scan-success" class="hidden bg-emerald-500/20 border border-emerald-500/40 rounded-xl p-2.5 text-center text-emerald-300 flex items-center justify-center gap-2 text-xs font-bold animate-in fade-in">
+        <div id="banner-scan-success"
+          class="hidden bg-emerald-500/20 border border-emerald-500/40 rounded-xl p-2.5 text-center text-emerald-300 flex items-center justify-center gap-2 text-xs font-bold animate-in fade-in">
           <span class="material-symbols-outlined text-base text-emerald-400">check_circle</span>
           <span>QR Badge Detected! Validating with clinical gateway...</span>
         </div>
 
         <!-- Interactive Camera Viewfinder & Controls Container -->
-        <div class="bg-slate-900 rounded-2xl p-3.5 text-white text-center relative overflow-hidden shadow-lg border border-slate-800 space-y-3">
-          
+        <div
+          class="bg-slate-900 rounded-2xl p-3.5 text-white text-center relative overflow-hidden shadow-lg border border-slate-800 space-y-3">
+
           <!-- Viewfinder Frame -->
-          <div class="w-full max-w-[280px] h-[240px] mx-auto relative rounded-2xl border-2 border-blue-400/40 bg-slate-950 flex flex-col items-center justify-center overflow-hidden my-0 shadow-inner">
-            
+          <div id="scanner-viewfinder-frame"
+            class="w-full max-w-[290px] h-[250px] mx-auto relative rounded-2xl border-2 border-blue-400/40 bg-slate-950 flex flex-col items-center justify-center overflow-hidden my-0 shadow-inner transition-all duration-200">
+
             <!-- Live Camera Video Stream (HTML5-QRCode attaches video elements here) -->
             <div id="qr-camera-stream" class="w-full h-full object-cover"></div>
 
             <!-- Corner Accents (Medical Device Viewfinder Guides) -->
-            <div class="absolute top-2 left-2 w-5 h-5 border-t-2 border-l-2 border-cyan-400 z-10 pointer-events-none"></div>
-            <div class="absolute top-2 right-2 w-5 h-5 border-t-2 border-r-2 border-cyan-400 z-10 pointer-events-none"></div>
-            <div class="absolute bottom-2 left-2 w-5 h-5 border-b-2 border-l-2 border-cyan-400 z-10 pointer-events-none"></div>
-            <div class="absolute bottom-2 right-2 w-5 h-5 border-b-2 border-r-2 border-cyan-400 z-10 pointer-events-none"></div>
+            <div id="corner-tl"
+              class="absolute top-2.5 left-2.5 w-6 h-6 border-t-2 border-l-2 border-cyan-400 z-10 pointer-events-none transition-colors duration-200">
+            </div>
+            <div id="corner-tr"
+              class="absolute top-2.5 right-2.5 w-6 h-6 border-t-2 border-r-2 border-cyan-400 z-10 pointer-events-none transition-colors duration-200">
+            </div>
+            <div id="corner-bl"
+              class="absolute bottom-2.5 left-2.5 w-6 h-6 border-b-2 border-l-2 border-cyan-400 z-10 pointer-events-none transition-colors duration-200">
+            </div>
+            <div id="corner-br"
+              class="absolute bottom-2.5 right-2.5 w-6 h-6 border-b-2 border-r-2 border-cyan-400 z-10 pointer-events-none transition-colors duration-200">
+            </div>
+
+            <!-- Torch / Flashlight Toggle Button (when hardware flash is supported) -->
+            <button type="button" id="btn-toggle-torch" onclick="toggleCameraTorch()"
+              class="hidden absolute top-3 right-3 z-20 w-8 h-8 rounded-full bg-slate-900/80 hover:bg-slate-800 border border-amber-400/50 text-amber-300 flex items-center justify-center backdrop-blur-xs active:scale-90 transition-all shadow-md"
+              title="Toggle Bedside Flashlight">
+              <span id="torch-icon" class="material-symbols-outlined text-base">flashlight_on</span>
+            </button>
+
+            <!-- Scanning Reticle Status Indicator -->
+            <div id="scanner-reticle-hint"
+              class="hidden absolute bottom-3 z-10 text-[10px] text-cyan-200/90 bg-slate-950/80 px-2.5 py-0.5 rounded-full border border-cyan-500/30 font-medium tracking-tight pointer-events-none">
+              Align Bedside QR Within Frame
+            </div>
 
             <!-- Scanning Laser Line (active during live streaming) -->
-            <div id="scanner-laser" class="hidden absolute left-3 right-3 h-0.5 bg-gradient-to-r from-transparent via-cyan-400 to-transparent shadow-[0_0_8px_#22d3ee] animate-laser pointer-events-none z-10"></div>
+            <div id="scanner-laser"
+              class="hidden absolute left-3 right-3 h-0.5 bg-gradient-to-r from-transparent via-cyan-400 to-transparent shadow-[0_0_10px_#22d3ee] animate-laser pointer-events-none z-10">
+            </div>
 
             <!-- Idle Viewfinder Overlay (prior to camera start) -->
-            <div id="scanner-idle-overlay" class="absolute inset-0 flex flex-col items-center justify-center p-4 bg-slate-950/90 z-5 text-center">
+            <div id="scanner-idle-overlay"
+              class="absolute inset-0 flex flex-col items-center justify-center p-4 bg-slate-950/90 z-5 text-center">
               <span class="material-symbols-outlined text-4xl text-blue-400/70 mb-1.5">qr_code_scanner</span>
               <p class="text-xs font-bold text-white mb-0.5" data-i18n="access.qr_box_title">Mobile QR Scanner</p>
-              <p class="text-[10px] text-blue-200/70 max-w-[210px] leading-tight" data-i18n="access.qr_box_desc">Tap "Start Camera" to scan patient bed badge, or capture a photo</p>
+              <p class="text-[10px] text-blue-200/70 max-w-[210px] leading-tight" data-i18n="access.qr_box_desc">Tap
+                "Start Camera" to scan patient bed badge, or capture a photo</p>
             </div>
 
             <!-- Loading Overlay (while camera hardware initializes) -->
-            <div id="scanner-loading-overlay" class="hidden absolute inset-0 flex flex-col items-center justify-center p-4 bg-slate-950/95 z-20 text-center">
-              <span class="material-symbols-outlined text-3xl text-cyan-400 animate-spin-custom mb-2">progress_activity</span>
+            <div id="scanner-loading-overlay"
+              class="hidden absolute inset-0 flex flex-col items-center justify-center p-4 bg-slate-950/95 z-20 text-center">
+              <span
+                class="material-symbols-outlined text-3xl text-cyan-400 animate-spin-custom mb-2">progress_activity</span>
               <p class="text-xs font-bold text-cyan-300" data-i18n="access.qr_scanning">Starting Camera...</p>
               <p class="text-[10px] text-blue-200/70 mt-0.5">Requesting rear camera access</p>
             </div>
@@ -465,68 +564,43 @@
           <!-- Primary Camera Buttons: Start & Stop & Photo Fallback -->
           <div class="flex flex-col gap-2 pt-1">
             <div class="flex items-center justify-center gap-2">
-              <button 
-                type="button" 
-                id="btn-start-camera" 
-                onclick="startLiveCamera()" 
-                class="flex-1 py-2.5 px-3 bg-gradient-to-r from-blue-600 to-primary hover:from-blue-500 hover:to-primaryHover active:scale-95 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5"
-              >
+              <button type="button" id="btn-start-camera" onclick="startLiveCamera()"
+                class="flex-1 py-2.5 px-3 bg-gradient-to-r from-blue-600 to-primary hover:from-blue-500 hover:to-primaryHover active:scale-95 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5">
                 <span class="material-symbols-outlined text-base">videocam</span>
                 <span data-i18n="access.start_camera">Start Camera</span>
               </button>
-              
-              <button 
-                type="button" 
-                id="btn-stop-camera" 
-                onclick="stopLiveCamera()" 
-                class="hidden flex-1 py-2.5 px-3 bg-red-600/90 hover:bg-red-600 active:scale-95 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5"
-              >
+
+              <button type="button" id="btn-stop-camera" onclick="stopLiveCamera()"
+                class="hidden flex-1 py-2.5 px-3 bg-red-600/90 hover:bg-red-600 active:scale-95 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5">
                 <span class="material-symbols-outlined text-base">videocam_off</span>
                 <span data-i18n="access.stop_camera">Stop Camera</span>
               </button>
-              
+
               <!-- Native Mobile Photo Capture Fallback (works over HTTP & HTTPS) -->
-              <label 
-                for="input-camera-photo" 
+              <label for="input-camera-photo"
                 class="cursor-pointer py-2.5 px-3 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700 font-semibold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 shrink-0"
-                title="Capture photo with mobile camera app"
-              >
+                title="Capture photo with mobile camera app">
                 <span class="material-symbols-outlined text-base text-cyan-400">photo_camera</span>
                 <span data-i18n="access.upload_qr">Photo Scan</span>
-                <input 
-                  type="file" 
-                  id="input-camera-photo" 
-                  accept="image/*" 
-                  capture="environment" 
-                  class="hidden" 
-                  onchange="handleNativeCameraCapture(event)"
-                >
+                <input type="file" id="input-camera-photo" accept="image/*" capture="environment" class="hidden"
+                  onchange="handleNativeCameraCapture(event)">
               </label>
             </div>
 
             <!-- Demo Scan & Manual Token Buttons -->
             <div class="flex items-center justify-center gap-1.5 pt-1 flex-wrap">
-              <button 
-                type="button" 
-                onclick="triggerDemoScan(7)" 
-                class="text-[11px] bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-blue-300 font-semibold px-2.5 py-1.5 rounded-lg transition-all border border-slate-700/80 flex items-center gap-1"
-              >
+              <button type="button" onclick="triggerDemoScan(7)"
+                class="text-[11px] bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-blue-300 font-semibold px-2.5 py-1.5 rounded-lg transition-all border border-slate-700/80 flex items-center gap-1">
                 <span class="material-symbols-outlined text-xs text-blue-400">bolt</span>
                 <span>Amit (P7)</span>
               </button>
-              <button 
-                type="button" 
-                onclick="triggerDemoScan(1)" 
-                class="text-[11px] bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-blue-300 font-semibold px-2.5 py-1.5 rounded-lg transition-all border border-slate-700/80 flex items-center gap-1"
-              >
+              <button type="button" onclick="triggerDemoScan(1)"
+                class="text-[11px] bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-blue-300 font-semibold px-2.5 py-1.5 rounded-lg transition-all border border-slate-700/80 flex items-center gap-1">
                 <span class="material-symbols-outlined text-xs text-blue-400">bolt</span>
                 <span>Rajesh (P1)</span>
               </button>
-              <button 
-                type="button" 
-                onclick="toggleManualTokenBox()" 
-                class="text-[11px] bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-slate-300 font-semibold px-2.5 py-1.5 rounded-lg transition-all border border-slate-700/80 flex items-center gap-1"
-              >
+              <button type="button" onclick="toggleManualTokenBox()"
+                class="text-[11px] bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-slate-300 font-semibold px-2.5 py-1.5 rounded-lg transition-all border border-slate-700/80 flex items-center gap-1">
                 <span class="material-symbols-outlined text-xs">dialpad</span>
                 <span>Type Code</span>
               </button>
@@ -550,39 +624,54 @@
           <p id="qr-error-message" class="text-[11px] text-red-700 max-w-xs mx-auto leading-relaxed">
             This QR code is not recognized or has expired.
           </p>
-          <button type="button" onclick="switchTab('manual')" class="mt-2.5 px-3 py-1.5 bg-white text-primary font-bold text-[11px] rounded-lg border border-blue-200 shadow-2xs">
+          <button type="button" onclick="switchTab('manual')"
+            class="mt-2.5 px-3 py-1.5 bg-white text-primary font-bold text-[11px] rounded-lg border border-blue-200 shadow-2xs">
             <span data-i18n="access.tab_manual">Use Manual Search</span>
           </button>
         </div>
 
         <!-- Valid QR Context Form -->
         <div id="section-qr-form" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
-          
+
           <div class="text-center">
-            <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full mb-1">
+            <span
+              class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full mb-1">
               <span class="material-symbols-outlined text-xs">verified</span>
               <span>Patient Verified</span>
             </span>
             <h2 class="font-bold text-sm text-textMain">Confirm Attendant Name</h2>
           </div>
 
-          <!-- Minimal Patient Context Badge -->
-          <div class="bg-blue-50/80 border border-blue-100 rounded-xl p-3 flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <div class="w-8 h-8 rounded-lg bg-primary text-white flex items-center justify-center shadow-sm">
-                <span class="material-symbols-outlined text-lg">person</span>
+          <!-- Verified Patient Context Card -->
+          <div class="bg-blue-50/90 border border-blue-200/80 rounded-xl p-3.5 space-y-2.5">
+            <!-- Full Patient Name Row (Wraps gracefully on narrow viewports) -->
+            <div class="flex items-start gap-2.5">
+              <div
+                class="w-9 h-9 rounded-lg bg-primary text-white flex items-center justify-center shadow-sm shrink-0 mt-0.5">
+                <span class="material-symbols-outlined text-xl">person</span>
               </div>
-              <div>
-                <p class="text-[9px] text-blue-700 font-bold uppercase tracking-wider">Patient UHID</p>
-                <p id="badge-patient-code" class="font-mono font-bold text-xs text-[#071b40]">UHID-00000</p>
+              <div class="min-w-0 flex-1">
+                <p class="text-[10px] text-blue-700 font-bold uppercase tracking-wider">Patient Name</p>
+                <p id="badge-patient-name"
+                  class="font-bold text-sm sm:text-base text-[#071b40] leading-snug break-words mt-0.5">Verified Patient
+                </p>
               </div>
             </div>
-            <div class="text-right">
-              <span class="text-[9px] text-slate-500 font-semibold block uppercase" data-i18n="common.bed">Bed</span>
-              <span id="badge-bed-number" class="inline-flex items-center gap-1 font-bold text-[11px] text-slate-800 bg-white px-2 py-0.5 rounded border border-slate-200">
-                <span class="material-symbols-outlined text-xs text-primary">bed</span>
-                <span id="badge-bed-val">Bed --</span>
-              </span>
+
+            <!-- UHID & Bed Metadata Row -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-blue-200/70">
+              <div>
+                <span class="text-[9px] text-slate-500 font-bold uppercase tracking-wider block">Patient UHID</span>
+                <span id="badge-patient-code" class="font-mono font-bold text-xs text-[#071b40]">UHID-00000</span>
+              </div>
+              <div class="text-right">
+                <span class="text-[9px] text-slate-500 font-semibold block uppercase" data-i18n="common.bed">Bed</span>
+                <span id="badge-bed-number"
+                  class="inline-flex items-center gap-1 font-bold text-[11px] text-slate-800 bg-white px-2.5 py-0.5 rounded-md border border-slate-200 shadow-2xs">
+                  <span class="material-symbols-outlined text-xs text-primary">bed</span>
+                  <span id="badge-bed-val">Bed --</span>
+                </span>
+              </div>
             </div>
           </div>
 
@@ -590,31 +679,22 @@
           <form id="qr-access-form" class="space-y-3" onsubmit="handleQRAccessSubmit(event)">
             <div>
               <label for="input-qr-attendant-name" class="block text-xs font-bold text-slate-700 mb-1">
-                <span><span data-i18n="access.attendant_label">Your Full Name</span> <span class="text-red-500">*</span></span>
+                <span><span data-i18n="access.attendant_label">Your Full Name</span> <span
+                    class="text-red-500">*</span></span>
               </label>
-              <div class="relative flex items-center mobile-input bg-slate-50 border border-slate-200 rounded-xl transition-all">
+              <div
+                class="relative flex items-center mobile-input bg-slate-50 border border-slate-200 rounded-xl transition-all">
                 <span class="material-symbols-outlined text-slate-400 text-lg pl-3 pointer-events-none">badge</span>
-                <input 
-                  type="text" 
-                  id="input-qr-attendant-name" 
-                  name="attendant_name" 
-                  required 
-                  minlength="2" 
-                  maxlength="80"
-                  placeholder="e.g. Rahul Sharma"
-                  data-i18n-placeholder="access.attendant_placeholder"
+                <input type="text" id="input-qr-attendant-name" name="attendant_name" required minlength="2"
+                  maxlength="80" placeholder="e.g. Rahul Sharma" data-i18n-placeholder="access.attendant_placeholder"
                   class="w-full pl-2 pr-3 py-2.5 bg-transparent text-xs sm:text-sm text-textMain placeholder:text-slate-400 focus:outline-none font-medium"
-                  autocomplete="name"
-                >
+                  autocomplete="name">
               </div>
               <p id="qr-name-error-msg" class="hidden text-[10px] text-red-600 font-semibold mt-1"></p>
             </div>
 
-            <button 
-              type="submit" 
-              id="btn-qr-submit"
-              class="w-full py-3.5 px-4 bg-primary hover:bg-primaryHover active:scale-[0.98] text-white font-bold text-xs sm:text-sm rounded-xl shadow-float transition-all flex items-center justify-center gap-2"
-            >
+            <button type="submit" id="btn-qr-submit"
+              class="w-full py-3.5 px-4 bg-primary hover:bg-primaryHover active:scale-[0.98] text-white font-bold text-xs sm:text-sm rounded-xl shadow-float transition-all flex items-center justify-center gap-2">
               <span id="btn-qr-submit-text" data-i18n="access.sign_in_btn">Enter Live Patient Monitor</span>
               <span class="material-symbols-outlined text-base">arrow_forward</span>
             </button>
@@ -623,24 +703,18 @@
         </div>
 
         <!-- Manual QR Code Input Fallback -->
-        <div id="section-qr-manual-code-input" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div id="section-qr-manual-code-input"
+          class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
           <div>
             <label for="input-raw-qr-code" class="block text-xs font-bold text-slate-700 mb-1">
               Enter 8-Character Token Code
             </label>
-            <input 
-              type="text" 
-              id="input-raw-qr-code" 
-              placeholder="e.g. JSACC10001 or JS-QR-..."
-              class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-mono uppercase text-center tracking-wider focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary font-bold"
-            >
+            <input type="text" id="input-raw-qr-code" placeholder="e.g. JSACC10001 or JS-QR-..."
+              class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-mono uppercase text-center tracking-wider focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary font-bold">
           </div>
 
-          <button 
-            type="button" 
-            onclick="validateManualQRCodeInput()" 
-            class="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-900 active:scale-95 text-white font-semibold text-xs rounded-xl shadow-2xs transition-all"
-          >
+          <button type="button" onclick="validateManualQRCodeInput()"
+            class="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-900 active:scale-95 text-white font-semibold text-xs rounded-xl shadow-2xs transition-all">
             Verify Token Code
           </button>
         </div>
@@ -648,7 +722,8 @@
       </div>
 
       <!-- Security & Privacy Assurance Card -->
-      <div class="bg-white/80 border border-slate-200/80 rounded-2xl p-3 flex items-center justify-between text-xs shadow-2xs">
+      <div
+        class="bg-white/80 border border-slate-200/80 rounded-2xl p-3 flex items-center justify-between text-xs shadow-2xs">
         <div class="flex items-center gap-2">
           <div class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
             <span class="material-symbols-outlined text-base">shield_lock</span>
@@ -665,7 +740,8 @@
 
     <!-- Bottom Navigation Bar & Switch to Staff Login -->
     <div class="bg-white border-t border-slate-200 px-4 py-2.5 text-center shrink-0">
-      <a href="../Login/Login.html" class="inline-flex items-center justify-center gap-1.5 text-xs text-primary font-bold hover:underline active:scale-95 transition-all">
+      <a href="../Login/Login.html"
+        class="inline-flex items-center justify-center gap-1.5 text-xs text-primary font-bold hover:underline active:scale-95 transition-all">
         <span class="material-symbols-outlined text-sm">local_hospital</span>
         <span data-i18n="login.staff_login">Doctor, Nurse & Admin Login →</span>
       </a>
@@ -675,8 +751,10 @@
   </div>
 
   <!-- Helpline Modal / Bottom Sheet -->
-  <div id="helpline-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-100 space-y-4 animate-in fade-in duration-200">
+  <div id="helpline-modal"
+    class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div
+      class="bg-white w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-100 space-y-4 animate-in fade-in duration-200">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <div class="flex items-center gap-2">
           <div class="w-8 h-8 rounded-full bg-blue-50 text-primary flex items-center justify-center">
@@ -684,7 +762,8 @@
           </div>
           <div>
             <h3 class="font-bold text-sm text-textMain" data-i18n="access.helpline_title">ICU Attendant Helpline</h3>
-            <p class="text-[10px] text-slate-400" data-i18n="access.helpline_desc">Available 24/7 for patient families</p>
+            <p class="text-[10px] text-slate-400" data-i18n="access.helpline_desc">Available 24/7 for patient families
+            </p>
           </div>
         </div>
         <button type="button" onclick="closeHelplineModal()" class="text-slate-400 hover:text-slate-600 p-1">
@@ -698,7 +777,8 @@
             <p class="font-bold text-slate-800">ICU Control Station</p>
             <p class="text-[10px] text-slate-500">Floor 2, Wing A</p>
           </div>
-          <a href="tel:+911126588500" class="px-3 py-1.5 bg-primary text-white font-bold rounded-lg flex items-center gap-1">
+          <a href="tel:+911126588500"
+            class="px-3 py-1.5 bg-primary text-white font-bold rounded-lg flex items-center gap-1">
             <span class="material-symbols-outlined text-xs">call</span>
             <span>Ext 201</span>
           </a>
@@ -708,14 +788,16 @@
             <p class="font-bold text-slate-800">HDU Nursing Station</p>
             <p class="text-[10px] text-slate-500">Floor 3, Wing B</p>
           </div>
-          <a href="tel:+911126588500" class="px-3 py-1.5 bg-secondary text-white font-bold rounded-lg flex items-center gap-1">
+          <a href="tel:+911126588500"
+            class="px-3 py-1.5 bg-secondary text-white font-bold rounded-lg flex items-center gap-1">
             <span class="material-symbols-outlined text-xs">call</span>
             <span>Ext 301</span>
           </a>
         </div>
       </div>
 
-      <button type="button" onclick="closeHelplineModal()" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-all">
+      <button type="button" onclick="closeHelplineModal()"
+        class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-all">
         <span data-i18n="common.close">Close Window</span>
       </button>
     </div>
@@ -761,10 +843,10 @@
       const isSecure = window.isSecureContext || isLocal;
       const insecureBanner = document.getElementById('banner-insecure-context');
       const httpsLink = document.getElementById('btn-switch-https');
-      
+
       if (!isSecure && insecureBanner && httpsLink) {
-        const currentPath = window.location.pathname.includes('attendant_access.html') 
-          ? window.location.pathname 
+        const currentPath = window.location.pathname.includes('attendant_access.html')
+          ? window.location.pathname
           : '/Attendant/attendant_access.html';
         httpsLink.href = `https://${window.location.hostname}:5443${currentPath}${window.location.search}`;
         insecureBanner.classList.remove('hidden');
@@ -948,10 +1030,12 @@
 
         // Store access session
         if (data.access_token) {
+          sessionStorage.setItem('jeevan_setu_attendant_token', data.access_token);
           sessionStorage.setItem('jeevan_setu_token', data.access_token);
           sessionStorage.setItem('jeevan_setu_attendant_session', JSON.stringify(data.session || {}));
           sessionStorage.setItem('jeevan_setu_attendant_name', data.attendant_name);
           sessionStorage.setItem('jeevan_setu_attendant_patient_id', data.patient_id);
+          localStorage.setItem('jeevan_setu_attendant_token', data.access_token);
           localStorage.setItem('jeevan_setu_token', data.access_token);
         }
 
@@ -1012,8 +1096,124 @@
     // 2. LIVE MOBILE CAMERA QR SCAN ENGINE & PHOTO FALLBACK
     // =========================================================
 
+    let hardwareDetectorActive = false;
+    let hardwareDetectorInterval = null;
+    let zxingLoopActive = false;
+    let currentMediaStream = null;
+    let currentVideoTrack = null;
+    let isTorchOn = false;
+    let offscreenCanvas = null;
+    let offscreenCtx = null;
+
+    // Web Audio API Pleasant Confirmation Chime (Client-Side, Zero Network)
+    function playSuccessChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        // Note 1: E5 (659.25 Hz)
+        const osc1 = ctx.createOscillator();
+        const gain1 = ctx.createGain();
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(659.25, now);
+        gain1.gain.setValueAtTime(0.18, now);
+        gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc1.connect(gain1);
+        gain1.connect(ctx.destination);
+        osc1.start(now);
+        osc1.stop(now + 0.12);
+
+        // Note 2: C6 (1046.50 Hz) - crisp confirmation
+        const osc2 = ctx.createOscillator();
+        const gain2 = ctx.createGain();
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(1046.50, now + 0.08);
+        gain2.gain.setValueAtTime(0.22, now + 0.08);
+        gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
+        osc2.connect(gain2);
+        gain2.connect(ctx.destination);
+        osc2.start(now + 0.08);
+        osc2.stop(now + 0.30);
+      } catch (_) { }
+    }
+
+    // Check Torch Capability & Render Control
+    function checkTorchCapability(stream) {
+      const torchBtn = document.getElementById('btn-toggle-torch');
+      if (!torchBtn) return;
+      torchBtn.classList.add('hidden');
+      isTorchOn = false;
+      currentVideoTrack = null;
+
+      if (!stream) return;
+      const tracks = stream.getVideoTracks();
+      if (tracks && tracks.length > 0) {
+        currentVideoTrack = tracks[0];
+        try {
+          const caps = (typeof currentVideoTrack.getCapabilities === 'function')
+            ? currentVideoTrack.getCapabilities()
+            : {};
+          if (caps && caps.torch) {
+            torchBtn.classList.remove('hidden');
+            updateTorchUI();
+          }
+        } catch (_) { }
+      }
+    }
+
+    // Toggle Mobile Camera Bedside Flashlight
+    async function toggleCameraTorch() {
+      if (!currentVideoTrack) return;
+      try {
+        isTorchOn = !isTorchOn;
+        await currentVideoTrack.applyConstraints({
+          advanced: [{ torch: isTorchOn }]
+        });
+        updateTorchUI();
+      } catch (err) {
+        console.warn("Torch toggle warning:", err);
+        isTorchOn = false;
+        updateTorchUI();
+      }
+    }
+
+    function updateTorchUI() {
+      const icon = document.getElementById('torch-icon');
+      const btn = document.getElementById('btn-toggle-torch');
+      if (!icon || !btn) return;
+      if (isTorchOn) {
+        icon.textContent = 'flashlight_off';
+        btn.className = 'absolute top-3 right-3 z-30 w-8 h-8 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center shadow-lg active:scale-90 transition-all';
+      } else {
+        icon.textContent = 'flashlight_on';
+        btn.className = 'absolute top-3 right-3 z-30 w-8 h-8 rounded-full bg-slate-900/80 hover:bg-slate-800 border border-amber-400/50 text-amber-300 flex items-center justify-center backdrop-blur-xs active:scale-90 transition-all shadow-md';
+      }
+    }
+
     // Clean up scanner instance and release media hardware tracks
     async function cleanupScannerInstance() {
+      hardwareDetectorActive = false;
+      zxingLoopActive = false;
+      if (hardwareDetectorInterval) {
+        clearInterval(hardwareDetectorInterval);
+        hardwareDetectorInterval = null;
+      }
+
+      // Turn off torch if active before stopping tracks
+      if (currentVideoTrack && isTorchOn) {
+        try {
+          await currentVideoTrack.applyConstraints({ advanced: [{ torch: false }] });
+        } catch (_) { }
+      }
+      isTorchOn = false;
+      currentVideoTrack = null;
+      currentMediaStream = null;
+
+      const torchBtn = document.getElementById('btn-toggle-torch');
+      if (torchBtn) torchBtn.classList.add('hidden');
+
       if (html5QrCode) {
         try {
           if (html5QrCode.isScanning) {
@@ -1037,7 +1237,7 @@
         videos.forEach(v => {
           if (v.srcObject && v.srcObject.getTracks) {
             v.srcObject.getTracks().forEach(t => {
-              try { t.stop(); } catch (_) {}
+              try { t.stop(); } catch (_) { }
             });
           }
           v.srcObject = null;
@@ -1045,7 +1245,122 @@
         streamContainer.innerHTML = '';
       }
 
+      // Reset viewfinder styling states
+      const vf = document.getElementById('scanner-viewfinder-frame');
+      if (vf) {
+        vf.classList.remove('viewfinder-glow-active', 'viewfinder-detected');
+      }
+      ['corner-tl', 'corner-tr', 'corner-bl', 'corner-br'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('corner-detected');
+      });
+
+      const reticleHint = document.getElementById('scanner-reticle-hint');
+      if (reticleHint) reticleHint.classList.add('hidden');
+
       isCameraStreaming = false;
+    }
+
+    // 1. Native Hardware BarcodeDetector Loop (iOS 17+ Safari & Android Chrome Hardware Decoders)
+    function startHardwareDetectorLoop(videoEl) {
+      if (!('BarcodeDetector' in window)) return;
+
+      let detector = null;
+      try {
+        detector = new BarcodeDetector({ formats: ['qr_code'] });
+      } catch (e) {
+        console.warn("BarcodeDetector initialization note:", e);
+        return;
+      }
+
+      hardwareDetectorActive = true;
+
+      const detectFrame = async () => {
+        if (!hardwareDetectorActive || !isCameraStreaming || isScanLocked) return;
+
+        if (videoEl && videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
+          try {
+            const barcodes = await detector.detect(videoEl);
+            if (barcodes && barcodes.length > 0) {
+              const raw = (barcodes[0].rawValue || '').trim();
+              if (raw) {
+                hardwareDetectorActive = false;
+                onScanSuccess(raw, barcodes[0]);
+                return;
+              }
+            }
+          } catch (_) { }
+        }
+
+        if (hardwareDetectorActive && isCameraStreaming && !isScanLocked) {
+          if ('requestVideoFrameCallback' in videoEl) {
+            videoEl.requestVideoFrameCallback(detectFrame);
+          } else {
+            setTimeout(detectFrame, 65);
+          }
+        }
+      };
+
+      if ('requestVideoFrameCallback' in videoEl) {
+        videoEl.requestVideoFrameCallback(detectFrame);
+      } else {
+        setTimeout(detectFrame, 80);
+      }
+    }
+
+    // 2. Full-Frame Unwarped Canvas Fallback Loop (for browsers without native BarcodeDetector)
+    function startUnwarpedZXingLoop(videoEl) {
+      if (!offscreenCanvas) {
+        offscreenCanvas = document.createElement('canvas');
+        offscreenCtx = offscreenCanvas.getContext('2d', { willReadFrequently: true });
+      }
+
+      zxingLoopActive = true;
+
+      const scanUnwarpedFrame = async () => {
+        if (!zxingLoopActive || !isCameraStreaming || isScanLocked) return;
+
+        if (videoEl && videoEl.readyState >= 2 && videoEl.videoWidth > 0 && html5QrCode && html5QrCode.qrcode) {
+          try {
+            const vW = videoEl.videoWidth;
+            const vH = videoEl.videoHeight;
+            // Maintain exact camera aspect ratio on canvas so QR module squares are never anamorphic!
+            const targetW = 640;
+            const targetH = Math.round(640 * (vH / vW));
+
+            if (offscreenCanvas.width !== targetW || offscreenCanvas.height !== targetH) {
+              offscreenCanvas.width = targetW;
+              offscreenCanvas.height = targetH;
+            }
+
+            offscreenCtx.drawImage(videoEl, 0, 0, vW, vH, 0, 0, targetW, targetH);
+
+            let decodedResult = null;
+            try {
+              if (typeof html5QrCode.qrcode.decodeRobustlyAsync === 'function') {
+                decodedResult = await html5QrCode.qrcode.decodeRobustlyAsync(offscreenCanvas);
+              } else if (typeof html5QrCode.qrcode.decodeAsync === 'function') {
+                decodedResult = await html5QrCode.qrcode.decodeAsync(offscreenCanvas);
+              }
+            } catch (_) { }
+
+            if (decodedResult && decodedResult.text) {
+              const text = (decodedResult.text || '').trim();
+              if (text) {
+                zxingLoopActive = false;
+                onScanSuccess(text, decodedResult);
+                return;
+              }
+            }
+          } catch (_) { }
+        }
+
+        if (zxingLoopActive && isCameraStreaming && !isScanLocked) {
+          setTimeout(scanUnwarpedFrame, 120);
+        }
+      };
+
+      setTimeout(scanUnwarpedFrame, 200);
     }
 
     // Start Live Hardware Camera Preview and Real-Time Decoder
@@ -1095,15 +1410,22 @@
       idleOverlay.classList.add('hidden');
 
       try {
-        html5QrCode = new Html5Qrcode("qr-camera-stream", { verbose: false });
+        html5QrCode = new Html5Qrcode("qr-camera-stream", {
+          verbose: false,
+          useBarCodeDetectorIfSupported: true,
+          experimentalFeatures: {
+            useBarCodeDetectorIfSupported: true
+          }
+        });
 
+        // Full-frame capture configuration: do NOT force 1:1 aspectRatio or squashing qrbox
         const qrConfig = {
-          fps: 15,
-          qrbox: (viewfinderWidth, viewfinderHeight) => {
-            const edge = Math.min(viewfinderWidth, viewfinderHeight) * 0.75;
-            return { width: Math.round(edge), height: Math.round(edge) };
-          },
-          aspectRatio: 1.0
+          fps: 20,
+          videoConstraints: {
+            facingMode: { ideal: "environment" },
+            width: { ideal: 1280, min: 640 },
+            height: { ideal: 720, min: 480 }
+          }
         };
 
         // Camera Selection: Enumerate devices first, preferring rear camera
@@ -1125,15 +1447,21 @@
           console.warn("Camera enumeration note:", enumErr);
         }
 
-        // Fallback to facingMode "environment" string (standard Html5Qrcode constraint)
+        // Fallback to facingMode "environment" constraint
         if (!cameraStarted) {
           try {
-            await html5QrCode.start({ facingMode: "environment" }, qrConfig, onScanSuccess, onScanFailure);
+            await html5QrCode.start({ facingMode: { ideal: "environment" } }, qrConfig, onScanSuccess, onScanFailure);
             cameraStarted = true;
           } catch (rearErr) {
             console.warn("FacingMode 'environment' not satisfied, falling back to default camera:", rearErr);
-            await html5QrCode.start({ facingMode: "user" }, qrConfig, onScanSuccess, onScanFailure);
-            cameraStarted = true;
+            try {
+              await html5QrCode.start({ facingMode: "user" }, qrConfig, onScanSuccess, onScanFailure);
+              cameraStarted = true;
+            } catch (userErr) {
+              // Final fallback without constraints
+              await html5QrCode.start(true, qrConfig, onScanSuccess, onScanFailure);
+              cameraStarted = true;
+            }
           }
         }
 
@@ -1144,6 +1472,33 @@
         laserLine.classList.remove('hidden');
         btnStart.classList.add('hidden');
         btnStop.classList.remove('hidden');
+
+        // Viewfinder reticle animations
+        const vf = document.getElementById('scanner-viewfinder-frame');
+        if (vf) vf.classList.add('viewfinder-glow-active');
+        const reticleHint = document.getElementById('scanner-reticle-hint');
+        if (reticleHint) reticleHint.classList.remove('hidden');
+
+        // Inspect active video element and attach dual detector pipelines
+        const videoEl = document.querySelector('#qr-camera-stream video');
+        if (videoEl) {
+          const setupStreamTracks = () => {
+            if (videoEl.srcObject) {
+              currentMediaStream = videoEl.srcObject;
+              checkTorchCapability(currentMediaStream);
+            }
+          };
+
+          if (videoEl.srcObject) {
+            setupStreamTracks();
+          } else {
+            videoEl.addEventListener('loadedmetadata', setupStreamTracks, { once: true });
+          }
+
+          // Launch both native hardware detector and proportional ZXing decoder loops
+          startHardwareDetectorLoop(videoEl);
+          startUnwarpedZXingLoop(videoEl);
+        }
 
       } catch (err) {
         console.error("Camera startup error:", err);
@@ -1251,20 +1606,47 @@
     function onScanSuccess(decodedText, decodedResult) {
       if (isScanLocked) return;
       isScanLocked = true;
+      hardwareDetectorActive = false;
+      zxingLoopActive = false;
 
-      // Haptic confirmation
+      // 1. Audio confirmation chime
+      playSuccessChime();
+
+      // 2. Haptic confirmation
       if (typeof navigator.vibrate === 'function') {
-        try { navigator.vibrate(120); } catch (_) {}
+        try { navigator.vibrate([100, 50, 100]); } catch (_) { }
       }
 
-      // Show scan success badge
+      // 3. Visual Detection Reticle State
+      const vf = document.getElementById('scanner-viewfinder-frame');
+      if (vf) {
+        vf.classList.remove('viewfinder-glow-active');
+        vf.classList.add('viewfinder-detected');
+      }
+      ['corner-tl', 'corner-tr', 'corner-bl', 'corner-br'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('corner-detected');
+      });
+
+      const laserLine = document.getElementById('scanner-laser');
+      if (laserLine) laserLine.classList.add('hidden');
+
+      const reticleHint = document.getElementById('scanner-reticle-hint');
+      if (reticleHint) {
+        reticleHint.textContent = "QR Verified!";
+        reticleHint.className = "absolute bottom-3 z-10 text-[10px] text-emerald-300 bg-emerald-950/80 px-2.5 py-0.5 rounded-full border border-emerald-500/40 font-bold tracking-tight";
+      }
+
+      // Show scan success flash banner
       const successBanner = document.getElementById('banner-scan-success');
-      successBanner.classList.remove('hidden');
+      if (successBanner) successBanner.classList.remove('hidden');
 
-      // Stop camera preview immediately on successful scan
-      stopLiveCamera();
+      // Stop camera preview cleanly on successful scan
+      setTimeout(() => {
+        stopLiveCamera();
+      }, 300);
 
-      // Extract raw token from QR string (supports full URLs and direct tokens)
+      // Extract raw token from QR string (supports full URLs, redirects, and direct tokens)
       let token = (decodedText || '').trim();
       try {
         if (token.includes('/qr/')) {
@@ -1280,11 +1662,11 @@
           const parsedUrl = new URL(token, window.location.origin);
           token = parsedUrl.searchParams.get('t') || token;
         }
-      } catch (_) {}
+      } catch (_) { }
 
       currentToken = token;
 
-      // Validate token through existing server-side endpoint
+      // Validate token through server-side endpoint
       setTimeout(() => {
         validateTokenOnServer(token);
       }, 350);
@@ -1298,7 +1680,7 @@
       const loadingOverlay = document.getElementById('scanner-loading-overlay');
       const idleOverlay = document.getElementById('scanner-idle-overlay');
       const errorBanner = document.getElementById('banner-camera-error');
-      
+
       errorBanner.classList.add('hidden');
       loadingOverlay.classList.remove('hidden');
       idleOverlay.classList.add('hidden');
@@ -1311,17 +1693,36 @@
       if (loadingSub) loadingSub.textContent = "Decoding patient bedside QR badge";
 
       try {
-        // Ensure any previous live stream is released
         await cleanupScannerInstance();
 
-        // Create fresh scanner instance for image file decoding
-        html5QrCode = new Html5Qrcode("qr-camera-stream", { verbose: false });
+        let detectedText = null;
 
-        // Scan QR from mobile camera photo (client-side decoding, zero upload)
-        const decodedText = await html5QrCode.scanFile(file, true);
-        
+        // 1. Hardware BarcodeDetector on image bitmap if supported
+        if ('BarcodeDetector' in window && 'createImageBitmap' in window) {
+          try {
+            const bitmap = await createImageBitmap(file);
+            const detector = new BarcodeDetector({ formats: ['qr_code'] });
+            const barcodes = await detector.detect(bitmap);
+            if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+              detectedText = (barcodes[0].rawValue || '').trim();
+            }
+          } catch (bdErr) {
+            console.warn("Photo BarcodeDetector fallback note:", bdErr);
+          }
+        }
+
+        // 2. Fallback to Html5Qrcode scanFile (client-side decoding, zero upload)
+        if (!detectedText) {
+          html5QrCode = new Html5Qrcode("qr-camera-stream", { verbose: false });
+          detectedText = await html5QrCode.scanFile(file, true);
+        }
+
         loadingOverlay.classList.add('hidden');
-        onScanSuccess(decodedText);
+        if (detectedText) {
+          onScanSuccess(detectedText);
+        } else {
+          throw new Error("No QR code detected in image");
+        }
       } catch (err) {
         console.warn("Photo QR scan failed:", err);
         await cleanupScannerInstance();
@@ -1331,7 +1732,7 @@
 
         showCameraError(
           "QR Code Not Detected in Photo",
-          "Could not detect a clear QR badge in that photo. Please take a closer photo with good lighting, or enter the 8-character token code below."
+          "Could not detect a clear QR badge in that photo. Please ensure the QR code is centered and in focus with good lighting, or enter the 8-character token code below."
         );
       } finally {
         event.target.value = '';
@@ -1398,9 +1799,13 @@
         }
 
         // Token is valid
+        const nameEl = document.getElementById('badge-patient-name');
+        if (nameEl) {
+          nameEl.textContent = data.patient_name || data.name || `Patient #${data.patient_id}`;
+        }
         document.getElementById('badge-patient-code').textContent = data.patient_code || `UHID-${String(data.patient_id).padStart(5, '0')}`;
         document.getElementById('badge-bed-val').textContent = data.bed_number ? `${data.ward_type || 'ICU'} · Bed ${data.bed_number}` : (data.ward_type || 'Inpatient');
-        
+
         qrForm.classList.remove('hidden');
 
         setTimeout(() => {
@@ -1428,7 +1833,7 @@
 
     async function handleQRAccessSubmit(e) {
       e.preventDefault();
-      
+
       const nameInput = document.getElementById('input-qr-attendant-name');
       const nameError = document.getElementById('qr-name-error-msg');
       const attendantName = nameInput.value.trim();
@@ -1464,10 +1869,12 @@
         }
 
         if (data.access_token) {
+          sessionStorage.setItem('jeevan_setu_attendant_token', data.access_token);
           sessionStorage.setItem('jeevan_setu_token', data.access_token);
           sessionStorage.setItem('jeevan_setu_attendant_session', JSON.stringify(data.session || {}));
           sessionStorage.setItem('jeevan_setu_attendant_name', data.attendant_name);
           sessionStorage.setItem('jeevan_setu_attendant_patient_id', data.patient_id);
+          localStorage.setItem('jeevan_setu_attendant_token', data.access_token);
           localStorage.setItem('jeevan_setu_token', data.access_token);
         }
 
@@ -1491,11 +1898,11 @@
       document.getElementById('section-qr-loading').classList.add('hidden');
       document.getElementById('section-qr-form').classList.add('hidden');
       document.getElementById('section-qr-manual-code-input').classList.add('hidden');
-      
+
       document.getElementById('qr-error-title').textContent = title;
       document.getElementById('qr-error-message').textContent = message;
       document.getElementById('qr-error-icon').textContent = iconName;
-      
+
       document.getElementById('section-qr-error').classList.remove('hidden');
     }
 
@@ -1514,4 +1921,5 @@
   </script>
 
 </body>
+
 </html>

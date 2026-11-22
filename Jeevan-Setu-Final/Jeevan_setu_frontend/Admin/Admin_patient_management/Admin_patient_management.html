@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 
 <head>
   <link rel="icon" type="image/png" href="/assets/jeevan_setu_logo.png">
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Jeevan Setu — Admin Patient Management</title>
   <style>
     @layer base {
 
@@ -16,504 +17,460 @@
 
       body {
         overscroll-behavior: none;
+        background-color: #070e1b;
+        color: #f1f5f9;
       }
 
-      main>:first-child {
+      main> :first-child {
         margin-top: 0 !important;
       }
 
-      main>:last-child {
+      main> :last-child {
         margin-bottom: 0 !important;
       }
     }
 
     ::-webkit-scrollbar {
-      display: none;
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #0b1324;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
     }
 
     .sidebar-transition {
       transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    @media (max-width: 768px) {
+      .mobile-cards thead {
+        display: none;
+      }
+
+      .mobile-cards tbody tr {
+        display: block;
+        margin-bottom: 0.75rem;
+        border: 1px solid rgba(51, 65, 85, 0.7);
+        border-radius: 0.75rem;
+        padding: 0.75rem;
+        background: rgba(15, 23, 42, 0.85);
+      }
+
+      .mobile-cards tbody td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.35rem 0.25rem;
+        border-bottom: 1px solid rgba(30, 41, 59, 0.5);
+        text-align: right;
+      }
+
+      .mobile-cards tbody td:last-child {
+        border-bottom: none;
+      }
+
+      .mobile-cards tbody td::before {
+        content: attr(data-col);
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        color: #94a3b8;
+        text-align: left;
+        margin-right: 0.75rem;
+      }
     }
   </style>
   <link
     href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
     rel="stylesheet">
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=Poppins:wght@500;600&amp;display=swap"
-    rel="stylesheet">
-  <link
-    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap"
     rel="stylesheet">
   <script src="/auto_refresh_manager.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script
-    id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "primary": "#004ac6", "on-primary-fixed": "#00174b", "surface-container-low": "#f0f3ff", "error-container": "#ffdad6", "background": "#f9f9ff", "on-surface-variant": "#434655", "on-error": "#ffffff", "primary-fixed-dim": "#b4c5ff", "on-background": "#111c2d", "on-secondary-fixed-variant": "#004c6e", "tertiary": "#46566c", "secondary-fixed": "#c9e6ff", "on-surface": "#111c2d", "surface-container-high": "#dee8ff", "primary-container": "#2563eb", "on-primary-container": "#eeefff", "on-primary": "#ffffff", "secondary-fixed-dim": "#89ceff", "inverse-surface": "#263143", "surface-container-lowest": "#ffffff", "surface-variant": "#d8e3fb", "secondary": "#006591", "surface-tint": "#0053db", "inverse-primary": "#b4c5ff", "surface-bright": "#f9f9ff", "on-secondary-container": "#004666", "on-tertiary-fixed": "#0b1c30", "tertiary-container": "#5e6e85", "surface-container-highest": "#d8e3fb", "inverse-on-surface": "#ecf1ff", "surface": "#f9f9ff", "on-secondary": "#ffffff", "on-secondary-fixed": "#001e2f", "error": "#ba1a1a", "on-tertiary-container": "#e9f0ff", "surface-container": "#e7eeff", "primary-fixed": "#dbe1ff", "outline-variant": "#c3c6d7", "on-error-container": "#93000a", "on-tertiary-fixed-variant": "#38485d", "tertiary-fixed": "#d3e4fe", "on-tertiary": "#ffffff", "secondary-container": "#39b8fd", "surface-dim": "#cfdaf2", "outline": "#737686", "on-primary-fixed-variant": "#003ea8", "tertiary-fixed-dim": "#b7c8e1" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "sm": "8px", "xs": "4px", "gutter": "16px", "margin-desktop": "32px", "md": "16px", "lg": "24px", "margin-mobile": "16px", "base": "4px", "xl": "32px" }, "fontFamily": { "body-lg": ["Inter"], "headline-lg": ["Poppins"], "label-md": ["Inter"], "label-sm": ["Inter"], "headline-md": ["Poppins"], "display": ["Poppins"], "headline-lg-mobile": ["Poppins"], "headline-sm": ["Poppins"], "body-sm": ["Inter"], "body-md": ["Inter"] }, "fontSize": { "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }], "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "600" }], "label-md": ["14px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "600" }], "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }], "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "500" }], "display": ["48px", { "lineHeight": "1.2", "letterSpacing": "-0.02em", "fontWeight": "600" }], "headline-lg-mobile": ["28px", { "lineHeight": "36px", "fontWeight": "600" }], "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "500" }], "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }], "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }] } } } }</script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#0284c7",
+            "on-primary": "#ffffff",
+            "background": "#070e1b",
+            "surface": "#0b1324",
+            "surface-card": "#0f172a",
+            "on-surface": "#f1f5f9",
+            "on-surface-variant": "#94a3b8",
+            "error": "#ef4444"
+          },
+          fontFamily: {
+            sans: ["Inter", "sans-serif"],
+            display: ["Poppins", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
 </head>
 
-<body class="bg-background font-body-md text-on-surface">
+<body class="bg-[#070e1b] font-sans text-slate-100 min-h-screen">
+  <!-- Fallback Sidebar (replaced/managed by admin_navigation.js) -->
   <aside class="w-64 bg-[#0a1e4d] text-white flex flex-col flex-shrink-0 h-full overflow-y-auto fixed left-0 top-0 z-50"
     data-purpose="sidebar">
     <div class="p-6 flex items-center space-x-3">
-<div class="w-10 h-10 rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0">
-  <img src="/assets/jeevan_setu_logo.png" onerror="this.onerror=null; this.src='../../assets/jeevan_setu_logo.png';" alt="Jeevan Setu Logo" class="w-full h-full object-contain">
-</div>
-<div>
-<h1 class="text-lg font-bold leading-none">JEEVAN SETU</h1>
-<p class="text-[10px] text-blue-200 mt-1 uppercase tracking-wider">Intelligent Transfer System</p>
-</div>
-</div>
-    <nav class="flex-1 px-4 py-4 space-y-8">
-      <!-- Main Section -->
-      <div>
-        <a class="flex items-center space-x-3 px-4 py-2.5 rounded-lg text-slate-300 hover:bg-white/10 transition-colors font-medium"
-          href="../Administrator_dashboard_/Administrator_dashboard_.html">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
-              stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-          </svg>
-          <span class="">Dashboard</span>
-        </a>
+      <div class="w-10 h-10 rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0">
+        <img src="/assets/jeevan_setu_logo.png"
+          onerror="this.onerror=null; this.src='../../assets/jeevan_setu_logo.png';" alt="Jeevan Setu Logo"
+          class="w-full h-full object-contain">
       </div>
-      <!-- Management Section -->
       <div>
-        <p class="text-slate-400 text-[10px] font-bold uppercase tracking-widest mb-4 px-4">Management</p>
-        <ul class="space-y-2">
-          <li class=""><a
-              class="flex items-center space-x-3 bg-blue-600 px-4 py-2 rounded-lg text-white transition-colors"
-              href="../Admin_patient_management/Admin_patient_management.html"><svg class="w-5 h-5" fill="none"
-                stroke="currentColor" viewBox="0 0 24 24">
-                <path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke-linecap="round"
-                  stroke-linejoin="round" stroke-width="2"></path>
-              </svg><span class="">Patients</span></a></li>
-          <li class=""><a
-              class="flex items-center space-x-3 px-4 py-2 hover:bg-white/10 rounded-lg text-slate-300 transition-colors"
-              href="../Admin_beds_wards/Admin_beds_wards.html"><svg class="w-5 h-5" fill="none" stroke="currentColor"
-                viewBox="0 0 24 24">
-                <path
-                  d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
-                  stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-              </svg><span class="">Beds &amp; Wards</span></a></li>
-          <li class=""><a
-              class="flex items-center space-x-3 px-4 py-2 hover:bg-white/10 rounded-lg text-slate-300 transition-colors"
-              href="../Admin_users_roles/Admin_users_roles.html"><svg class="w-5 h-5" fill="none" stroke="currentColor"
-                viewBox="0 0 24 24">
-                <path
-                  d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
-                  stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-              </svg><span class="">Users &amp; Roles</span></a></li>
-          <li class=""><a
-              class="flex items-center space-x-3 px-4 py-2 hover:bg-white/10 rounded-lg text-slate-300 transition-colors"
-              href="../Admin_attendant_access/Admin_attendant_access.html"><svg class="w-5 h-5" fill="none" stroke="currentColor"
-                viewBox="0 0 24 24">
-                <path
-                  d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"
-                  stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-              </svg><span class="">Attendants (QR Access)</span></a></li>
-        </ul>
-      </div>
-      <!-- Monitoring Section -->
-      <div>
-        <p class="text-slate-400 text-[10px] font-bold uppercase tracking-widest mb-4 px-4">Monitoring &amp; Analytics
-        </p>
-        <ul class="space-y-2">
-          <li class=""><a
-              class="flex items-center space-x-3 px-4 py-2 hover:bg-white/10 rounded-lg text-slate-300 transition-colors"
-              href="../Admin_ews_analytics/Admin_ews_analytics.html"><svg class="w-5 h-5" fill="none"
-                stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
-                  stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-              </svg><span class="">EWS Analytics</span></a></li>
-          <li class=""><a
-              class="flex items-center space-x-3 px-4 py-2 hover:bg-white/10 rounded-lg text-slate-300 transition-colors"
-              href="../Admin_resource_utilization/Admin_resource_utilization.html"><svg class="w-5 h-5" fill="none"
-                stroke="currentColor" viewBox="0 0 24 24">
-                <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round"
-                  stroke-width="2"></path>
-              </svg><span class="">Resource Utilization</span></a></li>
-          <li class=""><a
-              class="flex items-center space-x-3 px-4 py-2 hover:bg-white/10 rounded-lg text-slate-300 transition-colors"
-              href="../Admin_clinical_reports/Admin_clinical_reports.html"><svg class="w-5 h-5" fill="none"
-                stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                  stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-              </svg><span class="">Reports</span></a></li>
-          <li class=""><a
-              class="flex items-center space-x-3 px-4 py-2 hover:bg-white/10 rounded-lg text-slate-300 transition-colors"
-              href="../Admin_audit_logs/Admin_audit_logs.html"><svg class="w-5 h-5" fill="none" stroke="currentColor"
-                viewBox="0 0 24 24">
-                <path d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round"
-                  stroke-linejoin="round" stroke-width="2"></path>
-              </svg><span class="">Audit Logs</span></a></li>
-        </ul>
-      </div>
-      <!-- System Settings Section -->
-      <div>
-        <p class="text-slate-400 text-[10px] font-bold uppercase tracking-widest mb-4 px-4">System Settings</p>
-        <ul class="space-y-2">
-          <li class=""><a
-              class="flex items-center space-x-3 px-4 py-2 hover:bg-white/10 rounded-lg text-slate-300 transition-colors"
-              href="../Admin_system_settings/Admin_system_settings.html"><svg class="w-5 h-5" fill="none"
-                stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
-                  stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-                <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round"
-                  stroke-width="2"></path>
-              </svg><span class="">System Settings</span></a></li>
-          <li class=""><a
-              class="flex items-center space-x-3 px-4 py-2 hover:bg-white/10 rounded-lg text-slate-300 transition-colors"
-              href="../Admin_notification_settings/Admin_notification_settings.html"><svg class="w-5 h-5" fill="none"
-                stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
-                  stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-              </svg><span class="">Notifications</span></a></li>
-          <li class=""><a
-              class="flex items-center space-x-3 px-4 py-2 hover:bg-white/10 rounded-lg text-slate-300 transition-colors"
-              href="../Admin_backup_restore/Admin_backup_restore.html"><svg class="w-5 h-5" fill="none"
-                stroke="currentColor" viewBox="0 0 24 24">
-                <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" stroke-linecap="round"
-                  stroke-linejoin="round" stroke-width="2"></path>
-              </svg><span class="">Backup &amp; Restore</span></a></li>
-        </ul>
-      </div>
-    </nav>
-    <!-- Sidebar User Profile -->
-    <div class="p-4 border-t border-white/10">
-      <div class="bg-white/5 rounded-xl p-3 flex items-center justify-between">
-        <div class="flex items-center space-x-3">
-          <div class="w-10 h-10 rounded-full bg-slate-300 overflow-hidden ring-2 ring-blue-500/50">
-            <img alt="Admin Avatar" class="w-full h-full object-cover"
-              src="../admin_avatar.jpg">
-          </div>
-          <div>
-            <p class="text-xs font-bold">Admin User</p>
-            <p class="text-[10px] text-slate-400">Administrator</p>
-          </div>
-        </div>
-        <div class="flex flex-col items-center">
-          <span class="w-2 h-2 bg-green-500 rounded-full mb-1"></span>
-          <span class="text-[8px] text-slate-400 uppercase">Online</span>
-        </div>
+        <h1 class="text-lg font-bold leading-none">JEEVAN SETU</h1>
+        <p class="text-[10px] text-blue-200 mt-1 uppercase tracking-wider">Intelligent Transfer System</p>
       </div>
     </div>
-
-    <!-- Admin Logout Button -->
-    <div class="px-4 pb-4">
-      <a href="../../Login/Login.html"
-        class="flex items-center space-x-3 px-4 py-2 hover:bg-red-500/20 rounded-lg text-red-300 hover:text-red-200 transition-colors border border-red-500/30">
-        <svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
-            stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-        </svg>
-        <span class="font-medium text-sm">Logout</span>
-      </a>
-    </div>
-
   </aside>
+
   <div class="pl-64">
     <header
-      class="fixed top-0 left-64 right-0 h-16 bg-surface-container-lowest/80 backdrop-blur-xl z-40 flex items-center justify-between px-margin-desktop border-b border-surface-variant/30">
-      <div class="flex items-center flex-1 max-w-md bg-surface-container px-4 py-2 rounded-full"><span
-          class="material-symbols-outlined text-outline text-[20px] mr-2">search</span><input
-          class="bg-transparent border-none outline-none w-full text-body-sm text-on-surface placeholder:text-outline-variant"
-          placeholder="Search patients, beds, or staff..." type="text"></div>
-      <div class="flex items-center gap-6"><button
-          class="relative p-2 text-on-surface-variant hover:bg-surface-container rounded-full transition-colors"><span
-            class="material-symbols-outlined">notifications</span><span
-            class="absolute top-1 right-1 w-2 h-2 bg-error rounded-full ring-2 ring-surface-container-lowest"></span></button>
-        <div class="flex items-center gap-3 pl-4 border-l border-surface-variant/50">
-          <div class="text-right hidden sm:block">
-            <p class="text-label-md text-on-surface leading-none">Admin User</p>
-            <p class="text-label-sm text-on-surface-variant leading-none mt-1">Super Administrator</p>
-          </div>
-          <div class="w-9 h-9 rounded-full bg-primary flex items-center justify-center"><span
-              class="material-symbols-outlined text-on-primary text-[20px]">person</span></div>
-        </div>
-      </div>
+      class="fixed top-0 left-64 right-0 h-16 bg-[#0b172a]/90 backdrop-blur-xl z-40 flex items-center justify-between px-6 border-b border-slate-800">
     </header>
-    <main class="pt-16 min-h-screen bg-background">
-      <div class="flex flex-col w-full p-margin-desktop gap-margin-desktop">
+
+    <main class="pt-16 min-h-screen bg-[#070e1b]">
+      <div class="flex flex-col w-full p-4 lg:p-6 gap-5 max-w-[1700px] mx-auto">
+
+        <!-- A. PATIENT MANAGEMENT HEADER -->
         <div
-          class="flex flex-wrap gap-4 items-center justify-between bg-surface-container-low p-6 rounded-xl shadow-sm">
+          class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#0f172a] border border-slate-800/90 p-5 rounded-2xl shadow-lg">
           <div class="flex flex-col gap-1 min-w-0">
-            <h1 class="font-headline-lg text-headline-lg text-on-surface truncate">Patient Roster</h1>
-            <p class="font-body-sm text-body-sm text-on-surface-variant truncate">Centralized view of all admitted
-              patients across units.</p>
+            <div class="flex items-center gap-2.5">
+              <div
+                class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+                <span class="material-symbols-outlined text-[22px]">patient_list</span>
+              </div>
+              <h1 class="font-display font-bold text-xl sm:text-2xl text-white tracking-tight">Patient Management</h1>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-400">Hospital-wide patient directory, care-team allocation, bed
+              assignment &amp; clinical oversight.</p>
           </div>
-          <div class="flex flex-wrap gap-4">
-            <div
-              class="bg-surface-container-high rounded-lg p-4 flex flex-col gap-1 min-w-[150px] shadow-sm transition-transform hover:-translate-y-1">
-              <div class="flex items-center gap-2">
-                <span class="material-symbols-outlined text-primary text-[20px]">group</span>
-                <span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Total
-                  Census</span>
-              </div>
-              <span id="census-total" class="font-display text-display text-on-surface">--</span>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button id="btn-refresh-patients" type="button"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition-all cursor-pointer">
+              <span id="refresh-patients-icon" class="material-symbols-outlined text-[17px]">sync</span>
+              <span>Refresh</span>
+            </button>
+            <button id="btn-export-patients" type="button"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-cyan-300 border border-cyan-500/30 text-xs font-semibold transition-all cursor-pointer">
+              <span class="material-symbols-outlined text-[17px]">download</span>
+              <span>Export CSV</span>
+            </button>
+            <button id="btn-open-admit-modal" type="button"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white text-xs sm:text-sm font-semibold shadow-md shadow-cyan-950/50 transition-all cursor-pointer">
+              <span class="material-symbols-outlined text-[18px]">person_add</span>
+              <span>+ Admit Patient</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- B. PATIENT STATISTICS CARDS -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+          <div class="bg-[#0f172a] border border-slate-800 rounded-xl p-4 flex items-center justify-between shadow-sm">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total Patients</p>
+              <p id="stat-total-patients" class="text-2xl font-bold text-white mt-1 font-display">--</p>
+              <p id="stat-total-sub" class="text-[11px] text-slate-400 mt-0.5">Admitted across units</p>
             </div>
             <div
-              class="bg-error-container rounded-lg p-4 flex flex-col gap-1 min-w-[150px] shadow-sm transition-transform hover:-translate-y-1">
-              <div class="flex items-center gap-2">
-                <span class="material-symbols-outlined text-error text-[20px]">monitor_heart</span>
-                <span class="font-label-md text-label-md text-on-error-container uppercase tracking-wider">ICU
-                  Active</span>
-              </div>
-              <span id="census-icu" class="font-display text-display text-on-error-container">--</span>
+              class="w-10 h-10 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
+              <span class="material-symbols-outlined text-[22px]">groups</span>
+            </div>
+          </div>
+
+          <div class="bg-[#0f172a] border border-slate-800 rounded-xl p-4 flex items-center justify-between shadow-sm">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">ICU Patients</p>
+              <p id="stat-icu-patients" class="text-2xl font-bold text-rose-400 mt-1 font-display">--</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">Intensive Care Unit</p>
             </div>
             <div
-              class="bg-secondary-container rounded-lg p-4 flex flex-col gap-1 min-w-[150px] shadow-sm transition-transform hover:-translate-y-1">
-              <div class="flex items-center gap-2">
-                <span class="material-symbols-outlined text-on-secondary-container text-[20px]">local_hospital</span>
-                <span class="font-label-md text-label-md text-on-secondary-container uppercase tracking-wider">HDU
-                  Active</span>
-              </div>
-              <span id="census-hdu" class="font-display text-display text-on-secondary-container">--</span>
+              class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400">
+              <span class="material-symbols-outlined text-[22px]">monitor_heart</span>
+            </div>
+          </div>
+
+          <div class="bg-[#0f172a] border border-slate-800 rounded-xl p-4 flex items-center justify-between shadow-sm">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">HDU Patients</p>
+              <p id="stat-hdu-patients" class="text-2xl font-bold text-cyan-400 mt-1 font-display">--</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">High Dependency Unit</p>
+            </div>
+            <div
+              class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+              <span class="material-symbols-outlined text-[22px]">local_hospital</span>
+            </div>
+          </div>
+
+          <div class="bg-[#0f172a] border border-slate-800 rounded-xl p-4 flex items-center justify-between shadow-sm">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Unassigned Beds</p>
+              <p id="stat-unassigned-beds" class="text-2xl font-bold text-emerald-400 mt-1 font-display">--</p>
+              <p id="stat-unassigned-sub" class="text-[11px] text-slate-400 mt-0.5">Available in wards</p>
+            </div>
+            <div
+              class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+              <span class="material-symbols-outlined text-[22px]">bed</span>
+            </div>
+          </div>
+
+          <div
+            class="col-span-2 sm:col-span-1 bg-[#0f172a] border border-slate-800 rounded-xl p-4 flex items-center justify-between shadow-sm">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Transfer Pending</p>
+              <p id="stat-transfer-pending" class="text-2xl font-bold text-amber-400 mt-1 font-display">--</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">Awaiting completion</p>
+            </div>
+            <div
+              class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+              <span class="material-symbols-outlined text-[22px]">swap_horiz</span>
             </div>
           </div>
         </div>
-        <div class="flex flex-col bg-surface-container-lowest rounded-xl shadow-md overflow-hidden">
-          <div
-            class="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 gap-4 bg-surface-container-low border-b border-surface-variant/30">
-            <div class="relative w-full sm:w-96">
-              <span
-                class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline-variant">search</span>
-              <input id="admin-patient-search-input"
-                class="w-full bg-surface-container pl-10 pr-4 py-2.5 rounded-lg text-body-sm font-body-sm text-on-surface placeholder:text-outline-variant focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all border border-surface-variant/50"
-                placeholder="Search by ID, Name, or Unit..." type="text">
+
+        <!-- C. SEARCH, ADVANCED FILTERS & DIRECTORY -->
+        <div class="bg-[#0f172a] border border-slate-800 rounded-2xl shadow-xl overflow-hidden flex flex-col">
+
+          <!-- Filter & Search Toolbar -->
+          <div class="p-4 border-b border-slate-800 bg-[#0b1324]/70 space-y-3">
+            <div class="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+              <div class="relative flex-1 max-w-xl">
+                <span
+                  class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[19px]">search</span>
+                <input id="admin-patient-search-input" type="text"
+                  placeholder="Search by patient name, UHID, bed number, or diagnosis..."
+                  class="w-full bg-[#070e1b] border border-slate-700/80 rounded-xl pl-10 pr-4 py-2 text-xs sm:text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/40 transition-all">
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="admin-sort-select" aria-label="Sort Patients"
+                  class="px-3 py-2 rounded-xl bg-[#070e1b] border border-slate-700/80 text-xs text-slate-200 focus:border-cyan-500 focus:outline-none cursor-pointer">
+                  <option value="admission_desc">Sort: Newest Admitted</option>
+                  <option value="admission_asc">Sort: Oldest Admitted</option>
+                  <option value="name_asc">Sort: Name (A → Z)</option>
+                  <option value="name_desc">Sort: Name (Z → A)</option>
+                  <option value="ward_asc">Sort: Ward / Unit</option>
+                  <option value="ews_desc">Sort: Clinical Status (Critical First)</option>
+                  <option value="ews_asc">Sort: Clinical Status (Stable First)</option>
+                  <option value="status_asc">Sort: Admission Status</option>
+                </select>
+
+                <button id="btn-clear-admin-filters" type="button"
+                  class="hidden items-center gap-1 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold transition-colors cursor-pointer">
+                  <span class="material-symbols-outlined text-[16px]">filter_alt_off</span>
+                  <span>Clear Filters</span>
+                </button>
+              </div>
             </div>
-            <div class="flex items-center gap-2 w-full sm:w-auto">
-              <button
-                class="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-colors font-label-md text-label-md border border-surface-variant/50">
-                <span class="material-symbols-outlined text-[18px]">filter_list</span>
-                Filter Unit
-              </button>
-              <button
-                class="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-colors font-label-md text-label-md border border-surface-variant/50">
-                <span class="material-symbols-outlined text-[18px]">sort</span>
-                Sort Status
-              </button>
-              <button id="btn-open-admit-modal"
-                class="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-on-primary hover:bg-primary/90 transition-colors font-label-md text-label-md shadow-sm ml-auto sm:ml-4 cursor-pointer">
-                <span class="material-symbols-outlined text-[18px]">add</span>
-                Admit Patient
-              </button>
+
+            <!-- Multi-Criteria Filter Strip -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+              <select id="admin-unit-filter" aria-label="Filter by Care Unit"
+                class="px-2.5 py-2 rounded-lg bg-[#070e1b] border border-slate-700/80 text-xs text-slate-300 focus:border-cyan-500 focus:outline-none cursor-pointer">
+                <option value="all">Unit: All</option>
+                <option value="ICU">Unit: ICU</option>
+                <option value="HDU">Unit: HDU</option>
+                <option value="General">Unit: General</option>
+              </select>
+
+              <select id="admin-bed-filter" aria-label="Filter by Bed Assignment"
+                class="px-2.5 py-2 rounded-lg bg-[#070e1b] border border-slate-700/80 text-xs text-slate-300 focus:border-cyan-500 focus:outline-none cursor-pointer">
+                <option value="all">Bed: All</option>
+                <option value="assigned">Bed: Assigned</option>
+                <option value="unassigned">Bed: Unassigned</option>
+              </select>
+
+              <select id="admin-risk-filter" aria-label="Filter by Clinical Status"
+                class="px-2.5 py-2 rounded-lg bg-[#070e1b] border border-slate-700/80 text-xs text-slate-300 focus:border-cyan-500 focus:outline-none cursor-pointer">
+                <option value="all">Clinical: All</option>
+                <option value="stable">Clinical: Stable (EWS 0-2)</option>
+                <option value="moderate">Clinical: Observation (EWS 3-4)</option>
+                <option value="critical">Clinical: Critical (EWS 5+)</option>
+              </select>
+
+              <select id="admin-doctor-filter" aria-label="Filter by Assigned Doctor"
+                class="px-2.5 py-2 rounded-lg bg-[#070e1b] border border-slate-700/80 text-xs text-slate-300 focus:border-cyan-500 focus:outline-none cursor-pointer">
+                <option value="all">Doctor: All</option>
+              </select>
+
+              <select id="admin-nurse-filter" aria-label="Filter by Assigned Nurse"
+                class="px-2.5 py-2 rounded-lg bg-[#070e1b] border border-slate-700/80 text-xs text-slate-300 focus:border-cyan-500 focus:outline-none cursor-pointer">
+                <option value="all">Nurse: All</option>
+              </select>
+
+              <select id="admin-status-filter" aria-label="Filter by Admission Status"
+                class="px-2.5 py-2 rounded-lg bg-[#070e1b] border border-slate-700/80 text-xs text-slate-300 focus:border-cyan-500 focus:outline-none cursor-pointer">
+                <option value="all">Admission: All</option>
+                <option value="admitted">Admission: Admitted</option>
+                <option value="discharged">Admission: Discharged</option>
+                <option value="transferred">Admission: Transferred</option>
+              </select>
             </div>
           </div>
+
+          <!-- Bulk Actions Bar (visible when >=1 patient selected) -->
+          <div id="bulk-actions-bar"
+            class="hidden px-4 py-3 bg-cyan-950/40 border-b border-cyan-500/30 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded-full bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/40"
+                id="bulk-selected-count">0 Selected</span>
+              <span class="text-slate-300 hidden sm:inline">Atomic bulk management for selected admitted
+                patients:</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="bulk-doctor-select"
+                class="px-2.5 py-1.5 rounded-lg bg-[#070e1b] border border-slate-700 text-xs text-slate-200">
+                <option value="">Assign Doctor...</option>
+              </select>
+              <button id="btn-bulk-assign-doctor" type="button"
+                class="px-2.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-semibold cursor-pointer">Apply</button>
+
+              <select id="bulk-nurse-select"
+                class="px-2.5 py-1.5 rounded-lg bg-[#070e1b] border border-slate-700 text-xs text-slate-200">
+                <option value="">Assign Nurse...</option>
+              </select>
+              <button id="btn-bulk-assign-nurse" type="button"
+                class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold cursor-pointer">Apply</button>
+
+              <select id="bulk-ward-select"
+                class="px-2.5 py-1.5 rounded-lg bg-[#070e1b] border border-slate-700 text-xs text-slate-200">
+                <option value="">Move Ward...</option>
+              </select>
+              <button id="btn-bulk-move-ward" type="button"
+                class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold cursor-pointer">Move</button>
+
+              <button id="btn-bulk-export" type="button"
+                class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 font-semibold cursor-pointer">Export
+                Selected</button>
+              <button id="btn-bulk-clear" type="button"
+                class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 font-semibold cursor-pointer">Clear</button>
+            </div>
+          </div>
+
+          <!-- Directory Table -->
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse mobile-cards">
               <thead>
-                <tr class="bg-surface-container-low/50 border-b border-surface-variant/30">
-                  <th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">
-                    Patient ID</th>
-                  <th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">
-                    Name</th>
-                  <th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">
-                    Unit &amp; Bed</th>
-                  <th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">
-                    Age/Sex</th>
-                  <th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">
-                    Admission</th>
-                  <th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">
-                    Status</th>
-                  <th
-                    class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider text-right">
-                    Actions</th>
+                <tr
+                  class="bg-[#0b1324] border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <th class="py-3 px-3 w-10">
+                    <input id="select-all-patients-cb" type="checkbox" aria-label="Select all visible patients"
+                      class="rounded border-slate-600 bg-slate-900 text-cyan-500 focus:ring-cyan-500 cursor-pointer">
+                  </th>
+                  <th class="py-3 px-3">Patient</th>
+                  <th class="py-3 px-3">UHID</th>
+                  <th class="py-3 px-3">Age / Sex</th>
+                  <th class="py-3 px-3">Diagnosis</th>
+                  <th class="py-3 px-3">Care Unit</th>
+                  <th class="py-3 px-3">Bed</th>
+                  <th class="py-3 px-3">Assigned Doctor</th>
+                  <th class="py-3 px-3">Assigned Nurse</th>
+                  <th class="py-3 px-3">Admission Date</th>
+                  <th class="py-3 px-3">Clinical Status</th>
+                  <th class="py-3 px-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody id="admin-patient-tbody" class="font-body-sm text-body-sm text-on-surface">
-                <tr
-                  class="hover:bg-surface-container-low transition-colors group cursor-pointer border-b border-surface-variant/10">
-                  <td class="py-3 px-4 font-mono text-outline">JS-2023-891</td>
-                  <td class="py-3 px-4">
-                    <div class="flex items-center gap-3">
-                      <div
-                        class="w-8 h-8 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-label-md font-bold">
-                        AK</div>
-                      <span class="font-headline-sm text-on-surface">Arjun Kapoor</span>
-                    </div>
-                  </td>
-                  <td class="py-3 px-4">
-                    <div class="flex flex-col">
-                      <span class="font-label-md text-on-surface">ICU-A</span>
-                      <span class="text-on-surface-variant text-xs">Bed 04</span>
-                    </div>
-                  </td>
-                  <td class="py-3 px-4 text-on-surface-variant">45 / M</td>
-                  <td class="py-3 px-4 text-on-surface-variant">12 Oct 2023</td>
-                  <td class="py-3 px-4">
-                    <span
-                      class="inline-flex items-center px-2 py-1 rounded-full bg-error-container text-on-error-container text-[10px] font-bold uppercase tracking-wide">
-                      Critical
-                    </span>
-                  </td>
-                  <td class="py-3 px-4 text-right">
-                    <div class="flex items-center justify-end gap-1"><button
-                        class="p-2 rounded-full text-on-surface-variant hover:bg-surface-container-high transition-colors"
-                        title="View Details"><span
-                          class="material-symbols-outlined text-[20px]">visibility</span></button><button
-                        class="p-2 rounded-full text-on-surface-variant hover:bg-surface-container-high transition-colors"
-                        title="Manage Transfer"><span
-                          class="material-symbols-outlined text-[20px]">swap_horiz</span></button><button
-                        class="p-2 rounded-full text-on-surface-variant hover:bg-surface-container-high transition-colors"
-                        title="Edit Patient"><span
-                          class="material-symbols-outlined text-[20px]">edit</span></button><button
-                        class="p-2 rounded-full text-error hover:bg-error-container transition-colors"
-                        title="Discharge"><span class="material-symbols-outlined text-[20px]">logout</span></button>
-                    </div>
-                  </td>
-                </tr>
-                <tr
-                  class="hover:bg-surface-container-low transition-colors group cursor-pointer border-b border-surface-variant/10 bg-surface-bright">
-                  <td class="py-3 px-4 font-mono text-outline">JS-2023-892</td>
-                  <td class="py-3 px-4">
-                    <div class="flex items-center gap-3">
-                      <div
-                        class="w-8 h-8 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center font-label-md font-bold">
-                        SM</div>
-                      <span class="font-headline-sm text-on-surface">Sunita Menon</span>
-                    </div>
-                  </td>
-                  <td class="py-3 px-4">
-                    <div class="flex flex-col">
-                      <span class="font-label-md text-on-surface">HDU-B</span>
-                      <span class="text-on-surface-variant text-xs">Bed 12</span>
-                    </div>
-                  </td>
-                  <td class="py-3 px-4 text-on-surface-variant">62 / F</td>
-                  <td class="py-3 px-4 text-on-surface-variant">14 Oct 2023</td>
-                  <td class="py-3 px-4">
-                    <span
-                      class="inline-flex items-center px-2 py-1 rounded-full bg-tertiary-container text-on-tertiary-container text-[10px] font-bold uppercase tracking-wide">
-                      Observation
-                    </span>
-                  </td>
-                  <td class="py-3 px-4 text-right">
-                    <div class="flex items-center justify-end gap-1"><button
-                        class="p-2 rounded-full text-on-surface-variant hover:bg-surface-container-high transition-colors"
-                        title="View Details"><span
-                          class="material-symbols-outlined text-[20px]">visibility</span></button><button
-                        class="p-2 rounded-full text-on-surface-variant hover:bg-surface-container-high transition-colors"
-                        title="Manage Transfer"><span
-                          class="material-symbols-outlined text-[20px]">swap_horiz</span></button><button
-                        class="p-2 rounded-full text-on-surface-variant hover:bg-surface-container-high transition-colors"
-                        title="Edit Patient"><span
-                          class="material-symbols-outlined text-[20px]">edit</span></button><button
-                        class="p-2 rounded-full text-error hover:bg-error-container transition-colors"
-                        title="Discharge"><span class="material-symbols-outlined text-[20px]">logout</span></button>
-                    </div>
-                  </td>
-                </tr>
-                <tr
-                  class="hover:bg-surface-container-low transition-colors group cursor-pointer border-b border-surface-variant/10">
-                  <td class="py-3 px-4 font-mono text-outline">JS-2023-895</td>
-                  <td class="py-3 px-4">
-                    <div class="flex items-center gap-3">
-                      <div
-                        class="w-8 h-8 rounded-full bg-surface-variant text-on-surface flex items-center justify-center font-label-md font-bold">
-                        RD</div>
-                      <span class="font-headline-sm text-on-surface">Rahul Desai</span>
-                    </div>
-                  </td>
-                  <td class="py-3 px-4">
-                    <div class="flex flex-col">
-                      <span class="font-label-md text-on-surface">HDU-A</span>
-                      <span class="text-on-surface-variant text-xs">Bed 02</span>
-                    </div>
-                  </td>
-                  <td class="py-3 px-4 text-on-surface-variant">28 / M</td>
-                  <td class="py-3 px-4 text-on-surface-variant">15 Oct 2023</td>
-                  <td class="py-3 px-4">
-                    <span
-                      class="inline-flex items-center px-2 py-1 rounded-full bg-surface-container-highest text-on-surface text-[10px] font-bold uppercase tracking-wide">
-                      Stable
-                    </span>
-                  </td>
-                  <td class="py-3 px-4 text-right">
-                    <div class="flex items-center justify-end gap-1"><button
-                        class="p-2 rounded-full text-on-surface-variant hover:bg-surface-container-high transition-colors"
-                        title="View Details"><span
-                          class="material-symbols-outlined text-[20px]">visibility</span></button><button
-                        class="p-2 rounded-full text-on-surface-variant hover:bg-surface-container-high transition-colors"
-                        title="Manage Transfer"><span
-                          class="material-symbols-outlined text-[20px]">swap_horiz</span></button><button
-                        class="p-2 rounded-full text-on-surface-variant hover:bg-surface-container-high transition-colors"
-                        title="Edit Patient"><span
-                          class="material-symbols-outlined text-[20px]">edit</span></button><button
-                        class="p-2 rounded-full text-error hover:bg-error-container transition-colors"
-                        title="Discharge"><span class="material-symbols-outlined text-[20px]">logout</span></button>
+              <tbody id="admin-patient-tbody"
+                class="text-xs sm:text-[13px] text-slate-200 divide-y divide-slate-800/70">
+                <tr>
+                  <td colspan="12" class="p-10 text-center text-slate-400">
+                    <div class="flex flex-col items-center gap-2">
+                      <span
+                        class="material-symbols-outlined text-3xl animate-spin text-cyan-400">progress_activity</span>
+                      <span class="text-xs font-medium">Loading hospital-wide patient directory from MySQL...</span>
                     </div>
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
+
+          <!-- Pagination Footer -->
           <div
-            class="p-4 border-t border-surface-variant/30 flex items-center justify-between text-body-sm font-body-sm text-on-surface-variant bg-surface-container-low/30">
-            <span id="admin-patient-count-text">Showing entries</span>
-            <div class="flex gap-1">
-              <button class="p-1 rounded hover:bg-surface-container-high disabled:opacity-50" disabled=""><span
-                  class="material-symbols-outlined text-[20px]">chevron_left</span></button>
-              <button
-                class="w-8 h-8 rounded bg-primary text-on-primary font-label-md flex items-center justify-center">1</button>
-              <button class="p-1 rounded hover:bg-surface-container-high"><span
-                  class="material-symbols-outlined text-[20px]">chevron_right</span></button>
+            class="p-4 border-t border-slate-800 bg-[#0b1324]/60 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+            <div class="flex flex-wrap items-center gap-3">
+              <span id="admin-patient-count-text">Loading entries...</span>
+              <div class="flex items-center gap-1.5">
+                <label for="admin-page-size" class="text-slate-400">Rows:</label>
+                <select id="admin-page-size" aria-label="Rows per page"
+                  class="px-2 py-1 rounded-lg bg-[#070e1b] border border-slate-700 text-xs font-semibold text-slate-200 cursor-pointer outline-none">
+                  <option value="10" selected>10</option>
+                  <option value="20">20</option>
+                  <option value="50">50</option>
+                  <option value="100">100</option>
+                </select>
+              </div>
             </div>
+            <div id="admin-patient-pagination" class="flex items-center gap-1"></div>
           </div>
         </div>
+      </div>
     </main>
   </div>
+
+  <!-- Toast Notification -->
+  <div id="admin-pm-toast"
+    class="fixed bottom-5 right-5 z-[70] hidden px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold border"></div>
 
   <!-- =================================================================== -->
   <!-- ADMIT PATIENT MODAL                                                 -->
   <!-- =================================================================== -->
   <div id="admit-patient-modal"
-    class="fixed inset-0 z-50 hidden overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 transition-all duration-300">
+    class="fixed inset-0 z-50 hidden overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6">
     <div
-      class="bg-surface-container-lowest text-on-surface rounded-2xl shadow-2xl max-w-3xl w-full border border-surface-variant/40 overflow-hidden transform transition-all my-8">
-
-      <!-- Modal Header -->
-      <div class="px-6 py-4 bg-[#0a1e4d] text-white flex items-center justify-between border-b border-white/10">
+      class="bg-[#0f172a] text-slate-100 rounded-2xl shadow-2xl max-w-3xl w-full border border-slate-700 overflow-hidden my-8">
+      <div class="px-6 py-4 bg-[#0a1e4d] text-white flex items-center justify-between border-b border-slate-700/70">
         <div class="flex items-center space-x-3">
-          <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-md">
+          <div class="w-10 h-10 rounded-xl bg-cyan-600 flex items-center justify-center text-white shadow-md">
             <span class="material-symbols-outlined text-[24px]">person_add</span>
           </div>
           <div>
-            <h2 class="text-lg font-bold font-headline-md leading-tight text-white">Admit New Patient</h2>
-            <p class="text-xs text-blue-200">Patient intake, ward allocation & medical staff assignment</p>
+            <h2 class="text-lg font-bold font-display leading-tight text-white">Admit New Patient</h2>
+            <p class="text-xs text-blue-200">Patient intake, ward allocation &amp; medical staff assignment</p>
           </div>
         </div>
         <button id="btn-close-admit-modal" type="button"
-          class="text-white/70 hover:text-white hover:bg-white/10 p-2 rounded-full transition-colors">
+          class="text-white/70 hover:text-white hover:bg-white/10 p-2 rounded-full transition-colors cursor-pointer">
           <span class="material-symbols-outlined text-[22px]">close</span>
         </button>
       </div>
 
-      <!-- Modal Form Body -->
-      <form id="admit-patient-form" class="p-6 space-y-6 max-h-[calc(85vh-140px)] overflow-y-auto">
-
-        <!-- Error / Alert Banner -->
+      <form id="admit-patient-form" class="p-6 space-y-5 max-h-[calc(85vh-140px)] overflow-y-auto">
         <div id="admit-form-error"
-          class="hidden p-3.5 rounded-xl bg-error-container text-on-error-container text-sm flex items-start space-x-2 border border-error/20">
-          <span class="material-symbols-outlined text-[20px] text-error flex-shrink-0">error</span>
+          class="hidden p-3.5 rounded-xl bg-rose-950/70 text-rose-200 text-xs flex items-start space-x-2 border border-rose-500/40">
+          <span class="material-symbols-outlined text-[18px] text-rose-400 flex-shrink-0">error</span>
           <span id="admit-form-error-msg" class="leading-snug"></span>
         </div>
 
-        <!-- SECTION A: Patient Information -->
-        <div class="bg-surface-container-low p-4 rounded-xl border border-surface-variant/40 space-y-4">
-          <div class="flex items-center justify-between border-b border-surface-variant/30 pb-2">
-            <h3 class="font-headline-sm text-sm font-bold text-on-surface flex items-center gap-2">
-              <span class="material-symbols-outlined text-primary text-[18px]">badge</span>
+        <div class="bg-[#0b1324] p-4 rounded-xl border border-slate-800 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <span class="material-symbols-outlined text-cyan-400 text-[18px]">badge</span>
               Patient Information
             </h3>
-            <!-- Auto-generated UHID badge -->
             <div class="flex items-center gap-2">
-              <span class="text-xs text-on-surface-variant">Patient ID / UHID:</span>
+              <span class="text-xs text-slate-400">UHID:</span>
               <span id="admit-uhid-badge"
-                class="px-2.5 py-1 bg-primary/10 text-primary font-mono text-xs font-bold rounded-lg border border-primary/20 flex items-center gap-1">
-                <span class="material-symbols-outlined text-[14px]" id="uhid-spinner">tag</span>
+                class="px-2.5 py-1 bg-cyan-950 text-cyan-300 font-mono text-xs font-bold rounded-lg border border-cyan-500/30 flex items-center gap-1">
+                <span class="material-symbols-outlined text-[14px]">tag</span>
                 <span id="admit-uhid-display">Generating...</span>
               </span>
             </div>
@@ -521,23 +478,23 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-on-surface-variant mb-1">Full Name <span
-                  class="text-error">*</span></label>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Full Name <span
+                  class="text-rose-400">*</span></label>
               <input type="text" id="admit-name" required placeholder="e.g. Ramesh Chandra"
-                class="w-full px-3 py-2 bg-surface-container-lowest rounded-lg border border-surface-variant/60 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
+                class="w-full px-3 py-2 bg-[#070e1b] rounded-lg border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500" />
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-semibold text-on-surface-variant mb-1">Age (Years) <span
-                    class="text-error">*</span></label>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Age (Years) <span
+                    class="text-rose-400">*</span></label>
                 <input type="number" id="admit-age" required min="0" max="130" placeholder="e.g. 54"
-                  class="w-full px-3 py-2 bg-surface-container-lowest rounded-lg border border-surface-variant/60 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
+                  class="w-full px-3 py-2 bg-[#070e1b] rounded-lg border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500" />
               </div>
               <div>
-                <label class="block text-xs font-semibold text-on-surface-variant mb-1">Gender <span
-                    class="text-error">*</span></label>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Gender <span
+                    class="text-rose-400">*</span></label>
                 <select id="admit-gender" required
-                  class="w-full px-3 py-2 bg-surface-container-lowest rounded-lg border border-surface-variant/60 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
+                  class="w-full px-3 py-2 bg-[#070e1b] rounded-lg border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500">
                   <option value="Male">Male</option>
                   <option value="Female">Female</option>
                   <option value="Other">Other</option>
@@ -548,15 +505,15 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="sm:col-span-2">
-              <label class="block text-xs font-semibold text-on-surface-variant mb-1">Diagnosis / Admitting Reason <span
-                  class="text-error">*</span></label>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Diagnosis / Admitting Reason <span
+                  class="text-rose-400">*</span></label>
               <input type="text" id="admit-diagnosis" required placeholder="e.g. Acute Respiratory Distress Syndrome"
-                class="w-full px-3 py-2 bg-surface-container-lowest rounded-lg border border-surface-variant/60 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
+                class="w-full px-3 py-2 bg-[#070e1b] rounded-lg border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-on-surface-variant mb-1">Blood Group</label>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Blood Group</label>
               <select id="admit-blood-group"
-                class="w-full px-3 py-2 bg-surface-container-lowest rounded-lg border border-surface-variant/60 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
+                class="w-full px-3 py-2 bg-[#070e1b] rounded-lg border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500">
                 <option value="">Select (Optional)</option>
                 <option value="A+">A+</option>
                 <option value="A-">A-</option>
@@ -571,94 +528,82 @@
           </div>
         </div>
 
-        <!-- SECTION B: Admission & Hospital Assignment -->
-        <div class="bg-surface-container-low p-4 rounded-xl border border-surface-variant/40 space-y-4">
-          <div class="flex items-center justify-between border-b border-surface-variant/30 pb-2">
-            <h3 class="font-headline-sm text-sm font-bold text-on-surface flex items-center gap-2">
-              <span class="material-symbols-outlined text-secondary text-[18px]">bed</span>
-              Admission & Hospital Assignment
-            </h3>
-          </div>
-
+        <div class="bg-[#0b1324] p-4 rounded-xl border border-slate-800 space-y-4">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-2">
+            <span class="material-symbols-outlined text-cyan-400 text-[18px]">bed</span>
+            Admission &amp; Hospital Assignment
+          </h3>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-on-surface-variant mb-1">Admission Date & Time</label>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Admission Date &amp; Time</label>
               <input type="datetime-local" id="admit-datetime"
-                class="w-full px-3 py-2 bg-surface-container-lowest rounded-lg border border-surface-variant/60 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 text-on-surface" />
+                class="w-full px-3 py-2 bg-[#070e1b] rounded-lg border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-on-surface-variant mb-1">Ward / Unit <span
-                  class="text-error">*</span></label>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Ward / Unit <span
+                  class="text-rose-400">*</span></label>
               <select id="admit-ward-select" required
-                class="w-full px-3 py-2 bg-surface-container-lowest rounded-lg border border-surface-variant/60 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
+                class="w-full px-3 py-2 bg-[#070e1b] rounded-lg border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500">
                 <option value="">Loading wards...</option>
               </select>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-on-surface-variant mb-1">Bed Number <span
-                  class="text-error">*</span></label>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Bed Number <span
+                  class="text-rose-400">*</span></label>
               <select id="admit-bed-select" required
-                class="w-full px-3 py-2 bg-surface-container-lowest rounded-lg border border-surface-variant/60 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
+                class="w-full px-3 py-2 bg-[#070e1b] rounded-lg border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500">
                 <option value="">Select Ward first...</option>
               </select>
             </div>
           </div>
-          <div id="bed-status-hint" class="text-xs text-on-surface-variant flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-green-500 inline-block"></span>
+          <div class="text-xs text-slate-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
             <span>Only currently available beds from MySQL are displayed. Occupied beds are excluded.</span>
           </div>
         </div>
 
-        <!-- SECTION C: Medical Staff Assignment -->
-        <div class="bg-surface-container-low p-4 rounded-xl border border-surface-variant/40 space-y-4">
-          <div class="flex items-center justify-between border-b border-surface-variant/30 pb-2">
-            <h3 class="font-headline-sm text-sm font-bold text-on-surface flex items-center gap-2">
-              <span class="material-symbols-outlined text-primary text-[18px]">medical_services</span>
-              Medical Staff Assignment
-            </h3>
-          </div>
-
+        <div class="bg-[#0b1324] p-4 rounded-xl border border-slate-800 space-y-4">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-2">
+            <span class="material-symbols-outlined text-cyan-400 text-[18px]">medical_services</span>
+            Medical Staff Assignment
+          </h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-on-surface-variant mb-1">Assigned Doctor <span
-                  class="text-error">*</span></label>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Assigned Doctor <span
+                  class="text-rose-400">*</span></label>
               <select id="admit-doctor-select" required
-                class="w-full px-3 py-2 bg-surface-container-lowest rounded-lg border border-surface-variant/60 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
+                class="w-full px-3 py-2 bg-[#070e1b] rounded-lg border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500">
                 <option value="">Loading available doctors...</option>
               </select>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-on-surface-variant mb-1">Assigned Nurse <span
-                  class="text-error">*</span></label>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Assigned Nurse <span
+                  class="text-rose-400">*</span></label>
               <select id="admit-nurse-select" required
-                class="w-full px-3 py-2 bg-surface-container-lowest rounded-lg border border-surface-variant/60 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
+                class="w-full px-3 py-2 bg-[#070e1b] rounded-lg border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500">
                 <option value="">Loading available nurses...</option>
               </select>
             </div>
           </div>
         </div>
 
-        <!-- SECTION D: Attendant Information -->
-        <div class="bg-surface-container-low p-4 rounded-xl border border-surface-variant/40 space-y-4">
-          <div class="flex items-center justify-between border-b border-surface-variant/30 pb-2">
-            <h3 class="font-headline-sm text-sm font-bold text-on-surface flex items-center gap-2">
-              <span class="material-symbols-outlined text-tertiary text-[18px]">family_restroom</span>
-              Attendant Information
-            </h3>
-          </div>
-
+        <div class="bg-[#0b1324] p-4 rounded-xl border border-slate-800 space-y-4">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-2">
+            <span class="material-symbols-outlined text-cyan-400 text-[18px]">family_restroom</span>
+            Attendant Information
+          </h3>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-on-surface-variant mb-1">Attendant Name <span
-                  class="text-error">*</span></label>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Attendant Name <span
+                  class="text-rose-400">*</span></label>
               <input type="text" id="admit-attendant-name" required placeholder="e.g. Suman Kumar"
-                class="w-full px-3 py-2 bg-surface-container-lowest rounded-lg border border-surface-variant/60 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
+                class="w-full px-3 py-2 bg-[#070e1b] rounded-lg border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-on-surface-variant mb-1">Relationship <span
-                  class="text-error">*</span></label>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Relationship <span
+                  class="text-rose-400">*</span></label>
               <select id="admit-attendant-rel" required
-                class="w-full px-3 py-2 bg-surface-container-lowest rounded-lg border border-surface-variant/60 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
+                class="w-full px-3 py-2 bg-[#070e1b] rounded-lg border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500">
                 <option value="Spouse">Spouse</option>
                 <option value="Son">Son</option>
                 <option value="Daughter">Daughter</option>
@@ -671,30 +616,119 @@
               </select>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-on-surface-variant mb-1">Contact Number <span
-                  class="text-error">*</span></label>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Contact Number <span
+                  class="text-rose-400">*</span></label>
               <input type="tel" id="admit-attendant-contact" required placeholder="e.g. 9876543210"
-                class="w-full px-3 py-2 bg-surface-container-lowest rounded-lg border border-surface-variant/60 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
+                class="w-full px-3 py-2 bg-[#070e1b] rounded-lg border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500" />
             </div>
           </div>
         </div>
-
       </form>
 
-      <!-- Modal Footer Actions -->
-      <div
-        class="px-6 py-4 bg-surface-container-low border-t border-surface-variant/30 flex items-center justify-end gap-3">
+      <div class="px-6 py-4 bg-[#0b1324] border-t border-slate-800 flex items-center justify-end gap-3">
         <button type="button" id="btn-cancel-admit"
-          class="px-5 py-2.5 rounded-lg border border-surface-variant text-on-surface hover:bg-surface-container-high transition-colors font-label-md text-sm font-medium">
-          Cancel
-        </button>
+          class="px-5 py-2.5 rounded-xl border border-slate-700 text-slate-300 hover:bg-slate-800 text-sm font-medium cursor-pointer">Cancel</button>
         <button type="button" id="btn-submit-admit"
-          class="px-6 py-2.5 rounded-lg bg-primary hover:bg-primary/90 text-on-primary transition-colors font-label-md text-sm font-semibold shadow-md flex items-center gap-2">
+          class="px-6 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-semibold shadow-md flex items-center gap-2 cursor-pointer">
           <span class="material-symbols-outlined text-[18px]" id="submit-admit-icon">how_to_reg</span>
           <span id="submit-admit-text">Admit Patient</span>
         </button>
       </div>
+    </div>
+  </div>
 
+  <!-- =================================================================== -->
+  <!-- EDIT PATIENT, BED & CARE-TEAM MODAL                                 -->
+  <!-- =================================================================== -->
+  <div id="edit-patient-modal"
+    class="fixed inset-0 z-50 hidden overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6">
+    <div
+      class="bg-[#0f172a] text-slate-100 rounded-2xl shadow-2xl max-w-2xl w-full border border-slate-700 overflow-hidden my-8">
+      <div class="px-6 py-4 bg-[#0a1e4d] text-white flex items-center justify-between border-b border-slate-700/70">
+        <div>
+          <h2 id="edit-modal-title" class="text-lg font-bold font-display text-white">Edit Patient &amp; Care Team</h2>
+          <p id="edit-modal-sub" class="text-xs text-blue-200">Update demographics, bed allocation, or assigned staff
+          </p>
+        </div>
+        <button id="btn-close-edit-modal" type="button"
+          class="text-white/70 hover:text-white hover:bg-white/10 p-2 rounded-full transition-colors cursor-pointer">
+          <span class="material-symbols-outlined text-[22px]">close</span>
+        </button>
+      </div>
+
+      <form id="edit-patient-form" class="p-6 space-y-4 max-h-[75vh] overflow-y-auto text-sm">
+        <div id="edit-form-error"
+          class="hidden p-3 rounded-xl bg-rose-950/70 text-rose-200 text-xs flex items-start gap-2 border border-rose-500/40">
+          <span class="material-symbols-outlined text-[18px] text-rose-400">error</span>
+          <span id="edit-form-error-msg"></span>
+        </div>
+
+        <input type="hidden" id="edit-patient-id">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Full Name <span
+                class="text-rose-400">*</span></label>
+            <input type="text" id="edit-name" required
+              class="w-full px-3 py-2 bg-[#070e1b] rounded-lg border border-slate-700 text-sm text-white focus:border-cyan-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">UHID / Patient Code <span
+                class="text-rose-400">*</span></label>
+            <input type="text" id="edit-uhid" required
+              class="w-full px-3 py-2 bg-[#070e1b] rounded-lg border border-slate-700 text-sm font-mono text-cyan-300 focus:border-cyan-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Age</label>
+            <input type="number" id="edit-age" min="0" max="130" required
+              class="w-full px-3 py-2 bg-[#070e1b] rounded-lg border border-slate-700 text-sm text-white focus:border-cyan-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Gender</label>
+            <select id="edit-gender"
+              class="w-full px-3 py-2 bg-[#070e1b] rounded-lg border border-slate-700 text-sm text-white focus:border-cyan-500 focus:outline-none">
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Diagnosis</label>
+            <input type="text" id="edit-diagnosis"
+              class="w-full px-3 py-2 bg-[#070e1b] rounded-lg border border-slate-700 text-sm text-white focus:border-cyan-500 focus:outline-none">
+          </div>
+        </div>
+
+        <div class="bg-[#0b1324] p-4 rounded-xl border border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Ward / Care Unit</label>
+            <select id="edit-ward-select"
+              class="w-full px-3 py-2 bg-[#070e1b] rounded-lg border border-slate-700 text-sm text-white focus:border-cyan-500 focus:outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Assigned Bed</label>
+            <select id="edit-bed-select"
+              class="w-full px-3 py-2 bg-[#070e1b] rounded-lg border border-slate-700 text-sm text-white focus:border-cyan-500 focus:outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Assigned Doctor</label>
+            <select id="edit-doctor-select"
+              class="w-full px-3 py-2 bg-[#070e1b] rounded-lg border border-slate-700 text-sm text-white focus:border-cyan-500 focus:outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Assigned Nurse</label>
+            <select id="edit-nurse-select"
+              class="w-full px-3 py-2 bg-[#070e1b] rounded-lg border border-slate-700 text-sm text-white focus:border-cyan-500 focus:outline-none"></select>
+          </div>
+        </div>
+      </form>
+
+      <div class="px-6 py-4 bg-[#0b1324] border-t border-slate-800 flex items-center justify-end gap-3">
+        <button id="btn-cancel-edit" type="button"
+          class="px-4 py-2 rounded-xl border border-slate-700 text-slate-300 hover:bg-slate-800 text-xs font-semibold cursor-pointer">Cancel</button>
+        <button id="btn-submit-edit" type="button"
+          class="px-5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold shadow-md cursor-pointer">Save
+          Changes</button>
+      </div>
     </div>
   </div>
 
@@ -702,197 +736,811 @@
   <!-- ADMISSION SUCCESS MODAL                                             -->
   <!-- =================================================================== -->
   <div id="admit-success-modal"
-    class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div
-      class="bg-surface-container-lowest text-on-surface rounded-2xl shadow-2xl max-w-md w-full p-6 text-center border border-green-500/30 space-y-4 my-8">
+      class="bg-[#0f172a] text-slate-100 rounded-2xl shadow-2xl max-w-md w-full p-6 text-center border border-emerald-500/30 space-y-4 my-8">
       <div
-        class="w-14 h-14 mx-auto rounded-full bg-green-100 text-green-600 flex items-center justify-center shadow-inner">
+        class="w-14 h-14 mx-auto rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/40">
         <span class="material-symbols-outlined text-[32px]">check_circle</span>
       </div>
       <div>
-        <h3 class="text-lg font-bold text-on-surface">Patient Admitted Successfully!</h3>
-        <p class="text-xs text-on-surface-variant mt-1" id="success-patient-desc">Patient record created and bed
-          allocated in MySQL database.</p>
+        <h3 class="text-lg font-bold text-white">Patient Admitted Successfully!</h3>
+        <p class="text-xs text-slate-400 mt-1" id="success-patient-desc">Patient record created and bed allocated in
+          MySQL database.</p>
       </div>
-
-      <div
-        class="bg-surface-container-low p-3.5 rounded-xl text-left text-xs space-y-2 border border-surface-variant/40">
-        <div class="flex justify-between">
-          <span class="text-on-surface-variant">Patient ID / UHID:</span>
-          <span class="font-mono font-bold text-primary text-sm" id="success-uhid-val">--</span>
-        </div>
-        <div class="flex justify-between">
-          <span class="text-on-surface-variant">Allocated Unit & Bed:</span>
-          <span class="font-semibold text-on-surface" id="success-bed-val">--</span>
-        </div>
-        <div class="flex justify-between">
-          <span class="text-on-surface-variant">Assigned Doctor:</span>
-          <span class="font-semibold text-on-surface" id="success-doc-val">--</span>
-        </div>
-        <div class="flex justify-between">
-          <span class="text-on-surface-variant">Assigned Nurse:</span>
-          <span class="font-semibold text-on-surface" id="success-nurse-val">--</span>
-        </div>
-        <div class="flex justify-between pt-2 border-t border-surface-variant/30 items-center">
-          <span class="text-on-surface-variant">Attendant Access Code:</span>
-          <span class="font-mono font-bold text-green-700 bg-green-100 px-2 py-0.5 rounded text-xs"
+      <div class="bg-[#0b1324] p-3.5 rounded-xl text-left text-xs space-y-2 border border-slate-800">
+        <div class="flex justify-between"><span class="text-slate-400">UHID:</span><span
+            class="font-mono font-bold text-cyan-400 text-sm" id="success-uhid-val">--</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Allocated Unit &amp; Bed:</span><span
+            class="font-semibold text-white" id="success-bed-val">--</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Assigned Doctor:</span><span
+            class="font-semibold text-white" id="success-doc-val">--</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Assigned Nurse:</span><span
+            class="font-semibold text-white" id="success-nurse-val">--</span></div>
+        <div class="flex justify-between pt-2 border-t border-slate-800 items-center">
+          <span class="text-slate-400">Attendant Access Code:</span>
+          <span
+            class="font-mono font-bold text-emerald-300 bg-emerald-950 px-2 py-0.5 rounded border border-emerald-500/30 text-xs"
             id="success-access-code">--</span>
         </div>
       </div>
-
       <button id="btn-success-close" type="button"
-        class="w-full py-2.5 bg-primary hover:bg-primary/90 text-white rounded-xl font-medium text-sm transition-colors shadow">
-        Continue to Patient Roster
-      </button>
+        class="w-full py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl font-semibold text-sm transition-colors cursor-pointer">Continue
+        to Patient Directory</button>
     </div>
   </div>
 
+  <!-- =================================================================== -->
+  <!-- PATIENT PROFILE & CLINICAL DOSSIER MODAL                            -->
+  <!-- =================================================================== -->
+  <div id="admin-patient-detail-modal"
+    class="fixed inset-0 z-50 hidden overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6">
+    <div
+      class="bg-[#0f172a] text-slate-100 rounded-2xl shadow-2xl max-w-3xl w-full border border-slate-700 overflow-hidden my-8">
+      <div class="px-6 py-4 bg-[#0a1e4d] text-white flex items-center justify-between border-b border-slate-700/70">
+        <div>
+          <h2 id="detail-modal-name" class="text-lg font-bold font-display text-white">Patient Profile</h2>
+          <p id="detail-modal-sub" class="text-xs text-blue-200">UHID &amp; Ward Details</p>
+        </div>
+        <button id="btn-close-detail-modal" type="button"
+          class="text-white/70 hover:text-white hover:bg-white/10 p-2 rounded-full transition-colors cursor-pointer">
+          <span class="material-symbols-outlined text-[22px]">close</span>
+        </button>
+      </div>
+      <!-- Detail Tabs -->
+      <div class="px-6 pt-3 bg-[#0b1324] border-b border-slate-800 flex flex-wrap gap-2 text-xs">
+        <button type="button"
+          class="detail-tab-btn px-3 py-2 border-b-2 border-cyan-400 text-cyan-300 font-semibold cursor-pointer"
+          data-tab="overview">Overview &amp; Vitals</button>
+        <button type="button"
+          class="detail-tab-btn px-3 py-2 border-b-2 border-transparent text-slate-400 hover:text-slate-200 font-semibold cursor-pointer"
+          data-tab="ews">Telemetry &amp; EWS History</button>
+        <button type="button"
+          class="detail-tab-btn px-3 py-2 border-b-2 border-transparent text-slate-400 hover:text-slate-200 font-semibold cursor-pointer"
+          data-tab="transfers">Transfer History</button>
+      </div>
+      <div id="detail-modal-body" class="p-6 space-y-4 max-h-[68vh] overflow-y-auto text-sm">
+        <p class="text-center text-slate-400 py-6">Loading patient profile...</p>
+      </div>
+      <div class="px-6 py-3.5 bg-[#0b1324] border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button id="btn-detail-edit" type="button"
+            class="hidden px-3.5 py-2 rounded-xl bg-cyan-600/20 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-600/30 text-xs font-semibold cursor-pointer">Edit
+            / Reassign</button>
+          <button id="btn-detail-report" type="button"
+            class="hidden px-3.5 py-2 rounded-xl bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 text-xs font-semibold cursor-pointer">Download
+            PDF Report</button>
+          <button id="btn-detail-discharge" type="button"
+            class="hidden px-3.5 py-2 rounded-xl bg-rose-950/70 text-rose-300 border border-rose-500/40 hover:bg-rose-900/70 text-xs font-semibold cursor-pointer">Discharge
+            Patient</button>
+        </div>
+        <button id="btn-detail-ok" type="button"
+          class="ml-auto px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold cursor-pointer">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../admin_navigation.js"></script>
   <script>
     const PATIENT_API = '/api/v1/patients';
     let currentAdminPatientSearch = '';
+    let currentUnitFilter = 'all';
+    let currentBedFilter = 'all';
+    let currentRiskFilter = 'all';
+    let currentDoctorFilter = 'all';
+    let currentNurseFilter = 'all';
+    let currentStatusFilter = 'all';
+    let currentSortMode = 'admission_desc';
+    let currentPage = 1;
+    let currentLimit = 10;
+    let activeFetchSequence = 0;
+    let currentPatientsList = [];
+    let selectedPatientIds = new Set();
     let admissionOptionsData = null;
+    let currentDetailCache = null;
 
-    function getAuthToken() {
-      if (typeof window.getAdminAuthToken === 'function') {
-        const t = window.getAdminAuthToken();
-        if (t) return t;
-      }
-      return localStorage.getItem('jeevan_setu_token') ||
-             sessionStorage.getItem('jeevan_setu_token') ||
-             localStorage.getItem('token') ||
-             sessionStorage.getItem('token') ||
-             '';
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg, variant = 'info') {
+      const t = document.getElementById('admin-pm-toast');
+      if (!t) return;
+      const cls = {
+        success: 'bg-emerald-950 border-emerald-500/50 text-emerald-200',
+        error: 'bg-rose-950 border-rose-500/50 text-rose-200',
+        info: 'bg-slate-900 border-cyan-500/40 text-cyan-200'
+      }[variant] || 'bg-slate-900 border-slate-700 text-slate-200';
+      t.className = `fixed bottom-5 right-5 z-[70] px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold border ${cls}`;
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.add('hidden'), 3500);
+    }
+
+    async function getAuthHeadersAsync(extra = {}) {
+      if (typeof window.resolveAdminAuthHeaders === 'function') return await window.resolveAdminAuthHeaders(extra);
+      if (typeof window.getAdminAuthHeaders === 'function') return window.getAdminAuthHeaders(extra);
+      return { 'Content-Type': 'application/json', ...extra };
     }
 
     function getAuthHeaders(extra = {}) {
-      if (typeof window.getAdminAuthHeaders === 'function') {
-        return window.getAdminAuthHeaders(extra);
+      if (typeof window.getAdminAuthHeaders === 'function') return window.getAdminAuthHeaders(extra);
+      return { 'Content-Type': 'application/json', ...extra };
+    }
+
+    async function loadStaffAndWardOptions() {
+      try {
+        const headers = await getAuthHeadersAsync();
+        const res = await fetch(`${PATIENT_API}/admission-options`, { headers });
+        if (!res.ok) return null;
+        const json = await res.json();
+        if (!json.success || !json.data) return null;
+        admissionOptionsData = json.data;
+
+        const docFilter = document.getElementById('admin-doctor-filter');
+        const nurseFilter = document.getElementById('admin-nurse-filter');
+        const bulkDoc = document.getElementById('bulk-doctor-select');
+        const bulkNurse = document.getElementById('bulk-nurse-select');
+        const bulkWard = document.getElementById('bulk-ward-select');
+
+        const populateStaff = (sel, items, defaultLabel) => {
+          if (!sel) return;
+          const prev = sel.value;
+          sel.innerHTML = `<option value="${defaultLabel.startsWith('Doctor') || defaultLabel.startsWith('Nurse') ? 'all' : ''}">${defaultLabel}</option>`;
+          (items || []).forEach(u => {
+            const opt = document.createElement('option');
+            opt.value = u.user_id;
+            opt.textContent = u.full_name;
+            sel.appendChild(opt);
+          });
+          if (prev) sel.value = prev;
+        };
+
+        populateStaff(docFilter, admissionOptionsData.doctors, 'Doctor: All');
+        populateStaff(nurseFilter, admissionOptionsData.nurses, 'Nurse: All');
+        populateStaff(bulkDoc, admissionOptionsData.doctors, 'Assign Doctor...');
+        populateStaff(bulkNurse, admissionOptionsData.nurses, 'Assign Nurse...');
+
+        if (bulkWard) {
+          bulkWard.innerHTML = '<option value="">Move Ward...</option>';
+          (admissionOptionsData.wards || []).forEach(w => {
+            const opt = document.createElement('option');
+            opt.value = w.ward_id;
+            opt.textContent = `${w.name} (${w.ward_type}) — ${w.available_beds || 0} avail`;
+            bulkWard.appendChild(opt);
+          });
+        }
+        return admissionOptionsData;
+      } catch (e) {
+        console.warn('Staff/ward options fetch error:', e);
+        return null;
       }
-      const token = getAuthToken();
-      const headers = { 'Content-Type': 'application/json', ...extra };
-      if (token) headers['Authorization'] = 'Bearer ' + token;
-      return headers;
+    }
+
+    function syncClearFilterVisibility() {
+      const clearBtn = document.getElementById('btn-clear-admin-filters');
+      if (!clearBtn) return;
+      const dirty = Boolean(
+        (currentAdminPatientSearch && currentAdminPatientSearch.trim()) ||
+        currentUnitFilter !== 'all' ||
+        currentBedFilter !== 'all' ||
+        currentRiskFilter !== 'all' ||
+        currentDoctorFilter !== 'all' ||
+        currentNurseFilter !== 'all' ||
+        currentStatusFilter !== 'all' ||
+        currentSortMode !== 'admission_desc'
+      );
+      clearBtn.classList.toggle('hidden', !dirty);
+      clearBtn.classList.toggle('inline-flex', dirty);
+    }
+
+    function syncBulkBar() {
+      const bar = document.getElementById('bulk-actions-bar');
+      const cntEl = document.getElementById('bulk-selected-count');
+      if (!bar || !cntEl) return;
+      const count = selectedPatientIds.size;
+      cntEl.textContent = `${count} Selected`;
+      bar.classList.toggle('hidden', count === 0);
+    }
+
+    function renderPatientPagination(total, page, limit, pages) {
+      const container = document.getElementById('admin-patient-pagination');
+      const countSpan = document.getElementById('admin-patient-count-text');
+      if (countSpan) {
+        if (total === 0) countSpan.textContent = 'Showing 0 of 0 entries';
+        else {
+          const start = (page - 1) * limit + 1;
+          const end = Math.min(total, start + limit - 1);
+          countSpan.textContent = `Showing ${start} to ${end} of ${total} entries`;
+        }
+      }
+      if (!container) return;
+
+      const totalPages = Math.max(1, pages || 1);
+      let html = `
+        <button type="button" ${page <= 1 ? 'disabled' : ''} data-page="${page - 1}"
+          class="admin-page-btn p-1.5 rounded-lg hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]">chevron_left</span>
+        </button>`;
+      for (let p = 1; p <= totalPages; p++) {
+        if (totalPages > 7 && p !== 1 && p !== totalPages && Math.abs(p - page) > 1) {
+          if (p === 2 || p === totalPages - 1) html += `<span class="px-1.5 text-xs text-slate-500">…</span>`;
+          continue;
+        }
+        const activeCls = p === page ? 'bg-cyan-600 text-white font-bold shadow-sm' : 'text-slate-300 hover:bg-slate-800';
+        html += `<button type="button" data-page="${p}" class="admin-page-btn w-8 h-8 rounded-lg text-xs flex items-center justify-center cursor-pointer transition-colors ${activeCls}">${p}</button>`;
+      }
+      html += `
+        <button type="button" ${page >= totalPages ? 'disabled' : ''} data-page="${page + 1}"
+          class="admin-page-btn p-1.5 rounded-lg hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]">chevron_right</span>
+        </button>`;
+      container.innerHTML = html;
+      container.querySelectorAll('.admin-page-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (btn.disabled) return;
+          const targetPage = parseInt(btn.getAttribute('data-page'), 10);
+          if (!isNaN(targetPage) && targetPage >= 1 && targetPage <= totalPages) {
+            currentPage = targetPage;
+            refreshAdminPatients();
+          }
+        });
+      });
     }
 
     async function refreshAdminPatients(searchQuery) {
       if (searchQuery !== undefined) {
         currentAdminPatientSearch = searchQuery;
+        currentPage = 1;
       }
-      try {
-        let url = `${PATIENT_API}?limit=100`;
-        if (currentAdminPatientSearch && currentAdminPatientSearch.trim()) {
-          url += `&search=${encodeURIComponent(currentAdminPatientSearch.trim())}`;
-        }
+      const reqId = ++activeFetchSequence;
+      syncClearFilterVisibility();
 
-        const res = await fetch(url, { headers: getAuthHeaders() });
+      const refreshIcon = document.getElementById('refresh-patients-icon');
+      if (refreshIcon) refreshIcon.classList.add('animate-spin');
+
+      try {
+        const params = new URLSearchParams();
+        params.set('page', String(currentPage));
+        params.set('limit', String(currentLimit));
+        params.set('status', currentStatusFilter || 'all');
+        if (currentUnitFilter !== 'all') params.set('ward_type', currentUnitFilter);
+        if (currentBedFilter !== 'all') params.set('bed_status', currentBedFilter);
+        if (currentRiskFilter !== 'all') params.set('risk', currentRiskFilter);
+        if (currentDoctorFilter !== 'all') params.set('doctor_id', currentDoctorFilter);
+        if (currentNurseFilter !== 'all') params.set('nurse_id', currentNurseFilter);
+        if (currentSortMode) params.set('sort', currentSortMode);
+        if (currentAdminPatientSearch && currentAdminPatientSearch.trim()) params.set('search', currentAdminPatientSearch.trim());
+
+        const headers = await getAuthHeadersAsync();
+        const res = await fetch(`${PATIENT_API}?${params.toString()}`, { headers, cache: 'no-store' });
+        if (reqId !== activeFetchSequence) return;
+
+        const tbody = document.getElementById('admin-patient-tbody');
         if (!res.ok) {
-          console.error('Failed to fetch admin patients:', res.status, res.statusText);
-          const tbody = document.getElementById('admin-patient-tbody');
-          if (tbody) {
-            tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-red-500 font-semibold">Failed to load patient records (HTTP ${res.status}). Please verify administrator authorization.</td></tr>`;
-          }
+          if (tbody) tbody.innerHTML = `<tr><td colspan="12" class="p-8 text-center text-rose-400 font-semibold">Failed to load patient records (HTTP ${res.status}). Verify Admin authorization and <button onclick="refreshAdminPatients()" class="underline text-cyan-400 cursor-pointer">Retry</button>.</td></tr>`;
           return;
         }
         const json = await res.json();
-        if (!json.success || !json.data) return;
+        if (reqId !== activeFetchSequence || !json.success || !Array.isArray(json.data)) return;
 
-        const tbody = document.getElementById('admin-patient-tbody');
+        currentPatientsList = json.data;
+        const census = json.census || {};
+        const pagination = json.pagination || { total: json.data.length, page: currentPage, limit: currentLimit, pages: 1 };
+
+        document.getElementById('stat-total-patients').textContent = census.total_admitted ?? pagination.total ?? json.data.length;
+        document.getElementById('stat-icu-patients').textContent = census.icu_active ?? '--';
+        document.getElementById('stat-hdu-patients').textContent = census.hdu_active ?? '--';
+        document.getElementById('stat-unassigned-beds').textContent = census.available_beds ?? '--';
+        document.getElementById('stat-unassigned-sub').textContent = `${census.unassigned_patients ?? 0} patients without bed`;
+        document.getElementById('stat-transfer-pending').textContent = census.transfer_pending ?? 0;
+
+        renderPatientPagination(pagination.total ?? json.data.length, pagination.page || currentPage, pagination.limit || currentLimit, pagination.pages || 1);
+
         if (!tbody) return;
-
-        // Update census counters dynamically
-        const totalPatients = json.data.length;
-        let icuCount = 0;
-        let hduCount = 0;
-        json.data.forEach(p => {
-          const wt = (p.ward_type || '').toUpperCase();
-          if (wt.includes('ICU')) icuCount++;
-          else if (wt.includes('HDU')) hduCount++;
-        });
-
-        const totalEl = document.getElementById('census-total');
-        const icuEl = document.getElementById('census-icu');
-        const hduEl = document.getElementById('census-hdu');
-        if (totalEl) totalEl.textContent = totalPatients;
-        if (icuEl) icuEl.textContent = icuCount;
-        if (hduEl) hduEl.textContent = hduCount;
-
-        const countSpan = document.getElementById('admin-patient-count-text');
-        if (countSpan) countSpan.textContent = `Showing 1 to ${json.data.length} of ${json.data.length} entries`;
-
         tbody.innerHTML = '';
         if (json.data.length === 0) {
           tbody.innerHTML = `
-          <tr>
-            <td colspan="7" class="p-8 text-center text-on-surface-variant">
-              <span class="material-symbols-outlined text-[36px] text-outline-variant block mb-2">person_search</span>
-              <p class="font-label-md">No patients found</p>
-              <p class="text-xs text-outline mt-1">Try searching by a different name, patient ID, diagnosis, or unit.</p>
-            </td>
-          </tr>
-        `;
+            <tr><td colspan="12" class="p-10 text-center text-slate-400">
+              <span class="material-symbols-outlined text-[36px] text-slate-500 block mb-2">person_search</span>
+              <p class="font-semibold text-slate-200">No matching patients found</p>
+              <p class="text-xs text-slate-400 mt-1">Adjust or clear your search, unit, bed, staff, or status filters.</p>
+            </td></tr>`;
           return;
         }
 
+        const selectAllCb = document.getElementById('select-all-patients-cb');
+        if (selectAllCb) {
+          selectAllCb.checked = json.data.length > 0 && json.data.every(p => selectedPatientIds.has(Number(p.patient_id)));
+        }
+
         json.data.forEach(p => {
-          const pCode = p.patient_code || ('P' + String(p.patient_id).padStart(3, '0'));
-          const bedStr = (p.ward_type || 'ICU') + ' • Bed ' + (p.bed_number || '01');
-          const ewsScore = p.ews_score !== undefined ? p.ews_score : (p.latest_vitals ? p.latest_vitals.ews_score : 0);
+          const pid = Number(p.patient_id || p.id);
+          const pCode = p.patient_code || ('P' + String(pid).padStart(3, '0'));
+          const ewsScore = p.ews_score !== undefined && p.ews_score !== null ? p.ews_score : 0;
           const condition = p.condition || (ewsScore >= 5 ? 'Critical' : ewsScore >= 3 ? 'Observation' : 'Stable');
-          const admissionDate = p.admission_date ? new Date(p.admission_date).toLocaleDateString() : (p.admitted_at ? new Date(p.admitted_at).toLocaleDateString() : 'Active');
+          const ptStatus = (p.status || 'admitted').toLowerCase();
+          const admissionDate = p.admission_date ? new Date(p.admission_date).toLocaleDateString() : '--';
           const initials = p.name ? p.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() : 'PT';
 
-          let badgeBg = 'bg-[#DCFCE7] text-[#166534]';
-          let avatarBg = 'bg-primary-container text-on-primary-container';
-          if (ewsScore >= 5) {
-            badgeBg = 'bg-error-container text-on-error-container';
-            avatarBg = 'bg-error-container text-on-error-container';
+          let badgeCls = 'bg-emerald-950/90 text-emerald-300 border-emerald-500/40';
+          let avatarCls = 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40';
+          if (ptStatus !== 'admitted') {
+            badgeCls = 'bg-slate-800 text-slate-300 border-slate-600';
+            avatarCls = 'bg-slate-800 text-slate-300 border-slate-600';
+          } else if (ewsScore >= 5) {
+            badgeCls = 'bg-rose-950/90 text-rose-300 border-rose-500/40';
+            avatarCls = 'bg-rose-500/20 text-rose-300 border-rose-500/40';
           } else if (ewsScore >= 3) {
-            badgeBg = 'bg-secondary-container text-on-secondary-container';
-            avatarBg = 'bg-secondary-container text-on-secondary-container';
+            badgeCls = 'bg-amber-950/90 text-amber-300 border-amber-500/40';
+            avatarCls = 'bg-amber-500/20 text-amber-300 border-amber-500/40';
           }
 
+          const wardBadgeCls = String(p.ward_type || '').toUpperCase() === 'ICU'
+            ? 'bg-rose-950/60 text-rose-300 border-rose-700/50'
+            : 'bg-cyan-950/60 text-cyan-300 border-cyan-700/50';
+
+          const statusLabel = ptStatus === 'admitted' ? `${escapeHtml(condition)} (EWS ${escapeHtml(ewsScore)})` : ptStatus.toUpperCase();
+          const checkedAttr = selectedPatientIds.has(pid) ? 'checked' : '';
+
           const tr = document.createElement('tr');
-          tr.className = 'hover:bg-surface-container-low transition-colors group cursor-pointer border-b border-surface-variant/10';
+          tr.className = 'hover:bg-slate-800/45 transition-colors group';
+          tr.setAttribute('data-patient-id', String(pid));
           tr.innerHTML = `
-          <td data-col="Patient ID" class="py-3 px-4 font-mono text-outline">#${pCode}</td>
-          <td data-col="Name" class="py-3 px-4">
-            <div class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-full ${avatarBg} flex items-center justify-center font-label-md font-bold">${initials}</div>
-              <div class="flex flex-col">
-                <span class="font-headline-sm text-on-surface font-semibold">${p.name}</span>
-                <span class="text-[11px] text-on-surface-variant truncate max-w-[180px]">${p.diagnosis || 'Admitted Patient'}</span>
+            <td data-col="Select" class="py-3 px-3">
+              <input type="checkbox" class="patient-row-cb rounded border-slate-600 bg-slate-900 text-cyan-500 focus:ring-cyan-500 cursor-pointer" data-pid="${pid}" ${checkedAttr}>
+            </td>
+            <td data-col="Patient" class="py-3 px-3">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-full border ${avatarCls} flex items-center justify-center font-bold text-xs flex-shrink-0">${escapeHtml(initials)}</div>
+                <span class="font-semibold text-white whitespace-nowrap">${escapeHtml(p.name)}</span>
               </div>
-            </div>
-          </td>
-          <td data-col="Location" class="py-3 px-4">
-            <div class="flex flex-col">
-              <span class="font-label-md text-on-surface">${p.ward_type || 'ICU'}</span>
-              <span class="text-on-surface-variant text-xs font-mono">Bed ${p.bed_number || '--'}</span>
-            </div>
-          </td>
-          <td data-col="Demographics" class="py-3 px-4 text-on-surface-variant">${p.age || '--'} / ${p.gender === 'Female' ? 'F' : 'M'}</td>
-          <td data-col="Admitted" class="py-3 px-4 text-on-surface-variant text-xs">${admissionDate}</td>
-          <td data-col="Condition" class="py-3 px-4">
-            <span class="inline-flex items-center px-2 py-1 rounded-full ${badgeBg} text-[10px] font-bold uppercase tracking-wide">
-              ${condition} (EWS: ${ewsScore})
-            </span>
-          </td>
-          <td data-col="Actions" class="py-3 px-4 text-right">
-            <div class="flex items-center justify-end gap-1">
-              <a href="../Admin_patient_management/Admin_patient_management.html" class="p-2 rounded-full text-on-surface-variant hover:bg-surface-container-high transition-colors" title="View Details">
-                <span class="material-symbols-outlined text-[20px]">visibility</span>
-              </a>
-            </div>
-          </td>
-        `;
+            </td>
+            <td data-col="UHID" class="py-3 px-3 font-mono text-xs text-cyan-300 whitespace-nowrap">#${escapeHtml(pCode)}</td>
+            <td data-col="Age/Gender" class="py-3 px-3 text-slate-300 whitespace-nowrap">${escapeHtml(p.age ?? '--')} / ${escapeHtml(p.gender === 'Female' ? 'F' : (p.gender === 'Other' ? 'O' : 'M'))}</td>
+            <td data-col="Diagnosis" class="py-3 px-3 text-slate-300 max-w-[190px] truncate" title="${escapeHtml(p.diagnosis || '')}">${escapeHtml(p.diagnosis || '--')}</td>
+            <td data-col="Care Unit" class="py-3 px-3 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded border text-[11px] font-bold ${wardBadgeCls}">${escapeHtml(p.ward_type || '--')}</span>
+            </td>
+            <td data-col="Bed" class="py-3 px-3 font-mono text-xs text-slate-200 whitespace-nowrap">${p.bed_number ? escapeHtml(p.bed_number) : '<span class="text-amber-400">Unassigned</span>'}</td>
+            <td data-col="Doctor" class="py-3 px-3 text-slate-300 whitespace-nowrap">${escapeHtml(p.doctor_name || 'Unassigned')}</td>
+            <td data-col="Nurse" class="py-3 px-3 text-slate-300 whitespace-nowrap">${escapeHtml(p.nurse_name || 'Unassigned')}</td>
+            <td data-col="Admitted" class="py-3 px-3 text-slate-400 text-xs whitespace-nowrap">${escapeHtml(admissionDate)}</td>
+            <td data-col="Clinical Status" class="py-3 px-3 whitespace-nowrap">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full border text-[10px] font-bold uppercase ${badgeCls}">${statusLabel}</span>
+            </td>
+            <td data-col="Actions" class="py-3 px-3 text-right whitespace-nowrap">
+              <div class="inline-flex items-center justify-end gap-1">
+                <button type="button" onclick="openAdminPatientDetail(${pid}, 'overview')" title="View Patient Profile"
+                  class="p-1.5 rounded-lg text-slate-300 hover:text-cyan-300 hover:bg-slate-800 transition-colors cursor-pointer">
+                  <span class="material-symbols-outlined text-[18px]">visibility</span>
+                </button>
+                <button type="button" onclick="openEditPatientModal(${pid})" title="Edit Patient, Bed & Care Team"
+                  class="p-1.5 rounded-lg text-slate-300 hover:text-blue-300 hover:bg-slate-800 transition-colors cursor-pointer">
+                  <span class="material-symbols-outlined text-[18px]">edit_square</span>
+                </button>
+                <button type="button" onclick="openAdminPatientDetail(${pid}, 'ews')" title="View Telemetry & EWS History"
+                  class="p-1.5 rounded-lg text-slate-300 hover:text-emerald-300 hover:bg-slate-800 transition-colors cursor-pointer">
+                  <span class="material-symbols-outlined text-[18px]">monitoring</span>
+                </button>
+                <button type="button" onclick="openAdminPatientDetail(${pid}, 'transfers')" title="View Transfer History"
+                  class="p-1.5 rounded-lg text-slate-300 hover:text-amber-300 hover:bg-slate-800 transition-colors cursor-pointer">
+                  <span class="material-symbols-outlined text-[18px]">swap_horiz</span>
+                </button>
+                <button type="button" onclick="downloadPatientPdfReport(${pid})" title="Generate PDF Report"
+                  class="p-1.5 rounded-lg text-slate-300 hover:text-purple-300 hover:bg-slate-800 transition-colors cursor-pointer">
+                  <span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>
+                </button>
+              </div>
+            </td>`;
           tbody.appendChild(tr);
         });
+
+        tbody.querySelectorAll('.patient-row-cb').forEach(cb => {
+          cb.addEventListener('change', () => {
+            const id = Number(cb.dataset.pid);
+            if (cb.checked) selectedPatientIds.add(id);
+            else selectedPatientIds.delete(id);
+            syncBulkBar();
+          });
+        });
       } catch (e) {
-        console.error('[Jeevan Setu] Admin patient search error:', e);
+        console.error('[Jeevan Setu] Admin patient list error:', e);
+      } finally {
+        if (refreshIcon) refreshIcon.classList.remove('animate-spin');
       }
     }
 
-    // Check URL params for prefilled search
+    // ─── Export CSV ───
+    function exportPatientsCsv(patientsToExport, filenamePrefix) {
+      if (!patientsToExport || patientsToExport.length === 0) {
+        showToast('No patient records to export.', 'error');
+        return;
+      }
+      const headers = ['UHID', 'Name', 'Age', 'Gender', 'Diagnosis', 'Care Unit', 'Bed', 'Assigned Doctor', 'Assigned Nurse', 'Admission Date', 'Status', 'EWS Score', 'Clinical Condition'];
+      const escCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const lines = [headers.map(escCsv).join(',')];
+      patientsToExport.forEach(p => {
+        lines.push([
+          p.patient_code || `P${p.patient_id}`,
+          p.name, p.age ?? '', p.gender || '', p.diagnosis || '',
+          p.ward_type || '', p.bed_number || 'Unassigned',
+          p.doctor_name || 'Unassigned', p.nurse_name || 'Unassigned',
+          p.admission_date || '', p.status || '', p.ews_score ?? 0, p.condition || ''
+        ].map(escCsv).join(','));
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${filenamePrefix}_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${patientsToExport.length} patient record(s) to CSV.`, 'success');
+    }
+
+    async function downloadPatientPdfReport(patientId) {
+      try {
+        showToast('Generating patient PDF report...', 'info');
+        const headers = await getAuthHeadersAsync();
+        const res = await fetch(`/api/v1/reports/patient/${patientId}`, { headers });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `jeevan_setu_patient_${patientId}_report.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Patient PDF report downloaded.', 'success');
+      } catch (e) {
+        showToast(`Failed to generate report: ${e.message}`, 'error');
+      }
+    }
+
+    // ─── Patient Details Modal (Overview / EWS History / Transfers) ───
+    const detailModal = document.getElementById('admin-patient-detail-modal');
+    const detailModalBody = document.getElementById('detail-modal-body');
+    const detailModalName = document.getElementById('detail-modal-name');
+    const detailModalSub = document.getElementById('detail-modal-sub');
+    const detailDischargeBtn = document.getElementById('btn-detail-discharge');
+    const detailEditBtn = document.getElementById('btn-detail-edit');
+    const detailReportBtn = document.getElementById('btn-detail-report');
+
+    function closeAdminPatientDetail() {
+      if (detailModal) detailModal.classList.add('hidden');
+    }
+    document.getElementById('btn-close-detail-modal')?.addEventListener('click', closeAdminPatientDetail);
+    document.getElementById('btn-detail-ok')?.addEventListener('click', closeAdminPatientDetail);
+
+    function renderDetailTab(tabName) {
+      document.querySelectorAll('.detail-tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = `detail-tab-btn px-3 py-2 border-b-2 font-semibold cursor-pointer ${active ? 'border-cyan-400 text-cyan-300' : 'border-transparent text-slate-400 hover:text-slate-200'}`;
+      });
+      if (!currentDetailCache) return;
+      const { p, hist, transfers } = currentDetailCache;
+      const v = p.latest_vitals || {};
+
+      if (tabName === 'overview') {
+        detailModalBody.innerHTML = `
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-[#0b1324] p-4 rounded-xl border border-slate-800 text-xs">
+            <div><span class="text-slate-400 block">Age / Gender</span><strong class="text-white">${escapeHtml(p.age ?? '--')} / ${escapeHtml(p.gender || '--')}</strong></div>
+            <div><span class="text-slate-400 block">Blood Group</span><strong class="text-white">${escapeHtml(p.blood_group || 'Not recorded')}</strong></div>
+            <div><span class="text-slate-400 block">Admission Status</span><strong class="uppercase text-cyan-300">${escapeHtml(p.status || 'admitted')}</strong></div>
+            <div><span class="text-slate-400 block">Ward / Care Unit</span><strong class="text-white">${escapeHtml(p.ward_name || p.ward_type || '--')} (${escapeHtml(p.ward_type || '--')})</strong></div>
+            <div><span class="text-slate-400 block">Current Bed</span><strong class="font-mono text-white">${escapeHtml(p.bed_number || 'Unassigned')}</strong></div>
+            <div><span class="text-slate-400 block">Admitted At</span><strong class="text-white">${p.admission_date ? escapeHtml(new Date(p.admission_date).toLocaleString()) : '--'}</strong></div>
+            <div><span class="text-slate-400 block">Assigned Doctor</span><strong class="text-white">${escapeHtml(p.doctor_name || 'Unassigned')}</strong></div>
+            <div><span class="text-slate-400 block">Assigned Nurse</span><strong class="text-white">${escapeHtml(p.nurse_name || 'Unassigned')}</strong></div>
+            <div><span class="text-slate-400 block">Contact</span><strong class="text-white">${escapeHtml(p.contact_number || p.emergency_contact || '--')}</strong></div>
+            <div class="col-span-2 sm:col-span-3 pt-2 border-t border-slate-800"><span class="text-slate-400 block">Primary Diagnosis</span><strong class="text-white">${escapeHtml(p.diagnosis || 'General clinical observation')}</strong></div>
+          </div>
+          <div class="bg-[#0b1324] p-4 rounded-xl border border-slate-800 text-xs space-y-3">
+            <div class="flex items-center justify-between">
+              <strong class="text-white">Latest Vitals &amp; Authoritative EWS</strong>
+              <span class="px-2.5 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-500/40 font-bold">EWS ${escapeHtml(p.ews_score ?? 0)} • ${escapeHtml(p.condition || 'Stable')}</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+              <div class="bg-[#070e1b] p-2.5 rounded-lg border border-slate-800"><span class="text-[10px] text-slate-400 block">Heart Rate</span><strong class="text-emerald-400">${escapeHtml(v.heart_rate ?? '--')} bpm</strong></div>
+              <div class="bg-[#070e1b] p-2.5 rounded-lg border border-slate-800"><span class="text-[10px] text-slate-400 block">Resp Rate</span><strong class="text-cyan-400">${escapeHtml(v.respiratory_rate ?? '--')} /min</strong></div>
+              <div class="bg-[#070e1b] p-2.5 rounded-lg border border-slate-800"><span class="text-[10px] text-slate-400 block">Systolic BP</span><strong class="text-amber-400">${escapeHtml(v.systolic_bp ?? v.blood_pressure_sys ?? '--')} mmHg</strong></div>
+              <div class="bg-[#070e1b] p-2.5 rounded-lg border border-slate-800"><span class="text-[10px] text-slate-400 block">Temperature</span><strong class="text-pink-400">${escapeHtml(v.temperature ?? '--')} °C</strong></div>
+            </div>
+            <p class="text-[11px] text-slate-300">Clinical Recommendation: <strong class="text-white">${escapeHtml(p.recommendation || '--')}</strong></p>
+          </div>`;
+      } else if (tabName === 'ews') {
+        const vitalsList = (hist.vitals_history || []).slice(0, 15);
+        detailModalBody.innerHTML = vitalsList.length === 0
+          ? `<p class="text-center text-slate-400 py-6 text-xs">No telemetry or EWS history recorded yet.</p>`
+          : `<div class="overflow-x-auto"><table class="w-full text-left text-xs border-collapse">
+              <thead><tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-2 px-2">Recorded</th><th class="py-2 px-2">HR</th><th class="py-2 px-2">RR</th><th class="py-2 px-2">SBP</th><th class="py-2 px-2">Temp</th><th class="py-2 px-2">EWS</th>
+              </tr></thead>
+              <tbody class="divide-y divide-slate-800/70">
+                ${vitalsList.map(r => `<tr>
+                  <td class="py-2 px-2 text-slate-400">${r.recorded_at ? escapeHtml(new Date(r.recorded_at).toLocaleString()) : '--'}</td>
+                  <td class="py-2 px-2 font-mono">${escapeHtml(r.heart_rate ?? '--')}</td>
+                  <td class="py-2 px-2 font-mono">${escapeHtml(r.respiratory_rate ?? '--')}</td>
+                  <td class="py-2 px-2 font-mono">${escapeHtml(r.blood_pressure_sys ?? '--')}</td>
+                  <td class="py-2 px-2 font-mono">${escapeHtml(r.temperature ?? '--')}</td>
+                  <td class="py-2 px-2 font-bold text-cyan-300">${escapeHtml(r.ews_score ?? 0)}</td>
+                </tr>`).join('')}
+              </tbody></table></div>`;
+      } else if (tabName === 'transfers') {
+        const tList = transfers || [];
+        detailModalBody.innerHTML = tList.length === 0
+          ? `<p class="text-center text-slate-400 py-6 text-xs">No ICU/HDU transfer history recorded for this patient.</p>`
+          : `<div class="space-y-2.5">${tList.map(t => `
+              <div class="bg-[#0b1324] p-3 rounded-xl border border-slate-800 text-xs flex items-center justify-between gap-3">
+                <div>
+                  <p class="font-semibold text-white">${escapeHtml(t.from_ward || '--')} → ${escapeHtml(t.to_ward || '--')}</p>
+                  <p class="text-slate-400 mt-0.5">${escapeHtml(t.reason || 'Clinical transfer')}</p>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-slate-800 text-cyan-300 border border-slate-700 font-bold uppercase text-[10px]">${escapeHtml(t.status || 'completed')}</span>
+              </div>`).join('')}</div>`;
+      }
+    }
+
+    document.querySelectorAll('.detail-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => renderDetailTab(btn.dataset.tab));
+    });
+
+    async function openAdminPatientDetail(patientId, initialTab = 'overview') {
+      if (!detailModal) return;
+      detailModal.classList.remove('hidden');
+      detailModalName.textContent = `Patient #${patientId}`;
+      detailModalSub.textContent = 'Fetching complete clinical record...';
+      detailModalBody.innerHTML = `<p class="text-center text-slate-400 py-6">Loading profile &amp; vitals from MySQL...</p>`;
+      [detailDischargeBtn, detailEditBtn, detailReportBtn].forEach(b => b && b.classList.add('hidden'));
+
+      try {
+        const headers = await getAuthHeadersAsync();
+        const [pRes, hRes, tRes] = await Promise.all([
+          fetch(`${PATIENT_API}/${patientId}`, { headers }),
+          fetch(`${PATIENT_API}/${patientId}/history`, { headers }),
+          fetch(`${PATIENT_API}/${patientId}/transfers`, { headers })
+        ]);
+        if (!pRes.ok) throw new Error(`HTTP ${pRes.status}`);
+        const pJson = await pRes.json();
+        const hJson = hRes.ok ? await hRes.json() : { data: {} };
+        const tJson = tRes.ok ? await tRes.json() : { data: [] };
+
+        const p = pJson.data || pJson;
+        const hist = hJson.data || {};
+        const transfers = Array.isArray(tJson.data) ? tJson.data : (hist.transfers || []);
+        currentDetailCache = { p, hist, transfers };
+
+        detailModalName.textContent = p.name || `Patient #${patientId}`;
+        detailModalSub.textContent = `${p.patient_code || ''} • ${p.ward_type || 'Ward'} Bed ${p.bed_number || 'Unassigned'} • ${(p.status || 'admitted').toUpperCase()}`;
+        renderDetailTab(initialTab);
+
+        if (detailEditBtn) {
+          detailEditBtn.classList.remove('hidden');
+          detailEditBtn.onclick = () => { closeAdminPatientDetail(); openEditPatientModal(patientId); };
+        }
+        if (detailReportBtn) {
+          detailReportBtn.classList.remove('hidden');
+          detailReportBtn.onclick = () => downloadPatientPdfReport(patientId);
+        }
+        if ((p.status || '').toLowerCase() === 'admitted' && detailDischargeBtn) {
+          detailDischargeBtn.classList.remove('hidden');
+          detailDischargeBtn.onclick = async () => {
+            if (!confirm(`Confirm discharge for ${p.name}? This will release bed ${p.bed_number || ''}.`)) return;
+            const h = await getAuthHeadersAsync();
+            const dRes = await fetch(`${PATIENT_API}/${patientId}`, { method: 'DELETE', headers: h });
+            if (dRes.ok) {
+              closeAdminPatientDetail();
+              showToast(`Discharged ${p.name} and released bed.`, 'success');
+              refreshAdminPatients();
+              loadStaffAndWardOptions();
+            }
+          };
+        }
+      } catch (err) {
+        detailModalBody.innerHTML = `<p class="text-center text-rose-400 py-6">Failed to load patient details: ${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    // ─── Edit Patient, Bed & Care Team Modal ───
+    const editModal = document.getElementById('edit-patient-modal');
+    const editErrBox = document.getElementById('edit-form-error');
+    const editErrMsg = document.getElementById('edit-form-error-msg');
+    const editWardSel = document.getElementById('edit-ward-select');
+    const editBedSel = document.getElementById('edit-bed-select');
+    const editDocSel = document.getElementById('edit-doctor-select');
+    const editNurseSel = document.getElementById('edit-nurse-select');
+
+    function closeEditPatientModal() { if (editModal) editModal.classList.add('hidden'); }
+    document.getElementById('btn-close-edit-modal')?.addEventListener('click', closeEditPatientModal);
+    document.getElementById('btn-cancel-edit')?.addEventListener('click', closeEditPatientModal);
+
+    function populateEditBeds(wardId, currentPatient) {
+      if (!editBedSel) return;
+      editBedSel.innerHTML = '';
+      if (currentPatient && currentPatient.bed_id && String(currentPatient.ward_id) === String(wardId)) {
+        const curOpt = document.createElement('option');
+        curOpt.value = currentPatient.bed_id;
+        curOpt.textContent = `${currentPatient.bed_number} (Current Bed)`;
+        editBedSel.appendChild(curOpt);
+      }
+      const avail = (admissionOptionsData && admissionOptionsData.available_beds || []).filter(b => String(b.ward_id) === String(wardId));
+      avail.forEach(b => {
+        const opt = document.createElement('option');
+        opt.value = b.bed_id;
+        opt.textContent = `${b.bed_number} — Available`;
+        editBedSel.appendChild(opt);
+      });
+      if (editBedSel.options.length === 0) {
+        editBedSel.innerHTML = '<option value="" disabled selected>No available beds in this ward</option>';
+      }
+    }
+
+    async function openEditPatientModal(patientId) {
+      if (!editModal) return;
+      editErrBox.classList.add('hidden');
+      editModal.classList.remove('hidden');
+
+      const [opts, pRes] = await Promise.all([
+        loadStaffAndWardOptions(),
+        fetch(`${PATIENT_API}/${patientId}`, { headers: await getAuthHeadersAsync() })
+      ]);
+      const pJson = await pRes.json();
+      const p = pJson.data || pJson;
+      editModal._currentPatient = p;
+
+      document.getElementById('edit-patient-id').value = p.patient_id;
+      document.getElementById('edit-modal-title').textContent = `Edit ${p.name}`;
+      document.getElementById('edit-modal-sub').textContent = `${p.patient_code || ''} • Modify demographics, bed or care team`;
+      document.getElementById('edit-name').value = p.name || '';
+      document.getElementById('edit-uhid').value = p.patient_code || '';
+      document.getElementById('edit-age').value = p.age ?? '';
+      document.getElementById('edit-gender').value = p.gender || 'Male';
+      document.getElementById('edit-diagnosis').value = p.diagnosis || '';
+
+      editWardSel.innerHTML = '';
+      (opts?.wards || []).forEach(w => {
+        const opt = document.createElement('option');
+        opt.value = w.ward_id;
+        opt.textContent = `${w.name} (${w.ward_type}) — ${w.available_beds ?? 0} avail`;
+        editWardSel.appendChild(opt);
+      });
+      if (p.ward_id) editWardSel.value = String(p.ward_id);
+      populateEditBeds(editWardSel.value, p);
+
+      editDocSel.innerHTML = '';
+      (opts?.doctors || []).forEach(d => {
+        const opt = document.createElement('option');
+        opt.value = d.user_id;
+        opt.textContent = `${d.full_name} (${d.workload} pts)`;
+        editDocSel.appendChild(opt);
+      });
+      if (p.assigned_doctor) editDocSel.value = String(p.assigned_doctor);
+
+      editNurseSel.innerHTML = '';
+      (opts?.nurses || []).forEach(n => {
+        const opt = document.createElement('option');
+        opt.value = n.user_id;
+        opt.textContent = `${n.full_name} (${n.workload} pts)`;
+        editNurseSel.appendChild(opt);
+      });
+      if (p.assigned_nurse) editNurseSel.value = String(p.assigned_nurse);
+    }
+
+    editWardSel?.addEventListener('change', () => populateEditBeds(editWardSel.value, editModal._currentPatient));
+
+    document.getElementById('btn-submit-edit')?.addEventListener('click', async () => {
+      editErrBox.classList.add('hidden');
+      const pid = document.getElementById('edit-patient-id').value;
+      const payload = {
+        name: document.getElementById('edit-name').value.trim(),
+        patient_code: document.getElementById('edit-uhid').value.trim(),
+        age: parseInt(document.getElementById('edit-age').value, 10),
+        gender: document.getElementById('edit-gender').value,
+        diagnosis: document.getElementById('edit-diagnosis').value.trim(),
+        ward_id: editWardSel.value ? parseInt(editWardSel.value, 10) : undefined,
+        bed_id: editBedSel.value ? parseInt(editBedSel.value, 10) : undefined,
+        assigned_doctor: editDocSel.value ? parseInt(editDocSel.value, 10) : undefined,
+        assigned_nurse: editNurseSel.value ? parseInt(editNurseSel.value, 10) : undefined,
+      };
+      if (!payload.name || payload.name.length < 2) {
+        editErrMsg.textContent = 'Patient name must be at least 2 characters.';
+        editErrBox.classList.remove('hidden');
+        return;
+      }
+      if (!confirm(`Confirm saving updates for ${payload.name}?`)) return;
+
+      try {
+        const res = await fetch(`${PATIENT_API}/${pid}`, {
+          method: 'PUT',
+          headers: await getAuthHeadersAsync(),
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (!res.ok || !json.success) throw new Error(json.error || `HTTP ${res.status}`);
+        closeEditPatientModal();
+        showToast(json.message || 'Patient updated successfully.', 'success');
+        refreshAdminPatients();
+        loadStaffAndWardOptions();
+      } catch (e) {
+        editErrMsg.textContent = e.message;
+        editErrBox.classList.remove('hidden');
+      }
+    });
+
+    // ─── Bulk Actions Wiring ───
+    async function runBulkAction(action, extraPayload, confirmText) {
+      const ids = Array.from(selectedPatientIds);
+      if (ids.length === 0) return;
+      if (!confirm(confirmText)) return;
+      try {
+        const res = await fetch(`${PATIENT_API}/bulk-action`, {
+          method: 'POST',
+          headers: await getAuthHeadersAsync(),
+          body: JSON.stringify({ action, patient_ids: ids, ...extraPayload })
+        });
+        const json = await res.json();
+        if (!res.ok || !json.success) throw new Error(json.error || `HTTP ${res.status}`);
+        selectedPatientIds.clear();
+        syncBulkBar();
+        showToast(json.message || 'Bulk action completed.', 'success');
+        refreshAdminPatients();
+        loadStaffAndWardOptions();
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+    }
+
+    document.getElementById('select-all-patients-cb')?.addEventListener('change', (e) => {
+      currentPatientsList.forEach(p => {
+        const pid = Number(p.patient_id);
+        if (e.target.checked) selectedPatientIds.add(pid);
+        else selectedPatientIds.delete(pid);
+      });
+      document.querySelectorAll('.patient-row-cb').forEach(cb => { cb.checked = e.target.checked; });
+      syncBulkBar();
+    });
+    document.getElementById('btn-bulk-clear')?.addEventListener('click', () => {
+      selectedPatientIds.clear();
+      document.querySelectorAll('.patient-row-cb').forEach(cb => { cb.checked = false; });
+      const sa = document.getElementById('select-all-patients-cb');
+      if (sa) sa.checked = false;
+      syncBulkBar();
+    });
+    document.getElementById('btn-bulk-assign-doctor')?.addEventListener('click', () => {
+      const docId = document.getElementById('bulk-doctor-select')?.value;
+      if (!docId) { showToast('Select a doctor for bulk assignment.', 'error'); return; }
+      runBulkAction('assign_doctor', { doctor_id: Number(docId) }, `Reassign doctor for ${selectedPatientIds.size} selected patient(s)?`);
+    });
+    document.getElementById('btn-bulk-assign-nurse')?.addEventListener('click', () => {
+      const nurseId = document.getElementById('bulk-nurse-select')?.value;
+      if (!nurseId) { showToast('Select a nurse for bulk assignment.', 'error'); return; }
+      runBulkAction('assign_nurse', { nurse_id: Number(nurseId) }, `Reassign nurse for ${selectedPatientIds.size} selected patient(s)?`);
+    });
+    document.getElementById('btn-bulk-move-ward')?.addEventListener('click', () => {
+      const wardId = document.getElementById('bulk-ward-select')?.value;
+      if (!wardId) { showToast('Select a target ward.', 'error'); return; }
+      runBulkAction('move_ward', { ward_id: Number(wardId) }, `Move ${selectedPatientIds.size} selected patient(s) to the target ward and allocate available beds?`);
+    });
+    document.getElementById('btn-bulk-export')?.addEventListener('click', () => {
+      const chosen = currentPatientsList.filter(p => selectedPatientIds.has(Number(p.patient_id)));
+      exportPatientsCsv(chosen, 'jeevan_setu_selected_patients');
+    });
+    document.getElementById('btn-export-patients')?.addEventListener('click', () => {
+      exportPatientsCsv(currentPatientsList, 'jeevan_setu_patient_directory');
+    });
+    document.getElementById('btn-refresh-patients')?.addEventListener('click', () => {
+      refreshAdminPatients();
+      loadStaffAndWardOptions();
+    });
+
+    // ─── Filters, Search & Sort Listeners ───
     const urlParams = new URLSearchParams(window.location.search);
     const searchParam = urlParams.get('search') || urlParams.get('q');
     const searchInput = document.getElementById('admin-patient-search-input');
@@ -900,32 +1548,60 @@
       searchInput.value = searchParam;
       currentAdminPatientSearch = searchParam;
     }
-
     if (searchInput) {
       let debounceTimer;
-      searchInput.addEventListener('input', function (e) {
+      searchInput.addEventListener('input', (e) => {
         clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => {
-          refreshAdminPatients(e.target.value);
-        }, 300);
+        debounceTimer = setTimeout(() => refreshAdminPatients(e.target.value), 300);
       });
-      searchInput.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') {
-          clearTimeout(debounceTimer);
-          refreshAdminPatients(this.value);
-        }
+      searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { clearTimeout(debounceTimer); refreshAdminPatients(searchInput.value); }
       });
     }
 
-    // ═══════════════════════════════════════════════════════════
-    // ADMIT PATIENT MODAL & WORKFLOW
-    // ═══════════════════════════════════════════════════════════
+    const bindFilter = (id, setter) => {
+      document.getElementById(id)?.addEventListener('change', function () {
+        setter(this.value || 'all');
+        currentPage = 1;
+        refreshAdminPatients();
+      });
+    };
+    bindFilter('admin-unit-filter', v => { currentUnitFilter = v; });
+    bindFilter('admin-bed-filter', v => { currentBedFilter = v; });
+    bindFilter('admin-risk-filter', v => { currentRiskFilter = v; });
+    bindFilter('admin-doctor-filter', v => { currentDoctorFilter = v; });
+    bindFilter('admin-nurse-filter', v => { currentNurseFilter = v; });
+    bindFilter('admin-status-filter', v => { currentStatusFilter = v; });
+    bindFilter('admin-sort-select', v => { currentSortMode = v || 'admission_desc'; });
+    document.getElementById('admin-page-size')?.addEventListener('change', function () {
+      currentLimit = parseInt(this.value, 10) || 10;
+      currentPage = 1;
+      refreshAdminPatients();
+    });
+
+    document.getElementById('btn-clear-admin-filters')?.addEventListener('click', () => {
+      currentAdminPatientSearch = '';
+      currentUnitFilter = 'all';
+      currentBedFilter = 'all';
+      currentRiskFilter = 'all';
+      currentDoctorFilter = 'all';
+      currentNurseFilter = 'all';
+      currentStatusFilter = 'all';
+      currentSortMode = 'admission_desc';
+      currentPage = 1;
+      if (searchInput) searchInput.value = '';
+      ['admin-unit-filter', 'admin-bed-filter', 'admin-risk-filter', 'admin-doctor-filter', 'admin-nurse-filter', 'admin-status-filter'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = 'all';
+      });
+      const ss = document.getElementById('admin-sort-select');
+      if (ss) ss.value = 'admission_desc';
+      refreshAdminPatients();
+    });
+
+    // ─── Admit Patient Modal Wiring ───
     const admitModal = document.getElementById('admit-patient-modal');
     const admitForm = document.getElementById('admit-patient-form');
-    const btnOpenAdmit = document.getElementById('btn-open-admit-modal');
-    const btnCloseAdmit = document.getElementById('btn-close-admit-modal');
-    const btnCancelAdmit = document.getElementById('btn-cancel-admit');
-    const btnSubmitAdmit = document.getElementById('btn-submit-admit');
     const admitErrorBox = document.getElementById('admit-form-error');
     const admitErrorMsg = document.getElementById('admit-form-error-msg');
     const wardSelect = document.getElementById('admit-ward-select');
@@ -934,9 +1610,7 @@
     const nurseSelect = document.getElementById('admit-nurse-select');
     const uhidDisplay = document.getElementById('admit-uhid-display');
     const datetimeInput = document.getElementById('admit-datetime');
-
     const successModal = document.getElementById('admit-success-modal');
-    const btnSuccessClose = document.getElementById('btn-success-close');
 
     function showFormError(msg) {
       if (admitErrorBox && admitErrorMsg) {
@@ -944,102 +1618,12 @@
         admitErrorBox.classList.remove('hidden');
       }
     }
-
-    function hideFormError() {
-      if (admitErrorBox) {
-        admitErrorBox.classList.add('hidden');
-      }
-    }
-
-    async function openAdmitModal() {
-      hideFormError();
-      admitForm.reset();
-      uhidDisplay.textContent = 'Generating...';
-
-      // Show modal
-      admitModal.classList.remove('hidden');
-      document.body.style.overflow = 'hidden';
-
-      // Fetch dynamic admission options from backend
-      try {
-        const res = await fetch(`${PATIENT_API}/admission-options`, { headers: getAuthHeaders() });
-        if (!res.ok) {
-          throw new Error(`Server returned ${res.status}`);
-        }
-        const json = await res.json();
-        if (!json.success || !json.data) {
-          throw new Error(json.error || 'Failed to load options');
-        }
-
-        admissionOptionsData = json.data;
-
-        // 1. Auto-generate UHID
-        uhidDisplay.textContent = admissionOptionsData.next_uhid || 'UHID-2026-00001';
-
-        // 2. Admission DateTime
-        if (admissionOptionsData.admission_datetime) {
-          datetimeInput.value = admissionOptionsData.admission_datetime;
-        }
-
-        // 3. Populate Wards
-        wardSelect.innerHTML = '<option value="">-- Select Available Ward --</option>';
-        (admissionOptionsData.wards || []).forEach(w => {
-          const avail = w.available_beds !== undefined ? w.available_beds : 0;
-          const total = w.total_beds || 20;
-          const opt = document.createElement('option');
-          opt.value = w.ward_id;
-          opt.textContent = `${w.name} (${w.ward_type}) — ${avail} Beds Available (Capacity: ${total})`;
-          wardSelect.appendChild(opt);
-        });
-
-        // 4. Populate Doctors
-        docSelect.innerHTML = '<option value="">-- Select Available Doctor --</option>';
-        (admissionOptionsData.doctors || []).forEach(d => {
-          const opt = document.createElement('option');
-          opt.value = d.user_id;
-          const spec = d.specialization ? ` • ${d.specialization}` : '';
-          const statusText = (d.is_active === 0 || d.is_active === false) ? 'Unavailable' : 'Available';
-          opt.textContent = `${d.full_name} — ${statusText} — ${d.workload} Patient${d.workload === 1 ? '' : 's'}${spec}`;
-          if (statusText === 'Unavailable') opt.disabled = true;
-          docSelect.appendChild(opt);
-        });
-
-        // 5. Populate Nurses
-        nurseSelect.innerHTML = '<option value="">-- Select Available Nurse --</option>';
-        (admissionOptionsData.nurses || []).forEach(n => {
-          const opt = document.createElement('option');
-          opt.value = n.user_id;
-          const spec = n.specialization ? ` • ${n.specialization}` : (n.ward_assignment ? ` • Ward ${n.ward_assignment}` : '');
-          const statusText = (n.is_active === 0 || n.is_active === false) ? 'Unavailable' : 'Available';
-          opt.textContent = `${n.full_name} — ${statusText} — ${n.workload} Patient${n.workload === 1 ? '' : 's'}${spec}`;
-          if (statusText === 'Unavailable') opt.disabled = true;
-          nurseSelect.appendChild(opt);
-        });
-
-        // Reset Bed dropdown
-        bedSelect.innerHTML = '<option value="">Select a ward to see available beds...</option>';
-
-        // Auto-select first ward with available beds
-        const firstAvailWard = (admissionOptionsData.wards || []).find(w => (w.available_beds || 0) > 0);
-        if (firstAvailWard) {
-          wardSelect.value = firstAvailWard.ward_id;
-          updateAvailableBeds(firstAvailWard.ward_id);
-        } else if (wardSelect.options.length > 1) {
-          wardSelect.selectedIndex = 1;
-          updateAvailableBeds(wardSelect.value);
-        }
-
-      } catch (e) {
-        console.error('[Jeevan Setu] Error opening admission modal:', e);
-        showFormError('Could not connect to hospital server to fetch live bed & staff availability. ' + e.message);
-      }
-    }
+    function hideFormError() { if (admitErrorBox) admitErrorBox.classList.add('hidden'); }
 
     function updateAvailableBeds(selectedWardId) {
-      const filteredBeds = (admissionOptionsData && admissionOptionsData.available_beds) 
-        ? admissionOptionsData.available_beds.filter(b => String(b.ward_id) === String(selectedWardId)) 
+      const filteredBeds = (admissionOptionsData && admissionOptionsData.available_beds)
+        ? admissionOptionsData.available_beds.filter(b => String(b.ward_id) === String(selectedWardId))
         : [];
-
       bedSelect.innerHTML = '<option value="">-- Select Available Bed --</option>';
       if (filteredBeds.length === 0) {
         bedSelect.innerHTML = '<option value="" disabled selected>No available beds in this ward</option>';
@@ -1050,40 +1634,61 @@
           opt.textContent = `${b.bed_number} — Available Bed`;
           bedSelect.appendChild(opt);
         });
-        // Auto-select first available bed
-        if (filteredBeds.length > 0) {
-          bedSelect.selectedIndex = 1;
-        }
+        bedSelect.selectedIndex = 1;
       }
     }
 
-    function closeAdmitModal() {
-      admitModal.classList.add('hidden');
-      document.body.style.overflow = '';
-    }
-
-    wardSelect.addEventListener('change', function () {
-      updateAvailableBeds(this.value);
-    });
-
-    if (btnOpenAdmit) btnOpenAdmit.addEventListener('click', openAdmitModal);
-    if (btnCloseAdmit) btnCloseAdmit.addEventListener('click', closeAdmitModal);
-    if (btnCancelAdmit) btnCancelAdmit.addEventListener('click', closeAdmitModal);
-
-    // Close on Escape or Backdrop click
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !admitModal.classList.contains('hidden')) {
-        closeAdmitModal();
-      }
-    });
-    admitModal.addEventListener('click', (e) => {
-      if (e.target === admitModal) closeAdmitModal();
-    });
-
-    // SUBMIT ADMISSION
-    async function submitAdmitPatient() {
+    async function openAdmitModal() {
       hideFormError();
+      admitForm.reset();
+      uhidDisplay.textContent = 'Generating...';
+      admitModal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      try {
+        const opts = await loadStaffAndWardOptions();
+        if (!opts) throw new Error('Failed to load live ward & staff options');
+        uhidDisplay.textContent = opts.next_uhid || 'UHID-2026-00001';
+        if (opts.admission_datetime) datetimeInput.value = opts.admission_datetime;
 
+        wardSelect.innerHTML = '<option value="">-- Select Available Ward --</option>';
+        (opts.wards || []).forEach(w => {
+          const opt = document.createElement('option');
+          opt.value = w.ward_id;
+          opt.textContent = `${w.name} (${w.ward_type}) — ${w.available_beds ?? 0} Beds Available`;
+          wardSelect.appendChild(opt);
+        });
+
+        docSelect.innerHTML = '<option value="">-- Select Available Doctor --</option>';
+        (opts.doctors || []).forEach(d => {
+          const opt = document.createElement('option');
+          opt.value = d.user_id;
+          opt.textContent = `${d.full_name} — ${d.workload} Patient${d.workload === 1 ? '' : 's'}${d.specialization ? ' • ' + d.specialization : ''}`;
+          docSelect.appendChild(opt);
+        });
+
+        nurseSelect.innerHTML = '<option value="">-- Select Available Nurse --</option>';
+        (opts.nurses || []).forEach(n => {
+          const opt = document.createElement('option');
+          opt.value = n.user_id;
+          opt.textContent = `${n.full_name} — ${n.workload} Patient${n.workload === 1 ? '' : 's'}${n.ward_assignment ? ' • ' + n.ward_assignment : ''}`;
+          nurseSelect.appendChild(opt);
+        });
+
+        const firstAvail = (opts.wards || []).find(w => (w.available_beds || 0) > 0);
+        if (firstAvail) { wardSelect.value = firstAvail.ward_id; updateAvailableBeds(firstAvail.ward_id); }
+      } catch (e) {
+        showFormError('Could not load live bed & staff availability: ' + e.message);
+      }
+    }
+
+    function closeAdmitModal() { admitModal.classList.add('hidden'); document.body.style.overflow = ''; }
+    wardSelect?.addEventListener('change', function () { updateAvailableBeds(this.value); });
+    document.getElementById('btn-open-admit-modal')?.addEventListener('click', openAdmitModal);
+    document.getElementById('btn-close-admit-modal')?.addEventListener('click', closeAdmitModal);
+    document.getElementById('btn-cancel-admit')?.addEventListener('click', closeAdmitModal);
+
+    document.getElementById('btn-submit-admit')?.addEventListener('click', async () => {
+      hideFormError();
       const name = document.getElementById('admit-name').value.trim();
       const age = parseInt(document.getElementById('admit-age').value, 10);
       const gender = document.getElementById('admit-gender').value;
@@ -1099,128 +1704,58 @@
       const admDateTime = datetimeInput.value;
       const uhid = uhidDisplay.textContent.trim();
 
-      // Frontend validation
-      if (!name || name.length < 2) {
-        showFormError('Please enter a valid Patient Full Name (at least 2 letters).');
-        return;
-      }
-      if (isNaN(age) || age < 0 || age > 130) {
-        showFormError('Please enter a valid Age (0-130).');
-        return;
-      }
-      if (!diagnosis || diagnosis.length < 2) {
-        showFormError('Please enter a valid Diagnosis / Admitting Reason.');
-        return;
-      }
-      if (!wardId) {
-        showFormError('Please select a Ward / Unit.');
-        return;
-      }
-      if (!bedId) {
-        showFormError('Please select an available Bed Number.');
-        return;
-      }
-      if (!doctorId) {
-        showFormError('Please assign an available Doctor.');
-        return;
-      }
-      if (!nurseId) {
-        showFormError('Please assign an available Nurse.');
-        return;
-      }
-      if (!attendantName || attendantName.length < 2) {
-        showFormError('Please enter the Attendant Full Name.');
-        return;
-      }
-      if (!attendantRel) {
-        showFormError('Please select Relationship with Patient.');
-        return;
-      }
-      if (!attendantContact || attendantContact.length < 7) {
-        showFormError('Please enter a valid Attendant Contact Number.');
-        return;
-      }
-
-      const payload = {
-        patient_code: uhid.startsWith('UHID-') ? uhid : undefined,
-        name: name,
-        age: age,
-        gender: gender,
-        diagnosis: diagnosis,
-        blood_group: bloodGroup || undefined,
-        ward_id: parseInt(wardId, 10),
-        bed_id: parseInt(bedId, 10),
-        assigned_doctor: parseInt(doctorId, 10),
-        assigned_nurse: parseInt(nurseId, 10),
-        attendant_name: attendantName,
-        attendant_relationship: attendantRel,
-        attendant_contact: attendantContact,
-        admission_date: admDateTime || undefined
-      };
+      if (!name || name.length < 2) { showFormError('Enter a valid Patient Full Name.'); return; }
+      if (isNaN(age) || age < 0 || age > 130) { showFormError('Enter a valid Age (0-130).'); return; }
+      if (!diagnosis || diagnosis.length < 2) { showFormError('Enter a valid Diagnosis.'); return; }
+      if (!wardId || !bedId) { showFormError('Select a Ward and an available Bed.'); return; }
+      if (!doctorId || !nurseId) { showFormError('Assign both a Doctor and a Nurse.'); return; }
+      if (!attendantName || attendantName.length < 2) { showFormError('Enter the Attendant Full Name.'); return; }
+      if (!attendantContact || attendantContact.length < 7) { showFormError('Enter a valid Attendant Contact Number.'); return; }
+      if (!confirm(`Confirm admitting ${name} (${uhid})?`)) return;
 
       const submitBtn = document.getElementById('btn-submit-admit');
-      const submitText = document.getElementById('submit-admit-text');
-      const submitIcon = document.getElementById('submit-admit-icon');
-
       try {
         submitBtn.disabled = true;
-        submitText.textContent = 'Admitting Patient...';
-        submitIcon.textContent = 'sync';
-        submitIcon.classList.add('animate-spin');
-
         const res = await fetch(`${PATIENT_API}/admit`, {
           method: 'POST',
-          headers: getAuthHeaders(),
-          body: JSON.stringify(payload)
+          headers: await getAuthHeadersAsync(),
+          body: JSON.stringify({
+            patient_code: uhid.startsWith('UHID-') ? uhid : undefined,
+            name, age, gender, diagnosis, blood_group: bloodGroup || undefined,
+            ward_id: parseInt(wardId, 10), bed_id: parseInt(bedId, 10),
+            assigned_doctor: parseInt(doctorId, 10), assigned_nurse: parseInt(nurseId, 10),
+            attendant_name: attendantName, attendant_relationship: attendantRel,
+            attendant_contact: attendantContact, admission_date: admDateTime || undefined
+          })
         });
-
         const json = await res.json();
-
-        if (!res.ok || !json.success) {
-          throw new Error(json.error || 'Failed to admit patient');
-        }
-
-        // Successful Admission!
+        if (!res.ok || !json.success) throw new Error(json.error || 'Failed to admit patient');
         closeAdmitModal();
-
-        // Show Success Modal
         document.getElementById('success-uhid-val').textContent = json.data.patient_code || json.data.patient.patient_code;
         document.getElementById('success-bed-val').textContent = `${json.data.ward} • Bed ${json.data.bed}`;
         document.getElementById('success-doc-val').textContent = json.data.assigned_doctor;
         document.getElementById('success-nurse-val').textContent = json.data.assigned_nurse;
         document.getElementById('success-access-code').textContent = json.data.attendant.access_code;
         document.getElementById('success-patient-desc').textContent = `${json.data.patient.name} has been admitted and assigned to Bed ${json.data.bed}.`;
-
         successModal.classList.remove('hidden');
-
-        // Refresh table immediately
         refreshAdminPatients();
-
+        loadStaffAndWardOptions();
       } catch (err) {
-        console.error('[Jeevan Setu] Admission submission error:', err);
         showFormError(err.message || 'An error occurred during patient admission.');
       } finally {
         submitBtn.disabled = false;
-        submitText.textContent = 'Admit Patient';
-        submitIcon.textContent = 'how_to_reg';
-        submitIcon.classList.remove('animate-spin');
       }
-    }
-
-    btnSubmitAdmit.addEventListener('click', submitAdmitPatient);
-
-    btnSuccessClose.addEventListener('click', () => {
-      successModal.classList.add('hidden');
     });
 
-    // Authoritative 5-second auto-refresh
+    document.getElementById('btn-success-close')?.addEventListener('click', () => successModal.classList.add('hidden'));
+
+    // Initialize options once, then run 5s auto-refresh without duplicate initial fetches
+    loadStaffAndWardOptions();
     async function pollAdminPatients() {
-      if (window.AutoRefreshManager && window.AutoRefreshManager.isUserInputActive()) {
-        return;
-      }
+      if (window.AutoRefreshManager && window.AutoRefreshManager.isUserInputActive()) return;
+      if ((detailModal && !detailModal.classList.contains('hidden')) || (editModal && !editModal.classList.contains('hidden')) || (admitModal && !admitModal.classList.contains('hidden'))) return;
       await refreshAdminPatients();
     }
-
     if (window.AutoRefreshManager) {
       window.AutoRefreshManager.start('admin_patient_management', pollAdminPatients, 5000);
     } else {
@@ -1228,7 +1763,6 @@
       setInterval(pollAdminPatients, 5000);
     }
   </script>
-  <script src="../admin_navigation.js"></script>
 </body>
 
 </html>

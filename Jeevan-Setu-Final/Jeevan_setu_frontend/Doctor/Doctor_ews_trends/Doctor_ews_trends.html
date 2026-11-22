@@ -1,60 +1,56 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 
 <head>
   <link rel="icon" type="image/png" href="/assets/jeevan_setu_logo.png">
-  <style class="">
-    .sidebar-active {
-      background-color: #2563eb;
-      border-radius: 0.375rem;
-    }
-  </style>
-  <meta charset="utf-8">
-  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <title>EWS Trends — Jeevan Setu Doctor Portal</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/portal_header.css" />
   <style>
-    @layer base {
-
-      html,
-      body {
-        margin: 0;
-        padding: 0;
-      }
-
-      body {
-        overscroll-behavior: none;
-      }
-
-      main>:first-child {
-        margin-top: 0 !important;
-      }
-
-      main>:last-child {
-        margin-bottom: 0 !important;
-      }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
     }
 
-    ::-webkit-scrollbar {
-      display: none;
+    ::-webkit-scrollbar-track {
+      background: #070e1b;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+
+    .range-btn.active,
+    .risk-filter-btn.active {
+      background: linear-gradient(90deg, rgba(6, 182, 212, 0.24), rgba(37, 99, 235, 0.22));
+      border-color: rgba(34, 211, 238, 0.6);
+      color: #67e8f9;
+    }
+
+    .svg-point-hit {
+      cursor: pointer;
+      transition: r 0.15s ease;
+    }
+
+    .svg-point-hit:hover {
+      r: 3.2;
     }
   </style>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script
-    id="tailwind-config">tailwind.config = { theme: { extend: { "colors": { "secondary": "#006591", "on-tertiary-fixed-variant": "#38485d", "secondary-fixed": "#c9e6ff", "on-secondary-container": "#004666", "tertiary": "#46566c", "inverse-surface": "#263143", "surface-bright": "#f9f9ff", "on-error-container": "#93000a", "on-tertiary": "#ffffff", "on-primary": "#ffffff", "on-secondary-fixed-variant": "#004c6e", "surface-container-highest": "#d8e3fb", "on-background": "#111c2d", "on-secondary-fixed": "#001e2f", "secondary-fixed-dim": "#89ceff", "surface-dim": "#cfdaf2", "on-primary-fixed-variant": "#003ea8", "surface-container-high": "#dee8ff", "tertiary-fixed-dim": "#b7c8e1", "inverse-on-surface": "#ecf1ff", "inverse-primary": "#b4c5ff", "surface-container-low": "#f0f3ff", "secondary-container": "#39b8fd", "surface-container": "#e7eeff", "primary-fixed-dim": "#b4c5ff", "outline": "#737686", "surface": "#f9f9ff", "on-surface": "#111c2d", "surface-variant": "#d8e3fb", "primary-fixed": "#dbe1ff", "primary": "#004ac6", "tertiary-fixed": "#d3e4fe", "primary-container": "#2563eb", "error-container": "#ffdad6", "on-primary-fixed": "#00174b", "on-primary-container": "#eeefff", "error": "#ba1a1a", "on-error": "#ffffff", "background": "#f9f9ff", "on-tertiary-fixed": "#0b1c30", "on-tertiary-container": "#e9f0ff", "surface-tint": "#0053db", "outline-variant": "#c3c6d7", "tertiary-container": "#5e6e85", "on-surface-variant": "#434655", "surface-container-lowest": "#ffffff", "on-secondary": "#ffffff" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "base": "4px", "md": "16px", "margin-mobile": "16px", "lg": "24px", "margin-desktop": "32px", "xs": "4px", "gutter": "16px", "xl": "32px", "sm": "8px" }, "fontFamily": { "headline-lg": ["Poppins"], "display": ["Poppins"], "label-md": ["Inter"], "headline-sm": ["Poppins"], "body-sm": ["Inter"], "headline-md": ["Poppins"], "body-lg": ["Inter"], "headline-lg-mobile": ["Poppins"], "label-sm": ["Inter"], "body-md": ["Inter"] }, "fontSize": { "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "600" }], "display": ["48px", { "lineHeight": "1.2", "letterSpacing": "-0.02em", "fontWeight": "600" }], "label-md": ["14px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "600" }], "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "500" }], "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }], "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "500" }], "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }], "headline-lg-mobile": ["28px", { "lineHeight": "36px", "fontWeight": "600" }], "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }], "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }] } } } }</script>
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0"
-    rel="stylesheet">
-  <link
-    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
-    rel="stylesheet">
-  <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;family=Poppins:wght@100..900&amp;display=swap"
-    rel="stylesheet">
 </head>
 
-<body class="bg-background font-body-md text-on-surface"> <!-- STANDARDIZED DOCTOR SIDEBAR -->
-  <aside id="doctor-sidebar"
-    class="w-64 bg-[#0a1931] text-white flex-shrink-0 flex flex-col fixed left-0 top-0 h-full z-50 shadow-xl overflow-y-auto select-none border-r border-slate-800">
-    <!-- Branding -->
-    <div class="p-5 border-b border-white/10 flex items-center gap-3">
+<body class="bg-[#070e1b] text-slate-100 font-['Inter'] antialiased min-h-screen overflow-x-hidden">
+  <!-- Standardized Doctor Portal Sidebar -->
+  <aside id="doctor-sidebar" data-purpose="sidebar"
+    class="w-64 bg-[#0a1931] text-white flex-shrink-0 flex flex-col h-screen overflow-y-auto select-none border-r border-slate-800 fixed left-0 top-0 z-50 shadow-xl -translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out">
+    <div class="p-6 flex items-center space-x-3 border-b border-white/10">
       <div class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden">
         <img src="/assets/jeevan_setu_logo.png"
           onerror="this.onerror=null; this.src='../../assets/jeevan_setu_logo.png';" alt="Jeevan Setu Logo"
@@ -66,9 +62,7 @@
       </div>
     </div>
 
-    <!-- Navigation -->
     <nav class="flex-1 px-3 py-4 space-y-6 overflow-y-auto">
-      <!-- Dashboard -->
       <div>
         <ul class="space-y-1">
           <li>
@@ -82,7 +76,6 @@
         </ul>
       </div>
 
-      <!-- Patient Management -->
       <div>
         <p class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">PATIENT MANAGEMENT</p>
         <ul class="space-y-1">
@@ -102,21 +95,20 @@
               <span>All Patients</span>
             </a>
           </li>
-          <li>
-            <a href="../Doctor_patient_search/Doctor_patient_search.html" data-page="patient_search"
-              class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
-              <span
-                class="material-symbols-outlined mr-3 text-[20px] text-slate-400 group-hover:text-cyan-400 transition-colors">search</span>
-              <span>Patient Search</span>
-            </a>
-          </li>
         </ul>
       </div>
 
-      <!-- Clinical Tools -->
       <div>
         <p class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">CLINICAL TOOLS</p>
         <ul class="space-y-1">
+          <li>
+            <a href="../Doctor_patient_summary_ai/Doctor_patient_summary_ai.html" data-page="patient_summary_ai"
+              class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
+              <span
+                class="material-symbols-outlined mr-3 text-[20px] text-slate-400 group-hover:text-cyan-400 transition-colors">psychology</span>
+              <span>Clinical Assistant</span>
+            </a>
+          </li>
           <li>
             <a href="../Doctor_ews_calculator/Doctor_ews_calculator.html" data-page="ews_calculator"
               class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
@@ -126,52 +118,65 @@
             </a>
           </li>
           <li>
+            <a href="../Doctor_medication_orders/Doctor_medication_orders.html" data-page="medication_orders"
+              class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
+              <span
+                class="material-symbols-outlined mr-3 text-[20px] text-slate-400 group-hover:text-cyan-400 transition-colors">medication</span>
+              <span>Medication Orders</span>
+            </a>
+          </li>
+          <li>
             <a href="../Doctor_transfer_recommendations/Doctor_transfer_recommendations.html"
               data-page="transfer_recommendations"
               class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
-              <span class="material-symbols-outlined mr-3 text-[20px] text-slate-400 group-hover:text-cyan-400 transition-colors">swap_horiz</span>
+              <span
+                class="material-symbols-outlined mr-3 text-[20px] text-slate-400 group-hover:text-cyan-400 transition-colors">swap_horiz</span>
               <span>Transfer Recommendations</span>
             </a>
           </li>
           <li>
             <a href="../Doctor_ews_trends/Doctor_ews_trends.html" data-page="ews_trends"
               class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg bg-white/10 text-cyan-400 font-semibold border-l-4 border-cyan-400 transition-all group text-sm">
-              <span
-                class="material-symbols-outlined mr-3 text-[20px] text-cyan-400">trending_up</span>
+              <span class="material-symbols-outlined mr-3 text-[20px] text-cyan-400">trending_up</span>
               <span>EWS Trends</span>
-            </a>
-          </li>
-          <li>
-            <a href="../Doctor_patient_summary_ai/Doctor_patient_summary_ai.html" data-page="patient_summary_ai"
-              class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
-              <span
-                class="material-symbols-outlined mr-3 text-[20px] text-slate-400 group-hover:text-cyan-400 transition-colors">psychology</span>
-              <span>Clinical Assistant</span>
             </a>
           </li>
         </ul>
       </div>
 
-      <!-- Approvals & Reports -->
       <div>
-        <p class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">TRANSFERS &amp; REPORTS</p>
+        <p class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">TASKS &amp; ALERTS</p>
         <ul class="space-y-1">
           <li>
             <a href="../Doctor_pending_approvals/Doctor_pending_approvals.html" data-page="pending_approvals"
-              class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
-              <span
-                class="material-symbols-outlined mr-3 text-[20px] text-slate-400 group-hover:text-cyan-400 transition-colors">pending_actions</span>
-              <span>Pending Approvals</span>
+              class="sidebar-nav-item flex items-center justify-between px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
+              <div class="flex items-center">
+                <span
+                  class="material-symbols-outlined mr-3 text-[20px] text-slate-400 group-hover:text-cyan-400 transition-colors">check_circle</span>
+                <span>Pending Approvals</span>
+              </div>
+              <span id="sidebar-pending-count"
+                class="bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">0</span>
             </a>
           </li>
           <li>
-            <a href="../Doctor_transfer_reports/Doctor_transfer_reports.html" data-page="transfer_reports"
-              class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
-              <span
-                class="material-symbols-outlined mr-3 text-[20px] text-slate-400 group-hover:text-cyan-400 transition-colors">assignment</span>
-              <span>Transfer Reports</span>
+            <a href="../Doctor_alerts_notifications/Doctor_alerts_notifications.html" data-page="alerts_notifications"
+              class="sidebar-nav-item flex items-center justify-between px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
+              <div class="flex items-center">
+                <span
+                  class="material-symbols-outlined mr-3 text-[20px] text-slate-400 group-hover:text-cyan-400 transition-colors">notifications</span>
+                <span>Alerts &amp; Notifications</span>
+              </div>
+              <span id="sidebar-alerts-count"
+                class="bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">0</span>
             </a>
           </li>
+        </ul>
+      </div>
+
+      <div>
+        <p class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">REPORTS</p>
+        <ul class="space-y-1">
           <li>
             <a href="../Doctor_patient_reports/Doctor_patient_reports.html" data-page="patient_reports"
               class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
@@ -183,64 +188,387 @@
         </ul>
       </div>
     </nav>
+
+    <div class="p-3 border-t border-white/10 space-y-1 mt-auto bg-[#081426]/50">
+      <a href="../Doctor_settings_jeevan/Doctor_settings_jeevan.html" data-page="settings"
+        class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
+        <span
+          class="material-symbols-outlined mr-3 text-[20px] text-slate-400 group-hover:text-cyan-400 transition-colors">settings</span>
+        <span>Settings</span>
+      </a>
+      <a href="../../Login/Login.html" onclick="if(typeof handleDoctorLogout==='function'){handleDoctorLogout(event);}"
+        class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-all group text-sm font-medium">
+        <span
+          class="material-symbols-outlined mr-3 text-[20px] text-red-400 group-hover:text-red-300 transition-colors">logout</span>
+        <span>Logout</span>
+      </a>
+    </div>
   </aside>
 
-  <!-- Main Content Wrapper with Sidebar Offset -->
-  <div class="ml-64 flex flex-col min-h-screen">
-    <header class="h-16 border-b border-outline-variant/30 bg-surface fixed top-0 right-0 left-64 z-40 px-6">
-      <div class="flex items-center justify-between h-full">
-        <div class="flex items-center gap-4">
-          <div class="relative w-96">
-            <span
-              class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[20px]">search</span>
-            <input type="text" id="header-patient-search" placeholder="Search assigned patients by name or UHID..."
-              class="w-full pl-10 pr-4 py-2 bg-surface-container-low rounded-lg text-sm border-0 focus:ring-2 focus:ring-primary focus:outline-none">
-          </div>
-        </div>
-        <div class="flex items-center gap-4">
-          <!-- Doctor Availability Selector (Active / Inactive) -->
-          <div id="doctor-availability-wrapper" class="flex items-center flex-shrink-0">
-            <div id="doctor-availability-container" class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 shadow-2xs select-none" data-availability="active">
-              <button id="doc-btn-active" type="button" onclick="window.changeDoctorAvailability('active')"
-                class="flex items-center gap-1.5 px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md transition-all duration-200 cursor-pointer shadow-xs bg-emerald-600 text-white border border-emerald-600 focus:outline-none" title="Set working availability to Active">
-                <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
-                <span>Active</span>
-              </button>
-              <button id="doc-btn-inactive" type="button" onclick="window.changeDoctorAvailability('inactive')"
-                class="flex items-center gap-1.5 px-2 sm:px-2.5 py-1 text-xs font-medium rounded-md transition-all duration-200 cursor-pointer text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 border border-transparent focus:outline-none" title="Set working availability to Inactive">
-                <span class="w-2 h-2 rounded-full bg-rose-500 hidden"></span>
-                <span>Inactive</span>
-              </button>
-            </div>
-          </div>
-          <div class="text-right hidden sm:block">
-            <div class="text-label-sm text-on-surface font-semibold"><span id="header-doctor-name">Dr. Sunita Mehta</span></div>
-            <div class="text-[10px] text-on-surface-variant uppercase tracking-wider"><span id="header-doctor-dept">Consultant Intensivist</span></div>
-          </div>
-          <div id="header-avatar-circle" class="w-10 h-10 rounded-full bg-primary flex items-center justify-center cursor-pointer shadow-sm text-on-primary font-bold text-sm">SM</div>
-        </div>
+  <!-- Main Workspace -->
+  <div class="pl-0 md:pl-64 min-h-screen flex flex-col bg-[#070e1b]">
+    <header
+      class="bg-[#0b172a]/95 backdrop-blur-md h-16 border-b border-slate-800 flex items-center justify-between px-4 sm:px-6 fixed top-0 left-0 md:left-64 right-0 z-40">
+      <div class="flex items-center gap-3">
+        <button class="text-slate-400 hover:text-white md:hidden p-1.5 rounded-lg"
+          onclick="if(typeof window.toggleMobileDoctorSidebar==='function') window.toggleMobileDoctorSidebar();"
+          aria-label="Open menu">
+          <span class="material-symbols-outlined text-[22px]">menu</span>
+        </button>
+        <span id="top-header-page-title" class="font-['Poppins'] font-bold text-base text-white">EWS Trends</span>
       </div>
     </header>
 
-    <main class="relative pt-16 min-h-screen bg-background">
-      <div id="trends-main-container" class="flex flex-col w-full">
-        <!-- Main Content Area -->
-        <div class="px-xl py-lg space-y-xl max-w-7xl mx-auto w-full">
+    <main class="pt-20 pb-10 px-4 sm:px-6 lg:px-8 flex-1 flex flex-col gap-5 max-w-[1520px] w-full mx-auto">
+      <div id="trends-main-container" class="flex flex-col gap-5 w-full">
+
+        <!-- ============================================================= -->
+        <!-- MODE A: OVERALL DOCTOR EWS TRENDS DASHBOARD (DEFAULT)          -->
+        <!-- ============================================================= -->
+        <div id="overall-ews-view" class="hidden flex-col gap-5 w-full">
+
+          <!-- Hero Banner -->
+          <section
+            class="rounded-2xl bg-gradient-to-br from-[#0f1f3d] via-[#0c1a33] to-[#0b1324] border border-cyan-500/20 p-5 sm:p-6 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span
+                  class="inline-flex items-center gap-1.5 bg-cyan-500/10 border border-cyan-400/30 px-3 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
+                  <span class="material-symbols-outlined text-sm">monitoring</span>
+                  Cohort Acuity &amp; EWS Surveillance
+                </span>
+                <span id="overall-doctor-scope-badge"
+                  class="inline-flex items-center gap-1.5 bg-slate-900/90 border border-slate-700 px-3 py-0.5 rounded-full text-[11px] font-medium text-slate-300">
+                  Authorized Physician Scope
+                </span>
+              </div>
+              <h1 class="text-xl sm:text-2xl font-bold font-['Poppins'] text-white tracking-tight">Overall Doctor EWS
+                Trends</h1>
+              <p class="text-xs sm:text-[13px] text-slate-300 max-w-2xl">
+                Aggregated Early Warning Score surveillance across your assigned, authorized admitted patients. Select
+                any
+                patient below to inspect individual vital-sign trends.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div class="relative min-w-[210px] flex-1 sm:flex-initial">
+                <select id="overall-patient-jump" aria-label="Jump to individual patient EWS trends"
+                  class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs font-medium text-slate-200 focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400">
+                  <option value="">Jump to Patient EWS...</option>
+                </select>
+              </div>
+              <button id="btn-refresh-overall" type="button"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 transition-colors cursor-pointer">
+                <span id="refresh-overall-icon" class="material-symbols-outlined text-[17px]">sync</span>
+                <span>Refresh</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Summary KPI Cards -->
+          <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-[#0b1324] border border-slate-800/90 rounded-2xl p-4 sm:p-5 shadow-lg">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Assigned
+                    Patients</span>
+                  <div class="mt-1.5 flex items-baseline gap-2">
+                    <span id="kpi-total-patients"
+                      class="text-2xl sm:text-3xl font-bold text-white font-['Poppins']">--</span>
+                    <span class="text-xs text-slate-400">admitted</span>
+                  </div>
+                </div>
+                <div
+                  class="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center text-cyan-300">
+                  <span class="material-symbols-outlined text-[20px]">groups</span>
+                </div>
+              </div>
+              <p id="kpi-patients-with-readings" class="mt-3 text-xs text-slate-400">-- with recorded EWS readings</p>
+            </div>
+
+            <div class="bg-[#0b1324] border border-slate-800/90 rounded-2xl p-4 sm:p-5 shadow-lg">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Cohort Avg Current
+                    EWS</span>
+                  <div class="mt-1.5 flex items-baseline gap-1.5">
+                    <span id="kpi-avg-ews"
+                      class="text-2xl sm:text-3xl font-bold text-cyan-300 font-['Poppins']">--</span>
+                    <span class="text-xs text-slate-400">/ 20</span>
+                  </div>
+                </div>
+                <div
+                  class="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/25 flex items-center justify-center text-blue-300">
+                  <span class="material-symbols-outlined text-[20px]">analytics</span>
+                </div>
+              </div>
+              <p id="kpi-highest-ews" class="mt-3 text-xs text-slate-400">Highest current EWS: --</p>
+            </div>
+
+            <div class="bg-[#0b1324] border border-slate-800/90 rounded-2xl p-4 sm:p-5 shadow-lg">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Elevated / Critical
+                    Patients</span>
+                  <div class="mt-1.5 flex items-baseline gap-2">
+                    <span id="kpi-elevated-patients"
+                      class="text-2xl sm:text-3xl font-bold text-amber-300 font-['Poppins']">--</span>
+                    <span class="text-xs text-slate-400">EWS &ge; 3</span>
+                  </div>
+                </div>
+                <div
+                  class="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/25 flex items-center justify-center text-rose-300">
+                  <span class="material-symbols-outlined text-[20px]">warning</span>
+                </div>
+              </div>
+              <p id="kpi-high-critical-breakdown" class="mt-3 text-xs text-slate-400">High (5+): -- · Critical (7+): --
+              </p>
+            </div>
+
+            <div class="bg-[#0b1324] border border-slate-800/90 rounded-2xl p-4 sm:p-5 shadow-lg">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Historical
+                    Readings</span>
+                  <div class="mt-1.5 flex items-baseline gap-2">
+                    <span id="kpi-records-in-range"
+                      class="text-2xl sm:text-3xl font-bold text-emerald-300 font-['Poppins']">--</span>
+                    <span class="text-xs text-slate-400">records</span>
+                  </div>
+                </div>
+                <div
+                  class="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-emerald-300">
+                  <span class="material-symbols-outlined text-[20px]">timeline</span>
+                </div>
+              </div>
+              <p id="kpi-records-scope-note" class="mt-3 text-xs text-slate-400">Across -- patients in selected range
+              </p>
+            </div>
+          </section>
+
+          <!-- Population Aggregate EWS Chart + Current Cohort Risk Breakdown -->
+          <section class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+            <div
+              class="xl:col-span-8 bg-[#0b1324] border border-slate-800/90 rounded-2xl p-5 shadow-xl flex flex-col gap-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h2 class="text-base sm:text-lg font-bold font-['Poppins'] text-white">Population Aggregate EWS
+                      Trend</h2>
+                    <span
+                      class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-500/10 text-cyan-300 border border-cyan-500/25">
+                      Cohort Average (Not Single Patient)
+                    </span>
+                  </div>
+                  <p id="overall-chart-subtitle" class="text-xs text-slate-400 mt-0.5">
+                    Real-time cohort mean &amp; peak EWS across authorized patients per time bucket.
+                  </p>
+                </div>
+
+                <div
+                  class="inline-flex items-center gap-1 bg-slate-950/90 border border-slate-800 rounded-xl p-1 self-start sm:self-auto"
+                  role="group" aria-label="Time range selector">
+                  <button type="button" data-range="24h"
+                    class="range-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-slate-300 hover:text-white transition-colors cursor-pointer">24h</button>
+                  <button type="button" data-range="7d"
+                    class="range-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-slate-300 hover:text-white transition-colors cursor-pointer">7d</button>
+                  <button type="button" data-range="30d"
+                    class="range-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-slate-300 hover:text-white transition-colors cursor-pointer">30d</button>
+                  <button type="button" data-range="all"
+                    class="range-btn active px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-slate-300 hover:text-white transition-colors cursor-pointer">All</button>
+                </div>
+              </div>
+
+              <!-- Chart Plot Area -->
+              <div class="relative bg-slate-950/70 border border-slate-800/80 rounded-xl p-4 pt-5 pb-8 pl-10">
+                <!-- Y-Axis Labels -->
+                <div
+                  class="absolute left-2 top-5 bottom-8 flex flex-col justify-between text-[10px] font-mono text-slate-400 select-none">
+                  <span>12+</span>
+                  <span>8</span>
+                  <span>5</span>
+                  <span>3</span>
+                  <span>0</span>
+                </div>
+
+                <div class="relative h-60 w-full">
+                  <svg id="overall-chart-svg" class="w-full h-full overflow-visible" viewBox="0 0 100 100"
+                    preserveAspectRatio="none">
+                    <text x="50" y="50" text-anchor="middle" fill="#94a3b8" font-size="4.5">Loading cohort EWS
+                      trend...</text>
+                  </svg>
+                  <div id="overall-chart-tooltip"
+                    class="hidden pointer-events-none absolute z-20 bg-[#081226]/95 border border-cyan-500/40 rounded-lg px-3 py-2 text-[11px] text-slate-100 shadow-2xl min-w-[165px]">
+                  </div>
+                </div>
+
+                <!-- X-Axis Labels -->
+                <div id="overall-x-labels"
+                  class="flex items-center justify-between text-[11px] font-mono text-slate-400 mt-2">
+                  <span>--</span>
+                  <span>--</span>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-300 pt-1">
+                <div class="flex flex-wrap items-center gap-4">
+                  <span class="inline-flex items-center gap-1.5"><span
+                      class="w-3 h-0.5 bg-cyan-400 inline-block"></span>Cohort Avg EWS</span>
+                  <span class="inline-flex items-center gap-1.5"><span
+                      class="w-3 h-0.5 border-t-2 border-dashed border-rose-400 inline-block"></span>Bucket Peak
+                    EWS</span>
+                  <span class="inline-flex items-center gap-1.5"><span
+                      class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>Threshold &ge; 3 / &ge; 5</span>
+                </div>
+                <span id="overall-buckets-caption" class="text-slate-400">-- buckets displayed</span>
+              </div>
+            </div>
+
+            <!-- Current Patient Acuity Breakdown -->
+            <div
+              class="xl:col-span-4 bg-[#0b1324] border border-slate-800/90 rounded-2xl p-5 shadow-xl flex flex-col justify-between gap-4">
+              <div class="space-y-4">
+                <div>
+                  <h2 class="text-base sm:text-lg font-bold font-['Poppins'] text-white">Current Cohort Acuity</h2>
+                  <p class="text-xs text-slate-400 mt-0.5">Based strictly on each assigned patient's latest recorded
+                    EWS.
+                  </p>
+                </div>
+
+                <div id="overall-risk-bars" class="space-y-3">
+                  <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 text-xs text-slate-400">
+                    Loading acuity distribution...
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded-xl bg-cyan-950/25 border border-cyan-500/20 p-3.5 text-xs text-slate-300 space-y-1">
+                <div class="flex items-center gap-1.5 font-semibold text-cyan-300">
+                  <span class="material-symbols-outlined text-[16px]">shield_lock</span>
+                  Clinical Safety &amp; Trend Integrity
+                </div>
+                <p class="text-[11px] text-slate-400 leading-relaxed">
+                  Thresholds follow authoritative hospital rules: Low (0–2), Moderate (3–4), High (5–6), Critical (7+).
+                  Trend direction is calculated only when 2+ real observations exist.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <!-- Authorized Patient-Level EWS Overview -->
+          <section class="bg-[#0b1324] border border-slate-800/90 rounded-2xl shadow-xl overflow-hidden">
+            <div class="p-5 border-b border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div>
+                <h2 class="text-base sm:text-lg font-bold font-['Poppins'] text-white">Authorized Patient EWS Overview
+                </h2>
+                <p class="text-xs text-slate-400 mt-0.5">Click any patient row to inspect detailed serial EWS trends,
+                  vitals breakdown, and CSV export.</p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2.5">
+                <div class="relative flex-1 sm:flex-initial sm:w-56">
+                  <span
+                    class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">search</span>
+                  <input id="overall-search-input" type="text" placeholder="Filter patient, UHID, bed..."
+                    class="w-full pl-9 pr-3 py-1.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-200 placeholder-slate-500 focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400" />
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1" role="group" aria-label="Risk band filter">
+                  <button type="button" data-risk="all"
+                    class="risk-filter-btn active px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs font-semibold text-slate-300 cursor-pointer">All</button>
+                  <button type="button" data-risk="elevated"
+                    class="risk-filter-btn px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs font-semibold text-slate-300 cursor-pointer">Elevated
+                    (3+)</button>
+                  <button type="button" data-risk="high"
+                    class="risk-filter-btn px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs font-semibold text-slate-300 cursor-pointer">High/Crit
+                    (5+)</button>
+                  <button type="button" data-risk="stable"
+                    class="risk-filter-btn px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs font-semibold text-slate-300 cursor-pointer">Stable
+                    (0–2)</button>
+                </div>
+
+                <select id="overall-sort-select" aria-label="Sort patients"
+                  class="bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-slate-200 focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400">
+                  <option value="ews_desc">Sort: Highest EWS</option>
+                  <option value="worsening">Sort: Worsening First</option>
+                  <option value="recent">Sort: Latest Reading</option>
+                  <option value="name">Sort: Patient Name</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Desktop Table -->
+            <div class="hidden md:block overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead
+                  class="bg-slate-950/70 text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-800">
+                  <tr>
+                    <th class="px-5 py-3 font-semibold">Patient</th>
+                    <th class="px-4 py-3 font-semibold">Ward / Bed</th>
+                    <th class="px-4 py-3 font-semibold">Latest EWS</th>
+                    <th class="px-4 py-3 font-semibold">Trend Direction</th>
+                    <th class="px-4 py-3 font-semibold">Latest Vitals</th>
+                    <th class="px-4 py-3 font-semibold">Last Updated</th>
+                    <th class="px-5 py-3 font-semibold text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="overall-patients-tbody" class="divide-y divide-slate-800/80 text-xs">
+                  <tr>
+                    <td colspan="7" class="px-5 py-10 text-center text-slate-400">Loading assigned patients...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Mobile Card List -->
+            <div id="overall-patients-mobile" class="md:hidden divide-y divide-slate-800/80">
+              <div class="p-6 text-center text-xs text-slate-400">Loading assigned patients...</div>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- ============================================================= -->
+        <!-- MODE B: INDIVIDUAL PATIENT EWS TRENDS VIEW (?patient_id=X)     -->
+        <!-- ============================================================= -->
+        <div id="patient-ews-view" class="hidden flex-col gap-5 w-full">
+
+          <!-- Back & Patient Switcher Bar -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <button id="btn-back-overall" type="button"
+              class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#0b1324] hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-cyan-300 transition-colors self-start cursor-pointer">
+              <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+              <span>Back to Overall Doctor EWS Trends</span>
+            </button>
+
+            <div class="flex items-center gap-2">
+              <label for="individual-patient-switcher"
+                class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider whitespace-nowrap">Switch
+                Patient:</label>
+              <select id="individual-patient-switcher"
+                class="bg-[#0b1324] border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-200 focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 min-w-[200px]">
+                <option value="">Loading cohort...</option>
+              </select>
+            </div>
+          </div>
+
           <!-- Patient Header Context (Authoritative Dynamic Binding) -->
           <div id="trends-patient-header"
-            class="flex flex-col md:flex-row md:items-end justify-between gap-md bg-surface-container rounded-xl p-md shadow-sm">
-            <div class="flex items-center gap-lg">
+            class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#0b1324] border border-cyan-500/20 rounded-2xl p-5 shadow-xl">
+            <div class="flex items-center gap-4 min-w-0">
               <div id="trends-avatar"
-                class="w-16 h-16 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-headline-md font-bold shadow-sm text-lg">
+                class="w-14 h-14 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 flex items-center justify-center font-['Poppins'] font-bold shadow-sm text-lg flex-shrink-0">
                 --
               </div>
-              <div>
-                <div class="flex items-center gap-sm mb-xs">
-                  <h1 id="trends-patient-name" class="font-headline-md text-on-surface">Loading Patient...</h1>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                  <h1 id="trends-patient-name"
+                    class="text-lg sm:text-xl font-bold font-['Poppins'] text-white truncate">Loading Patient...</h1>
                   <span id="trends-patient-bed"
-                    class="bg-surface-container-high text-on-surface-variant font-label-sm px-sm py-xs rounded-full">--</span>
+                    class="bg-slate-900 border border-slate-700 text-cyan-300 px-2.5 py-0.5 rounded-full text-xs font-semibold">--</span>
                 </div>
-                <div id="trends-patient-meta" class="flex gap-md font-body-sm text-on-surface-variant">
+                <div id="trends-patient-meta" class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-400">
                   <span>--</span>
                   <span>•</span>
                   <span>UHID: --</span>
@@ -249,165 +577,172 @@
                 </div>
               </div>
             </div>
-            <div class="flex items-center gap-md">
-              <div class="bg-surface p-sm rounded-lg shadow-sm flex flex-col items-end">
-                <span class="font-label-sm text-on-surface-variant">Current NEWS2</span>
-                <div class="flex items-baseline gap-xs">
-                  <span id="trends-current-score" class="font-display text-primary">--</span>
-                  <span class="font-label-md text-on-surface-variant">/ 20</span>
+
+            <div class="flex items-center gap-3 self-start md:self-auto">
+              <div class="bg-slate-950/90 border border-slate-800 px-4 py-2.5 rounded-xl flex flex-col items-end">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Current NEWS2</span>
+                <div class="flex items-baseline gap-1 mt-0.5">
+                  <span id="trends-current-score"
+                    class="text-2xl sm:text-3xl font-bold text-cyan-300 font-['Poppins']">--</span>
+                  <span class="text-xs text-slate-400">/ 20</span>
                 </div>
               </div>
-              <div class="bg-surface p-sm rounded-lg shadow-sm flex flex-col items-end">
-                <span class="font-label-sm text-on-surface-variant">Status</span>
+              <div class="bg-slate-950/90 border border-slate-800 px-4 py-2.5 rounded-xl flex flex-col items-end">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Status</span>
                 <span id="trends-current-status"
-                  class="font-headline-sm text-[#166534] bg-[#DCFCE7] px-md py-xs rounded-md mt-xs shadow-sm text-xs font-bold">--</span>
+                  class="text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 rounded-lg mt-1 text-xs font-bold">--</span>
               </div>
             </div>
           </div>
 
-          <!-- Main Chart Section -->
-          <section class="bg-surface rounded-xl p-lg shadow-sm">
-            <div class="flex items-center justify-between mb-lg">
+          <!-- Individual Patient Chart Section -->
+          <section class="bg-[#0b1324] border border-slate-800/90 rounded-2xl p-5 shadow-xl">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
               <div>
-                <h2 class="font-headline-sm text-on-surface">NEWS2 Score Trend</h2>
-                <p id="trends-range-label" class="font-body-sm text-on-surface-variant">Recent Clinical Observations</p>
+                <h2 class="text-base sm:text-lg font-bold font-['Poppins'] text-white">Individual Patient NEWS2 Score
+                  Trend</h2>
+                <p id="trends-range-label" class="text-xs text-slate-400">Serial Clinical Observations</p>
               </div>
-              <div class="flex bg-surface-container-low rounded-lg p-xs shadow-sm">
-                <button class="px-md py-sm rounded-md font-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface transition-colors text-xs font-bold">All</button>
+              <div class="flex items-center gap-2">
+                <span
+                  class="px-3 py-1.5 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-xs font-semibold text-cyan-300">All
+                  Observations</span>
               </div>
             </div>
-            <div class="relative h-64 w-full">
-              <!-- Decorative background for chart zones -->
-              <div class="absolute inset-0 flex flex-col">
-                <div class="flex-1 bg-[#FEF2F2] opacity-50 border-b border-[#FEE2E2]"></div>
-                <!-- Red zone (High Risk) -->
-                <div class="flex-1 bg-[#FFFBEB] opacity-50 border-b border-[#FEF3C7]"></div>
-                <!-- Yellow zone (Medium Risk) -->
-                <div class="flex-[2] bg-[#F0FDF4] opacity-50"></div> <!-- Green zone (Low Risk) -->
-              </div>
-              <!-- Dynamic Line Chart SVG -->
-              <svg id="trends-chart-svg" class="absolute inset-0 h-full w-full" preserveAspectRatio="none" viewBox="0 0 100 100">
-                <path id="trends-chart-path" class="text-primary" d="M0,80 L100,80" fill="none"
-                  stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path>
-              </svg>
+
+            <div class="relative bg-slate-950/70 border border-slate-800/80 rounded-xl p-4 pt-5 pb-8 pl-10">
               <!-- Y-Axis Labels -->
               <div
-                class="absolute left-0 top-0 h-full flex flex-col justify-between text-label-sm text-on-surface-variant transform -translate-x-full pr-sm py-xs">
-                <span class="">10+</span>
-                <span class="">7</span>
-                <span class="">4</span>
-                <span class="">0</span>
+                class="absolute left-2 top-5 bottom-8 flex flex-col justify-between text-[10px] font-mono text-slate-400 select-none">
+                <span>10+</span>
+                <span>7</span>
+                <span>4</span>
+                <span>0</span>
               </div>
-              <!-- X-Axis Labels -->
-              <div class="absolute bottom-0 left-0 w-full flex justify-between text-label-sm text-on-surface-variant transform translate-y-full pt-xs">
+
+              <div class="relative h-60 w-full">
+                <!-- Clinical risk band guides -->
+                <div class="absolute inset-0 flex flex-col rounded-lg overflow-hidden pointer-events-none">
+                  <div class="flex-1 bg-rose-500/10 border-b border-rose-500/20"></div>
+                  <div class="flex-1 bg-amber-500/10 border-b border-amber-500/20"></div>
+                  <div class="flex-[2] bg-emerald-500/5"></div>
+                </div>
+                <svg id="trends-chart-svg" class="relative z-10 h-full w-full overflow-visible"
+                  preserveAspectRatio="none" viewBox="0 0 100 100">
+                  <path id="trends-chart-path" d="M0,80 L100,80" fill="none" stroke="#22d3ee" stroke-linecap="round"
+                    stroke-linejoin="round" stroke-width="2.5"></path>
+                </svg>
+              </div>
+
+              <div class="flex justify-between text-[11px] font-mono text-slate-400 mt-2">
                 <span id="trends-x-start">Earliest</span>
                 <span id="trends-x-end">Latest Observation</span>
               </div>
             </div>
-            <div class="mt-xl pt-md flex items-center justify-center gap-lg border-t border-outline-variant/30">
-              <div class="flex items-center gap-sm">
-                <div class="w-3 h-3 rounded-full bg-[#166534]"></div>
-                <span class="font-label-sm text-on-surface-variant">Low (0-2)</span>
+
+            <div
+              class="mt-4 pt-3 flex flex-wrap items-center justify-center gap-5 border-t border-slate-800 text-xs text-slate-300">
+              <div class="flex items-center gap-2">
+                <div class="w-3 h-3 rounded-full bg-emerald-400"></div>
+                <span>Low (0–2)</span>
               </div>
-              <div class="flex items-center gap-sm">
-                <div class="w-3 h-3 rounded-full bg-[#d97706]"></div>
-                <span class="font-label-sm text-on-surface-variant">Medium (3-4)</span>
+              <div class="flex items-center gap-2">
+                <div class="w-3 h-3 rounded-full bg-amber-400"></div>
+                <span>Medium (3–4)</span>
               </div>
-              <div class="flex items-center gap-sm">
-                <div class="w-3 h-3 rounded-full bg-[#dc2626]"></div>
-                <span class="font-label-sm text-on-surface-variant">High (5+)</span>
+              <div class="flex items-center gap-2">
+                <div class="w-3 h-3 rounded-full bg-rose-500"></div>
+                <span>High / Critical (5+)</span>
               </div>
             </div>
           </section>
 
           <!-- Vital Sign Mini-Charts Grid -->
-          <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-md">
-            <!-- Heart Rate -->
-            <div class="bg-surface rounded-xl p-md shadow-sm border border-outline-variant/20">
-              <div class="flex justify-between items-start mb-md">
-                <div>
-                  <h3 class="font-label-md text-on-surface-variant text-xs">Heart Rate</h3>
-                  <div class="flex items-baseline gap-xs">
-                    <span id="trends-hr-val" class="font-headline-md text-on-surface font-bold text-xl">--</span>
-                    <span class="font-label-sm text-on-surface-variant">bpm</span>
-                  </div>
+          <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div
+              class="bg-[#0b1324] rounded-2xl p-4 shadow-lg border border-slate-800/90 flex justify-between items-start">
+              <div>
+                <h3 class="text-xs font-semibold text-slate-400">Heart Rate</h3>
+                <div class="flex items-baseline gap-1 mt-1">
+                  <span id="trends-hr-val" class="text-white font-bold text-2xl font-['Poppins']">--</span>
+                  <span class="text-xs text-slate-400">bpm</span>
                 </div>
-                <span class="material-symbols-outlined text-outline">monitor_heart</span>
               </div>
+              <span class="material-symbols-outlined text-cyan-400">monitor_heart</span>
             </div>
-            <!-- Systolic BP -->
-            <div class="bg-surface rounded-xl p-md shadow-sm border border-outline-variant/20">
-              <div class="flex justify-between items-start mb-md">
-                <div>
-                  <h3 class="font-label-md text-on-surface-variant text-xs">Blood Pressure</h3>
-                  <div class="flex items-baseline gap-xs">
-                    <span id="trends-sbp-val" class="font-headline-md text-on-surface font-bold text-xl">--</span>
-                    <span class="font-label-sm text-on-surface-variant">mmHg</span>
-                  </div>
+
+            <div
+              class="bg-[#0b1324] rounded-2xl p-4 shadow-lg border border-slate-800/90 flex justify-between items-start">
+              <div>
+                <h3 class="text-xs font-semibold text-slate-400">Blood Pressure</h3>
+                <div class="flex items-baseline gap-1 mt-1">
+                  <span id="trends-sbp-val" class="text-white font-bold text-2xl font-['Poppins']">--</span>
+                  <span class="text-xs text-slate-400">mmHg</span>
                 </div>
-                <span class="material-symbols-outlined text-outline">blood_pressure</span>
               </div>
+              <span class="material-symbols-outlined text-cyan-400">blood_pressure</span>
             </div>
-            <!-- Resp Rate -->
-            <div class="bg-surface rounded-xl p-md shadow-sm border border-outline-variant/20">
-              <div class="flex justify-between items-start mb-md">
-                <div>
-                  <h3 class="font-label-md text-on-surface-variant text-xs">Resp Rate</h3>
-                  <div class="flex items-baseline gap-xs">
-                    <span id="trends-rr-val" class="font-headline-md text-on-surface font-bold text-xl">--</span>
-                    <span class="font-label-sm text-on-surface-variant">/min</span>
-                  </div>
+
+            <div
+              class="bg-[#0b1324] rounded-2xl p-4 shadow-lg border border-slate-800/90 flex justify-between items-start">
+              <div>
+                <h3 class="text-xs font-semibold text-slate-400">Resp Rate</h3>
+                <div class="flex items-baseline gap-1 mt-1">
+                  <span id="trends-rr-val" class="text-white font-bold text-2xl font-['Poppins']">--</span>
+                  <span class="text-xs text-slate-400">/min</span>
                 </div>
-                <span class="material-symbols-outlined text-outline">pulmonology</span>
               </div>
+              <span class="material-symbols-outlined text-cyan-400">pulmonology</span>
             </div>
-            <!-- Temperature -->
-            <div class="bg-surface rounded-xl p-md shadow-sm border border-outline-variant/20">
-              <div class="flex justify-between items-start mb-md">
-                <div>
-                  <h3 class="font-label-md text-on-surface-variant text-xs">Temperature</h3>
-                  <div class="flex items-baseline gap-xs">
-                    <span id="trends-temp-val" class="font-headline-md text-on-surface font-bold text-xl">--</span>
-                    <span class="font-label-sm text-on-surface-variant">°C</span>
-                  </div>
+
+            <div
+              class="bg-[#0b1324] rounded-2xl p-4 shadow-lg border border-slate-800/90 flex justify-between items-start">
+              <div>
+                <h3 class="text-xs font-semibold text-slate-400">Temperature</h3>
+                <div class="flex items-baseline gap-1 mt-1">
+                  <span id="trends-temp-val" class="text-white font-bold text-2xl font-['Poppins']">--</span>
+                  <span class="text-xs text-slate-400">°C</span>
                 </div>
-                <span class="material-symbols-outlined text-outline">device_thermostat</span>
               </div>
+              <span class="material-symbols-outlined text-cyan-400">device_thermostat</span>
             </div>
           </section>
 
           <!-- Historical Observations Table -->
-          <section class="bg-surface rounded-xl shadow-sm overflow-hidden flex flex-col border border-outline-variant/20">
-            <div class="p-md bg-surface-container-low flex items-center justify-between">
-              <h3 class="font-headline-sm text-on-surface font-semibold text-base">Historical Observations</h3>
-              <button id="btn-export-trends"
-                class="flex items-center gap-xs text-primary font-label-md hover:text-primary-container transition-colors text-xs font-bold cursor-pointer">
-                <span class="material-symbols-outlined text-[18px]">download</span>
-                Export CSV
+          <section class="bg-[#0b1324] rounded-2xl shadow-xl overflow-hidden flex flex-col border border-slate-800/90">
+            <div class="p-4 sm:p-5 bg-slate-950/60 border-b border-slate-800 flex items-center justify-between">
+              <h3 class="text-base font-bold font-['Poppins'] text-white">Historical Observations</h3>
+              <button id="btn-export-trends" type="button"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 transition-colors text-xs font-bold cursor-pointer">
+                <span class="material-symbols-outlined text-[17px]">download</span>
+                <span>Export CSV</span>
               </button>
             </div>
             <div class="overflow-x-auto">
-              <table class="w-full text-left font-body-sm">
-                <thead class="bg-surface-container text-on-surface-variant font-label-sm text-xs">
+              <table class="w-full text-left text-xs">
+                <thead
+                  class="bg-slate-950/80 text-slate-400 uppercase tracking-wider text-[11px] border-b border-slate-800">
                   <tr>
-                    <th class="p-md font-semibold">Time</th>
-                    <th class="p-md font-semibold">EWS</th>
-                    <th class="p-md font-semibold">HR (bpm)</th>
-                    <th class="p-md font-semibold">BP (mmHg)</th>
-                    <th class="p-md font-semibold">RR (/min)</th>
-                    <th class="p-md font-semibold">Temp (°C)</th>
-                    <th class="p-md font-semibold">SpO₂ (%)</th>
+                    <th class="px-5 py-3 font-semibold">Time</th>
+                    <th class="px-4 py-3 font-semibold">EWS</th>
+                    <th class="px-4 py-3 font-semibold">HR (bpm)</th>
+                    <th class="px-4 py-3 font-semibold">BP (mmHg)</th>
+                    <th class="px-4 py-3 font-semibold">RR (/min)</th>
+                    <th class="px-4 py-3 font-semibold">Temp (°C)</th>
+                    <th class="px-5 py-3 font-semibold">SpO₂ (%)</th>
                   </tr>
                 </thead>
-                <tbody id="trends-table-tbody" class="text-on-surface divide-y divide-outline-variant/20">
+                <tbody id="trends-table-tbody" class="text-slate-200 divide-y divide-slate-800/80">
                   <tr>
-                    <td colspan="7" class="p-8 text-center text-slate-400 text-xs">Loading historical observations...</td>
+                    <td colspan="7" class="p-8 text-center text-slate-400 text-xs">Loading historical observations...
+                    </td>
                   </tr>
                 </tbody>
               </table>
             </div>
           </section>
         </div>
+
       </div>
     </main>
   </div>
@@ -415,237 +750,739 @@
   <!-- Shared Context & Controller Scripts -->
   <script src="/static/js/patient_context.js"></script>
   <script src="../global_alert_manager.js"></script>
+  <script src="/static/js/portal_header.js"></script>
   <script src="../doctor_sidebar.js"></script>
 
   <script>
-    // Authoritative Dynamic EWS Trends Controller
-    let currentVitalsHistory = [];
-    let currentPatientData = null;
+    (function () {
+      'use strict';
 
-    function formatTimeDisplay(dateStr) {
-      if (!dateStr) return '--';
-      try {
-        const d = new Date(dateStr);
-        if (isNaN(d.getTime())) return '--';
-        return d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ', ' +
-               d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      } catch (e) {
-        return dateStr;
-      }
-    }
+      let currentVitalsHistory = [];
+      let currentPatientData = null;
+      let overallPayload = null;
+      let activeRange = 'all';
+      let activeRiskFilter = 'all';
+      let activeSearchTerm = '';
+      let activeSortMode = 'ews_desc';
 
-    async function loadPatientTrends(patientId) {
-      if (!JeevanSetuPatientContext.isValidPatientId(patientId)) {
-        JeevanSetuPatientContext.renderPatientError('trends-main-container', {
-          title: 'No Patient Specified',
-          message: 'Please provide a valid patient ID or select an assigned patient to view serial EWS trends.',
-          actionText: 'Return to Dashboard',
-          actionHref: '../Doctor_dashboard_/Doctor_dashboard_.html'
-        });
-        return;
+      const overallViewEl = document.getElementById('overall-ews-view');
+      const patientViewEl = document.getElementById('patient-ews-view');
+      const headerTitleEl = document.getElementById('top-header-page-title');
+
+      function escapeHtml(value) {
+        if (value === null || value === undefined) return '';
+        return String(value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
       }
 
-      // 1. Fetch Patient Record
-      const patientRes = await JeevanSetuPatientContext.fetchPatient(patientId);
-      if (!patientRes.success) {
-        JeevanSetuPatientContext.renderPatientError('trends-main-container', {
-          title: patientRes.status === 403 ? 'Access Forbidden: Unauthorized Patient' : 'Patient Not Found',
-          message: patientRes.error || `Unable to retrieve record for patient #${patientId}.`,
-          status: patientRes.status,
-          actionText: 'Return to Dashboard',
-          actionHref: '../Doctor_dashboard_/Doctor_dashboard_.html'
-        });
-        return;
-      }
-
-      currentPatientData = patientRes.data;
-      const p = currentPatientData;
-
-      // Update Header Info
-      const initials = (p.name || 'PT').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
-      const codeStr = p.patient_code || ('UHID-2026-' + String(p.patient_id).padStart(5, '0'));
-      const bedStr = `${p.ward_type || 'ICU'} Bed ${p.bed_number || '--'}`;
-      const metaStr = `${p.age || '--'} yrs • ${p.gender || 'Unknown'} • UHID: ${codeStr} • Admitted: ${p.admission_date ? new Date(p.admission_date).toLocaleDateString() : '--'}`;
-
-      document.getElementById('trends-avatar').textContent = initials;
-      document.getElementById('trends-patient-name').textContent = p.name;
-      document.getElementById('trends-patient-bed').textContent = bedStr;
-      document.getElementById('trends-patient-meta').textContent = metaStr;
-
-      // 2. Fetch Vitals History
-      try {
-        const res = await fetch(`/api/v1/vitals/patient/${patientId}`, {
-          headers: JeevanSetuPatientContext.getAuthHeaders()
-        });
-        const json = await res.json().catch(() => ({}));
-        currentVitalsHistory = (json.success && Array.isArray(json.data)) ? json.data : [];
-      } catch (err) {
-        console.warn('Failed to load vitals history:', err);
-        currentVitalsHistory = [];
-      }
-
-      // If no history array, try latest vitals
-      if (currentVitalsHistory.length === 0) {
-        const lvRes = await JeevanSetuPatientContext.fetchPatientVitals(patientId);
-        if (lvRes.success && lvRes.data) {
-          currentVitalsHistory = [lvRes.data];
+      function formatTimeDisplay(dateStr) {
+        if (!dateStr) return '--';
+        try {
+          const d = new Date(dateStr);
+          if (isNaN(d.getTime())) return String(dateStr);
+          return d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ', ' +
+            d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        } catch (e) {
+          return String(dateStr);
         }
       }
 
-      // 3. Render Latest Vitals Metric Cards
-      const latest = currentVitalsHistory.length > 0 ? currentVitalsHistory[0] : null;
-      if (latest) {
-        const score = latest.ews_score !== undefined ? latest.ews_score : (p.ews_score || 0);
-        document.getElementById('trends-current-score').textContent = score;
+      function showOverallMode() {
+        patientViewEl.classList.add('hidden');
+        patientViewEl.classList.remove('flex');
+        overallViewEl.classList.remove('hidden');
+        overallViewEl.classList.add('flex');
+        if (headerTitleEl) headerTitleEl.textContent = 'Overall Doctor EWS Trends';
+      }
 
-        const statusEl = document.getElementById('trends-current-status');
+      function showPatientMode() {
+        overallViewEl.classList.add('hidden');
+        overallViewEl.classList.remove('flex');
+        patientViewEl.classList.remove('hidden');
+        patientViewEl.classList.add('flex');
+        if (headerTitleEl) headerTitleEl.textContent = 'Patient EWS Trends';
+      }
+
+      function ewsScorePillHtml(score) {
+        if (score === null || score === undefined) {
+          return `<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-400 font-bold text-xs">--</span>`;
+        }
+        if (score >= 7) {
+          return `<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-300 font-bold text-xs">${score} · Critical</span>`;
+        }
         if (score >= 5) {
-          statusEl.textContent = 'Critical Risk';
-          statusEl.className = 'font-headline-sm text-red-700 bg-red-100 px-md py-xs rounded-md mt-xs shadow-sm text-xs font-bold';
-        } else if (score >= 3) {
-          statusEl.textContent = 'Moderate Risk';
-          statusEl.className = 'font-headline-sm text-amber-700 bg-amber-100 px-md py-xs rounded-md mt-xs shadow-sm text-xs font-bold';
-        } else {
-          statusEl.textContent = 'Stable';
-          statusEl.className = 'font-headline-sm text-emerald-800 bg-emerald-100 px-md py-xs rounded-md mt-xs shadow-sm text-xs font-bold';
+          return `<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-orange-500/20 border border-orange-500/40 text-orange-300 font-bold text-xs">${score} · High</span>`;
         }
-
-        document.getElementById('trends-hr-val').textContent = latest.heart_rate !== null && latest.heart_rate !== undefined ? latest.heart_rate : '--';
-        document.getElementById('trends-sbp-val').textContent = latest.blood_pressure_sys ? `${Math.round(latest.blood_pressure_sys)}/${Math.round(latest.blood_pressure_dia || 80)}` : (latest.systolic_bp ? `${Math.round(latest.systolic_bp)}` : '--');
-        document.getElementById('trends-rr-val').textContent = latest.respiratory_rate !== null && latest.respiratory_rate !== undefined ? latest.respiratory_rate : '--';
-        document.getElementById('trends-temp-val').textContent = latest.temperature !== null && latest.temperature !== undefined ? latest.temperature : '--';
+        if (score >= 3) {
+          return `<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold text-xs">${score} · Moderate</span>`;
+        }
+        return `<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-bold text-xs">${score} · ${score === 0 ? 'Stable' : 'Low'}</span>`;
       }
 
-      // 4. Render Dynamic SVG Trend Chart
-      renderTrendChart(currentVitalsHistory);
-
-      // 5. Render Historical Observations Table
-      renderObservationsTable(currentVitalsHistory);
-    }
-
-    function renderTrendChart(history) {
-      const svg = document.getElementById('trends-chart-svg');
-      if (!svg) return;
-
-      if (!history || history.length === 0) {
-        svg.innerHTML = '<text x="50" y="50" text-anchor="middle" fill="#94a3b8" font-size="5">No trend data recorded</text>';
-        return;
+      function trendBadgeHtml(p) {
+        const dir = p.trend_direction || 'insufficient_data';
+        if (dir === 'worsening') {
+          return `
+            <div class="inline-flex flex-col">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/30 text-rose-300 font-semibold text-[11px]">
+                <span class="material-symbols-outlined text-[14px]">trending_up</span>
+                <span>${escapeHtml(p.trend_label)}</span>
+              </span>
+              <span class="text-[10px] text-slate-400 mt-0.5">${p.previous_ews_score} &rarr; ${p.latest_ews_score}</span>
+            </div>
+          `;
+        }
+        if (dir === 'improving') {
+          return `
+            <div class="inline-flex flex-col">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-semibold text-[11px]">
+                <span class="material-symbols-outlined text-[14px]">trending_down</span>
+                <span>${escapeHtml(p.trend_label)}</span>
+              </span>
+              <span class="text-[10px] text-slate-400 mt-0.5">${p.previous_ews_score} &rarr; ${p.latest_ews_score}</span>
+            </div>
+          `;
+        }
+        if (dir === 'stable') {
+          return `
+            <div class="inline-flex flex-col">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 font-semibold text-[11px]">
+                <span class="material-symbols-outlined text-[14px]">trending_flat</span>
+                <span>${escapeHtml(p.trend_label)}</span>
+              </span>
+              <span class="text-[10px] text-slate-400 mt-0.5">${p.previous_ews_score} &rarr; ${p.latest_ews_score}</span>
+            </div>
+          `;
+        }
+        return `
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800/90 border border-slate-700 text-slate-400 font-medium text-[11px]">
+            ${escapeHtml(p.trend_label || 'Single Reading')}
+          </span>
+        `;
       }
 
-      // Reverse history so it flows chronologically left to right
-      const points = [...history].reverse();
-      const n = points.length;
-
-      let pathD = '';
-      let dotsHtml = '';
-
-      points.forEach((pt, idx) => {
-        const x = n === 1 ? 50 : Math.round((idx / (n - 1)) * 100);
-        const score = pt.ews_score !== undefined ? pt.ews_score : 0;
-        // Map score (0 to 12) to Y coordinate (85 to 15, where higher score is near top)
-        const y = Math.max(10, Math.min(90, Math.round(85 - (score / 10) * 70)));
-
-        if (idx === 0) {
-          pathD += `M${x},${y}`;
-        } else {
-          pathD += ` L${x},${y}`;
+      async function loadOverallDoctorTrends(range = activeRange, backgroundOnly = false) {
+        activeRange = range || 'all';
+        if (!backgroundOnly) {
+          showOverallMode();
         }
 
-        const dotColor = score >= 5 ? '#dc2626' : (score >= 3 ? '#d97706' : '#166534');
-        dotsHtml += `<circle cx="${x}" cy="${y}" r="2" fill="${dotColor}"><title>EWS: ${score} at ${formatTimeDisplay(pt.recorded_at)}</title></circle>`;
-      });
+        const refreshIcon = document.getElementById('refresh-overall-icon');
+        if (refreshIcon) refreshIcon.classList.add('animate-spin');
 
-      svg.innerHTML = `
-        <path d="${pathD}" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
-        ${dotsHtml}
-      `;
+        try {
+          const res = await fetch(`/api/v1/analytics/doctor-ews-trends?range=${encodeURIComponent(activeRange)}`, {
+            headers: JeevanSetuPatientContext.getAuthHeaders()
+          });
 
-      if (points.length > 0) {
+          if (res.status === 401) {
+            window.location.href = '../../Login/Login.html';
+            return;
+          }
+
+          const payload = await res.json().catch(() => ({}));
+          if (!res.ok || !payload.success || !payload.data) {
+            if (!backgroundOnly) {
+              document.getElementById('overall-patients-tbody').innerHTML =
+                `<tr><td colspan="7" class="px-5 py-10 text-center text-rose-300">${escapeHtml(payload.error || 'Failed to load doctor EWS trends.')}</td></tr>`;
+              document.getElementById('overall-patients-mobile').innerHTML =
+                `<div class="p-6 text-center text-xs text-rose-300">${escapeHtml(payload.error || 'Failed to load doctor EWS trends.')}</div>`;
+            }
+            return;
+          }
+
+          overallPayload = payload.data;
+          populatePatientDropdowns(overallPayload.patients_overview || []);
+
+          if (!backgroundOnly) {
+            renderOverallDashboard(overallPayload);
+          }
+        } catch (err) {
+          console.error('[EWS Trends] Error loading overall doctor trends:', err);
+          if (!backgroundOnly) {
+            document.getElementById('overall-patients-tbody').innerHTML =
+              `<tr><td colspan="7" class="px-5 py-10 text-center text-rose-300">Unable to reach analytics service.</td></tr>`;
+          }
+        } finally {
+          if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+        }
+      }
+
+      function populatePatientDropdowns(patients) {
+        const list = Array.isArray(patients) ? patients : [];
+        const currentPid = JeevanSetuPatientContext.getPatientIdFromUrl();
+
+        const overallJump = document.getElementById('overall-patient-jump');
+        if (overallJump) {
+          overallJump.innerHTML = `<option value="">Jump to Patient EWS (${list.length})...</option>` +
+            list.map(p => `<option value="${p.patient_id}">${escapeHtml(p.name)} · ${escapeHtml(p.bed_number)} (EWS ${p.latest_ews_score !== null ? p.latest_ews_score : '--'})</option>`).join('');
+        }
+
+        const switcher = document.getElementById('individual-patient-switcher');
+        if (switcher) {
+          switcher.innerHTML = list.length
+            ? list.map(p => `<option value="${p.patient_id}" ${currentPid === p.patient_id ? 'selected' : ''}>${escapeHtml(p.name)} · ${escapeHtml(p.bed_number)} (EWS ${p.latest_ews_score !== null ? p.latest_ews_score : '--'})</option>`).join('')
+            : `<option value="">No authorized patients</option>`;
+        }
+      }
+
+      function renderOverallDashboard(data) {
+        const summary = data.summary || {};
+        const doc = data.doctor || {};
+
+        const scopeBadge = document.getElementById('overall-doctor-scope-badge');
+        if (scopeBadge) {
+          const docLabel = doc.full_name ? `${doc.full_name}${doc.department ? ' · ' + doc.department : ''}` : 'All Admitted Cohort';
+          scopeBadge.textContent = `${docLabel} · ${summary.total_authorized_patients ?? 0} Assigned`;
+        }
+
+        document.getElementById('kpi-total-patients').textContent = summary.total_authorized_patients ?? 0;
+        document.getElementById('kpi-patients-with-readings').textContent = `${summary.patients_with_readings ?? 0} with recorded EWS readings`;
+        document.getElementById('kpi-avg-ews').textContent = summary.cohort_avg_current_ews !== null && summary.cohort_avg_current_ews !== undefined
+          ? Number(summary.cohort_avg_current_ews).toFixed(1)
+          : '--';
+        document.getElementById('kpi-highest-ews').textContent = `Highest current EWS: ${summary.highest_current_ews !== null && summary.highest_current_ews !== undefined ? summary.highest_current_ews : '--'}`;
+        document.getElementById('kpi-elevated-patients').textContent = summary.elevated_or_critical_patients ?? 0;
+        document.getElementById('kpi-high-critical-breakdown').textContent = `High (5+): ${summary.high_or_critical_patients ?? 0} · Critical (7+): ${summary.critical_patients ?? 0}`;
+        document.getElementById('kpi-records-in-range').textContent = summary.records_in_range ?? 0;
+
+        const rangeTextMap = { '24h': 'Last 24 hours', '7d': 'Last 7 days', '30d': 'Last 30 days', 'all': 'All recorded history' };
+        document.getElementById('kpi-records-scope-note').textContent =
+          `Across ${summary.patients_in_range ?? 0} patients (${rangeTextMap[data.range] || 'All'})`;
+
+        renderRiskDistributionBars(data.risk_distribution || {}, summary.total_authorized_patients || 0);
+        renderOverallAggregateChart(data.aggregate_series || [], data.range);
+        renderAuthorizedPatientsList();
+      }
+
+      function renderRiskDistributionBars(dist, totalPatients) {
+        const container = document.getElementById('overall-risk-bars');
+        if (!container) return;
+
+        const lowCombined = (dist.NORMAL || 0) + (dist.LOW || 0);
+        const bands = [
+          { label: 'Critical Risk (EWS 7+)', count: dist.CRITICAL || 0, color: 'bg-rose-500', text: 'text-rose-300' },
+          { label: 'High Risk (EWS 5–6)', count: dist.HIGH || 0, color: 'bg-orange-500', text: 'text-orange-300' },
+          { label: 'Moderate Risk (EWS 3–4)', count: dist.MEDIUM || 0, color: 'bg-amber-400', text: 'text-amber-300' },
+          { label: 'Low / Stable (EWS 0–2)', count: lowCombined, color: 'bg-emerald-400', text: 'text-emerald-300' },
+        ];
+        if ((dist.NO_DATA || 0) > 0) {
+          bands.push({ label: 'No Readings Yet', count: dist.NO_DATA, color: 'bg-slate-500', text: 'text-slate-400' });
+        }
+
+        const denom = totalPatients > 0 ? totalPatients : 1;
+        container.innerHTML = bands.map(b => {
+          const pct = totalPatients > 0 ? Math.round((b.count / denom) * 100) : 0;
+          return `
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-300 font-medium">${b.label}</span>
+                <span class="${b.text} font-bold">${b.count} <span class="text-slate-500 font-normal">(${pct}%)</span></span>
+              </div>
+              <div class="h-2 w-full rounded-full bg-slate-900 overflow-hidden border border-slate-800">
+                <div class="h-full ${b.color} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderOverallAggregateChart(series, range) {
+        const svg = document.getElementById('overall-chart-svg');
+        const tooltip = document.getElementById('overall-chart-tooltip');
+        const xLabels = document.getElementById('overall-x-labels');
+        const caption = document.getElementById('overall-buckets-caption');
+        if (!svg) return;
+
+        if (tooltip) tooltip.classList.add('hidden');
+        const pts = Array.isArray(series) ? series : [];
+        if (caption) caption.textContent = `${pts.length} time bucket${pts.length === 1 ? '' : 's'} with recorded vitals`;
+
+        if (pts.length === 0) {
+          svg.innerHTML = `<text x="50" y="50" text-anchor="middle" fill="#94a3b8" font-size="4.2">No EWS observations recorded in selected range (${escapeHtml(range)})</text>`;
+          if (xLabels) xLabels.innerHTML = `<span>No records in range</span><span>--</span>`;
+          return;
+        }
+
+        const maxScale = Math.max(12, ...pts.map(p => Number(p.max_ews || 0)));
+        const yFor = (val) => Math.max(4, Math.min(96, 94 - (Number(val || 0) / maxScale) * 86));
+        const xFor = (idx) => (pts.length === 1 ? 50 : 2 + (idx / (pts.length - 1)) * 96);
+
+        const yTh3 = yFor(3);
+        const yTh5 = yFor(5);
+
+        let avgPath = '';
+        let maxPath = '';
+        let dotsHtml = '';
+
+        pts.forEach((pt, idx) => {
+          const x = xFor(idx);
+          const yAvg = yFor(pt.avg_ews);
+          const yMax = yFor(pt.max_ews);
+          avgPath += (idx === 0 ? `M${x.toFixed(2)},${yAvg.toFixed(2)}` : ` L${x.toFixed(2)},${yAvg.toFixed(2)}`);
+          maxPath += (idx === 0 ? `M${x.toFixed(2)},${yMax.toFixed(2)}` : ` L${x.toFixed(2)},${yMax.toFixed(2)}`);
+
+          const avgColor = pt.avg_ews >= 5 ? '#fb7185' : (pt.avg_ews >= 3 ? '#fbbf24' : '#22d3ee');
+          dotsHtml += `
+            <circle cx="${x.toFixed(2)}" cy="${yMax.toFixed(2)}" r="1.3" fill="#fb7185" opacity="0.85"></circle>
+            <circle cx="${x.toFixed(2)}" cy="${yAvg.toFixed(2)}" r="2.1" fill="${avgColor}" stroke="#070e1b" stroke-width="0.6"
+              class="svg-point-hit" data-bucket-idx="${idx}"></circle>
+          `;
+        });
+
+        svg.innerHTML = `
+          <line x1="0" y1="${yTh5.toFixed(2)}" x2="100" y2="${yTh5.toFixed(2)}" stroke="rgba(244,63,94,0.35)" stroke-width="0.4" stroke-dasharray="1.5,1.5"></line>
+          <line x1="0" y1="${yTh3.toFixed(2)}" x2="100" y2="${yTh3.toFixed(2)}" stroke="rgba(245,158,11,0.35)" stroke-width="0.4" stroke-dasharray="1.5,1.5"></line>
+          ${pts.length > 1 ? `<path d="${maxPath}" fill="none" stroke="#fb7185" stroke-width="0.9" stroke-dasharray="2,1.5" opacity="0.7"></path>` : ''}
+          ${pts.length > 1 ? `<path d="${avgPath}" fill="none" stroke="#22d3ee" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>` : ''}
+          ${dotsHtml}
+        `;
+
+        if (xLabels) {
+          if (pts.length === 1) {
+            xLabels.innerHTML = `<span>${escapeHtml(pts[0].label)}</span><span>Single bucket</span>`;
+          } else {
+            const mid = pts[Math.floor(pts.length / 2)];
+            xLabels.innerHTML = `
+              <span>${escapeHtml(pts[0].label)}</span>
+              <span class="hidden sm:inline">${escapeHtml(mid.label)}</span>
+              <span>${escapeHtml(pts[pts.length - 1].label)}</span>
+            `;
+          }
+        }
+
+        svg.querySelectorAll('[data-bucket-idx]').forEach(dot => {
+          dot.addEventListener('mouseenter', (e) => {
+            const idx = parseInt(dot.getAttribute('data-bucket-idx'), 10);
+            const pt = pts[idx];
+            if (!pt || !tooltip) return;
+            tooltip.innerHTML = `
+              <div class="font-semibold text-cyan-300 mb-1">${escapeHtml(pt.label)}</div>
+              <div class="flex justify-between gap-3"><span>Cohort Avg EWS:</span><strong class="text-white">${pt.avg_ews}</strong></div>
+              <div class="flex justify-between gap-3"><span>Peak / Min EWS:</span><strong class="text-rose-300">${pt.max_ews} / ${pt.min_ews}</strong></div>
+              <div class="flex justify-between gap-3"><span>Readings:</span><strong>${pt.record_count} (${pt.patient_count} pt${pt.patient_count === 1 ? '' : 's'})</strong></div>
+            `;
+            tooltip.classList.remove('hidden');
+            const rect = svg.getBoundingClientRect();
+            const relX = Math.min(rect.width - 175, Math.max(8, e.clientX - rect.left + 10));
+            const relY = Math.max(8, e.clientY - rect.top - 72);
+            tooltip.style.left = `${relX}px`;
+            tooltip.style.top = `${relY}px`;
+          });
+          dot.addEventListener('mouseleave', () => {
+            if (tooltip) tooltip.classList.add('hidden');
+          });
+        });
+      }
+
+      function renderAuthorizedPatientsList() {
+        const tbody = document.getElementById('overall-patients-tbody');
+        const mobileEl = document.getElementById('overall-patients-mobile');
+        if (!overallPayload || !tbody || !mobileEl) return;
+
+        let list = [...(overallPayload.patients_overview || [])];
+
+        if (activeSearchTerm) {
+          const q = activeSearchTerm.toLowerCase();
+          list = list.filter(p =>
+            String(p.name || '').toLowerCase().includes(q) ||
+            String(p.patient_code || '').toLowerCase().includes(q) ||
+            String(p.bed_number || '').toLowerCase().includes(q) ||
+            String(p.ward_name || '').toLowerCase().includes(q) ||
+            String(p.diagnosis || '').toLowerCase().includes(q)
+          );
+        }
+
+        if (activeRiskFilter === 'elevated') {
+          list = list.filter(p => p.latest_ews_score !== null && p.latest_ews_score >= 3);
+        } else if (activeRiskFilter === 'high') {
+          list = list.filter(p => p.latest_ews_score !== null && p.latest_ews_score >= 5);
+        } else if (activeRiskFilter === 'stable') {
+          list = list.filter(p => p.latest_ews_score !== null && p.latest_ews_score <= 2);
+        }
+
+        if (activeSortMode === 'worsening') {
+          const rank = { worsening: 0, stable: 1, improving: 2, insufficient_data: 3 };
+          list.sort((a, b) => (rank[a.trend_direction] ?? 3) - (rank[b.trend_direction] ?? 3) || (b.latest_ews_score ?? -1) - (a.latest_ews_score ?? -1));
+        } else if (activeSortMode === 'recent') {
+          list.sort((a, b) => String(b.latest_ews_timestamp || '').localeCompare(String(a.latest_ews_timestamp || '')));
+        } else if (activeSortMode === 'name') {
+          list.sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+        } else {
+          list.sort((a, b) => (b.latest_ews_score ?? -1) - (a.latest_ews_score ?? -1) || String(a.name || '').localeCompare(String(b.name || '')));
+        }
+
+        if (list.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" class="px-5 py-10 text-center text-slate-400">No assigned patients match the current search/risk filter.</td></tr>`;
+          mobileEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No assigned patients match the current search/risk filter.</div>`;
+          return;
+        }
+
+        tbody.innerHTML = list.map(p => {
+          const lv = p.latest_vitals || {};
+          const bp = lv.blood_pressure_sys ? `${Math.round(lv.blood_pressure_sys)}/${Math.round(lv.blood_pressure_dia || 80)}` : '--';
+          return `
+            <tr class="hover:bg-slate-900/70 transition-colors cursor-pointer patient-overview-row" data-patient-id="${p.patient_id}">
+              <td class="px-5 py-3.5">
+                <div class="font-semibold text-white text-sm">${escapeHtml(p.name)}</div>
+                <div class="text-[11px] text-slate-400">${escapeHtml(p.patient_code)} · ${escapeHtml(p.diagnosis || '--')}</div>
+              </td>
+              <td class="px-4 py-3.5">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-cyan-300 font-medium">${escapeHtml(p.ward_type)} · ${escapeHtml(p.bed_number)}</span>
+              </td>
+              <td class="px-4 py-3.5">${ewsScorePillHtml(p.latest_ews_score)}</td>
+              <td class="px-4 py-3.5">${trendBadgeHtml(p)}</td>
+              <td class="px-4 py-3.5 text-slate-300 font-mono text-[11px]">
+                ${p.latest_vitals ? `HR ${lv.heart_rate ?? '--'} · BP ${bp} · SpO₂ ${lv.spo2 ?? '--'}%` : '<span class="text-slate-500">No vitals</span>'}
+              </td>
+              <td class="px-4 py-3.5">
+                <div class="text-slate-200">${formatTimeDisplay(p.latest_ews_timestamp)}</div>
+                <div class="text-[10px] text-slate-500">${p.readings_count} reading${p.readings_count === 1 ? '' : 's'}</div>
+              </td>
+              <td class="px-5 py-3.5 text-right">
+                <button type="button" data-open-patient="${p.patient_id}"
+                  class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 text-cyan-300 font-semibold transition-colors cursor-pointer">
+                  <span>View Trends</span>
+                  <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        mobileEl.innerHTML = list.map(p => `
+          <div class="p-4 space-y-2.5 hover:bg-slate-900/60 transition-colors cursor-pointer patient-overview-row" data-patient-id="${p.patient_id}">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="font-semibold text-white text-sm">${escapeHtml(p.name)}</div>
+                <div class="text-[11px] text-slate-400">${escapeHtml(p.patient_code)} · ${escapeHtml(p.ward_type)} ${escapeHtml(p.bed_number)}</div>
+              </div>
+              ${ewsScorePillHtml(p.latest_ews_score)}
+            </div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <div>${trendBadgeHtml(p)}</div>
+              <span class="text-[11px] text-slate-400">${formatTimeDisplay(p.latest_ews_timestamp)}</span>
+            </div>
+            <button type="button" data-open-patient="${p.patient_id}"
+              class="w-full py-2 rounded-xl bg-cyan-500/15 border border-cyan-500/35 text-cyan-300 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer">
+              <span>Inspect Patient EWS Trends</span>
+              <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+            </button>
+          </div>
+        `).join('');
+
+        document.querySelectorAll('[data-open-patient]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const pid = parseInt(btn.getAttribute('data-open-patient'), 10);
+            openPatientTrends(pid);
+          });
+        });
+
+        document.querySelectorAll('.patient-overview-row').forEach(row => {
+          row.addEventListener('click', () => {
+            const pid = parseInt(row.getAttribute('data-patient-id'), 10);
+            openPatientTrends(pid);
+          });
+        });
+      }
+
+      async function openPatientTrends(patientId, pushHistory = true) {
+        if (!JeevanSetuPatientContext.isValidPatientId(patientId)) return;
+        if (pushHistory) {
+          JeevanSetuPatientContext.updateUrlPatientId(patientId, false);
+        }
+        await loadPatientTrends(patientId);
+      }
+
+      function returnToOverallTrends(pushHistory = true) {
+        if (pushHistory) {
+          try {
+            const url = new URL(window.location.href);
+            url.searchParams.delete('patient_id');
+            url.searchParams.delete('id');
+            url.searchParams.delete('pid');
+            window.history.pushState({ view: 'overall' }, '', url.toString());
+          } catch (e) { }
+        }
+        loadOverallDoctorTrends(activeRange, false);
+      }
+
+      async function loadPatientTrends(patientId) {
+        if (!JeevanSetuPatientContext.isValidPatientId(patientId)) {
+          returnToOverallTrends(false);
+          return;
+        }
+
+        showPatientMode();
+
+        // Background-load cohort for the switcher dropdown if not yet cached
+        if (!overallPayload) {
+          loadOverallDoctorTrends(activeRange, true);
+        } else {
+          populatePatientDropdowns(overallPayload.patients_overview || []);
+        }
+
+        const patientRes = await JeevanSetuPatientContext.fetchPatient(patientId);
+        if (!patientRes.success) {
+          JeevanSetuPatientContext.renderPatientError('trends-main-container', {
+            title: patientRes.status === 403 ? 'Access Denied' : 'Patient Record Not Found',
+            message: patientRes.error,
+            actionText: 'Back to Overall EWS Trends',
+            actionHref: 'Doctor_ews_trends.html'
+          });
+          return;
+        }
+
+        const p = patientRes.data;
+        currentPatientData = p;
+        const initials = (p.name || 'PT').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+
+        document.getElementById('trends-avatar').textContent = initials;
+        document.getElementById('trends-patient-name').textContent = p.name || 'Unknown';
+        document.getElementById('trends-patient-bed').textContent = `${p.ward_type || 'Ward'} • ${p.bed_number || 'Unassigned'}`;
+        document.getElementById('trends-patient-meta').innerHTML = `
+          <span>${p.age || '--'}y ${escapeHtml(p.gender || '')}</span>
+          <span>•</span>
+          <span>UHID: ${escapeHtml(p.patient_code || '--')}</span>
+          <span>•</span>
+          <span>Admitted: ${escapeHtml(p.admission_date ? new Date(p.admission_date).toLocaleDateString() : '--')}</span>
+        `;
+
+        const switcher = document.getElementById('individual-patient-switcher');
+        if (switcher) switcher.value = String(patientId);
+
+        currentVitalsHistory = [];
+        try {
+          const res = await fetch(`/api/v1/vitals/patient/${patientId}`, {
+            headers: JeevanSetuPatientContext.getAuthHeaders()
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.success && Array.isArray(data.data)) {
+            currentVitalsHistory = data.data;
+          }
+        } catch (err) {
+          console.error('[EWS Trends] Error loading vitals history:', err);
+        }
+
+        if (currentVitalsHistory.length === 0) {
+          const lvRes = await JeevanSetuPatientContext.fetchPatientVitals(patientId);
+          if (lvRes.success && lvRes.data) {
+            currentVitalsHistory = [lvRes.data];
+          }
+        }
+
+        const latest = currentVitalsHistory.length > 0 ? currentVitalsHistory[0] : null;
+        if (latest) {
+          const score = latest.ews_score !== undefined && latest.ews_score !== null ? latest.ews_score : (p.ews_score || 0);
+          document.getElementById('trends-current-score').textContent = score;
+
+          const statusEl = document.getElementById('trends-current-status');
+          if (score >= 7) {
+            statusEl.textContent = 'Critical Risk';
+            statusEl.className = 'text-rose-300 bg-rose-500/20 border border-rose-500/40 px-2.5 py-1 rounded-lg mt-1 text-xs font-bold';
+          } else if (score >= 5) {
+            statusEl.textContent = 'High Risk';
+            statusEl.className = 'text-orange-300 bg-orange-500/20 border border-orange-500/40 px-2.5 py-1 rounded-lg mt-1 text-xs font-bold';
+          } else if (score >= 3) {
+            statusEl.textContent = 'Moderate Risk';
+            statusEl.className = 'text-amber-300 bg-amber-500/20 border border-amber-500/40 px-2.5 py-1 rounded-lg mt-1 text-xs font-bold';
+          } else {
+            statusEl.textContent = 'Stable';
+            statusEl.className = 'text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 rounded-lg mt-1 text-xs font-bold';
+          }
+
+          document.getElementById('trends-hr-val').textContent = latest.heart_rate !== null && latest.heart_rate !== undefined ? latest.heart_rate : '--';
+          document.getElementById('trends-sbp-val').textContent = latest.blood_pressure_sys
+            ? `${Math.round(latest.blood_pressure_sys)}/${Math.round(latest.blood_pressure_dia || 80)}`
+            : (latest.systolic_bp ? `${Math.round(latest.systolic_bp)}` : '--');
+          document.getElementById('trends-rr-val').textContent = latest.respiratory_rate !== null && latest.respiratory_rate !== undefined ? latest.respiratory_rate : '--';
+          document.getElementById('trends-temp-val').textContent = latest.temperature !== null && latest.temperature !== undefined ? latest.temperature : '--';
+        } else {
+          document.getElementById('trends-current-score').textContent = '--';
+          const statusEl = document.getElementById('trends-current-status');
+          statusEl.textContent = 'No Readings';
+          statusEl.className = 'text-slate-400 bg-slate-800 border border-slate-700 px-2.5 py-1 rounded-lg mt-1 text-xs font-bold';
+          document.getElementById('trends-hr-val').textContent = '--';
+          document.getElementById('trends-sbp-val').textContent = '--';
+          document.getElementById('trends-rr-val').textContent = '--';
+          document.getElementById('trends-temp-val').textContent = '--';
+        }
+
+        renderTrendChart(currentVitalsHistory);
+        renderObservationsTable(currentVitalsHistory);
+      }
+
+      function renderTrendChart(history) {
+        const svg = document.getElementById('trends-chart-svg');
+        if (!svg) return;
+
+        if (!history || history.length === 0) {
+          svg.innerHTML = '<text x="50" y="50" text-anchor="middle" fill="#94a3b8" font-size="4.5">No trend data recorded</text>';
+          document.getElementById('trends-x-start').textContent = 'Earliest';
+          document.getElementById('trends-x-end').textContent = 'Latest Observation';
+          return;
+        }
+
+        const points = [...history].reverse();
+        const n = points.length;
+        let pathD = '';
+        let dotsHtml = '';
+
+        points.forEach((pt, idx) => {
+          const x = n === 1 ? 50 : Math.round((idx / (n - 1)) * 96) + 2;
+          const score = pt.ews_score !== undefined && pt.ews_score !== null ? pt.ews_score : 0;
+          const y = Math.max(8, Math.min(92, Math.round(90 - (score / 10) * 76)));
+          pathD += idx === 0 ? `M${x},${y}` : ` L${x},${y}`;
+
+          const dotColor = score >= 5 ? '#fb7185' : (score >= 3 ? '#fbbf24' : '#34d399');
+          dotsHtml += `<circle cx="${x}" cy="${y}" r="2.1" fill="${dotColor}" stroke="#070e1b" stroke-width="0.6"><title>EWS: ${score} at ${escapeHtml(formatTimeDisplay(pt.recorded_at))}</title></circle>`;
+        });
+
+        svg.innerHTML = `
+          ${n > 1 ? `<path d="${pathD}" fill="none" stroke="#22d3ee" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>` : ''}
+          ${dotsHtml}
+        `;
+
         document.getElementById('trends-x-start').textContent = formatTimeDisplay(points[0].recorded_at);
         document.getElementById('trends-x-end').textContent = formatTimeDisplay(points[points.length - 1].recorded_at);
       }
-    }
 
-    function renderObservationsTable(history) {
-      const tbody = document.getElementById('trends-table-tbody');
-      if (!tbody) return;
+      function renderObservationsTable(history) {
+        const tbody = document.getElementById('trends-table-tbody');
+        if (!tbody) return;
 
-      if (!history || history.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-400 text-xs font-medium">No recorded physiological observations for this patient.</td></tr>`;
-        return;
+        if (!history || history.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-400 text-xs font-medium">No recorded physiological observations for this patient.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = history.map((row, i) => {
+          const bg = i % 2 === 1 ? 'bg-slate-950/35' : '';
+          const score = row.ews_score !== undefined && row.ews_score !== null ? row.ews_score : 0;
+          const scorePill = score >= 5
+            ? `<span class="bg-rose-500/20 border border-rose-500/40 text-rose-300 px-2.5 py-0.5 rounded-md font-bold text-xs">${score}</span>`
+            : (score >= 3
+              ? `<span class="bg-amber-500/20 border border-amber-500/40 text-amber-300 px-2.5 py-0.5 rounded-md font-bold text-xs">${score}</span>`
+              : `<span class="bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 px-2.5 py-0.5 rounded-md font-bold text-xs">${score}</span>`);
+
+          const hr = row.heart_rate !== null && row.heart_rate !== undefined ? row.heart_rate : '--';
+          const bp = row.blood_pressure_sys
+            ? `${Math.round(row.blood_pressure_sys)}/${Math.round(row.blood_pressure_dia || 80)}`
+            : (row.systolic_bp ? `${Math.round(row.systolic_bp)}` : '--');
+          const rr = row.respiratory_rate !== null && row.respiratory_rate !== undefined ? row.respiratory_rate : '--';
+          const temp = row.temperature !== null && row.temperature !== undefined ? `${row.temperature}°C` : '--';
+          const spo2 = row.spo2 !== null && row.spo2 !== undefined ? `${row.spo2}%` : '--';
+
+          return `
+            <tr class="${bg} hover:bg-slate-900/60 transition-colors">
+              <td class="px-5 py-3 font-medium text-slate-200">${formatTimeDisplay(row.recorded_at)}</td>
+              <td class="px-4 py-3">${scorePill}</td>
+              <td class="px-4 py-3 font-semibold text-slate-200">${hr}</td>
+              <td class="px-4 py-3 font-semibold text-slate-200">${bp}</td>
+              <td class="px-4 py-3 font-semibold text-slate-200">${rr}</td>
+              <td class="px-4 py-3 font-semibold text-slate-200">${temp}</td>
+              <td class="px-5 py-3 font-semibold text-slate-200">${spo2}</td>
+            </tr>
+          `;
+        }).join('');
       }
 
-      let html = '';
-      history.forEach((row, i) => {
-        const bg = i % 2 === 1 ? 'bg-surface-container-low/30' : '';
-        const score = row.ews_score !== undefined && row.ews_score !== null ? row.ews_score : 0;
-        const scorePill = score >= 5 
-          ? `<span class="bg-red-100 text-red-700 px-2 py-0.5 rounded font-bold text-xs">${score}</span>`
-          : (score >= 3 ? `<span class="bg-amber-100 text-amber-700 px-2 py-0.5 rounded font-bold text-xs">${score}</span>`
-                        : `<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold text-xs">${score}</span>`);
-
-        const hr = row.heart_rate !== null && row.heart_rate !== undefined ? row.heart_rate : '--';
-        const bp = row.blood_pressure_sys ? `${Math.round(row.blood_pressure_sys)}/${Math.round(row.blood_pressure_dia || 80)}` : (row.systolic_bp ? `${Math.round(row.systolic_bp)}` : '--');
-        const rr = row.respiratory_rate !== null && row.respiratory_rate !== undefined ? row.respiratory_rate : '--';
-        const temp = row.temperature !== null && row.temperature !== undefined ? `${row.temperature}°C` : '--';
-        const spo2 = row.spo2 !== null && row.spo2 !== undefined ? `${row.spo2}%` : '--';
-
-        html += `
-          <tr class="${bg} hover:bg-surface-container-lowest transition-colors">
-            <td class="p-md font-medium text-xs">${formatTimeDisplay(row.recorded_at)}</td>
-            <td class="p-md">${scorePill}</td>
-            <td class="p-md text-xs font-semibold">${hr}</td>
-            <td class="p-md text-xs font-semibold">${bp}</td>
-            <td class="p-md text-xs font-semibold">${rr}</td>
-            <td class="p-md text-xs font-semibold">${temp}</td>
-            <td class="p-md text-xs font-semibold">${spo2}</td>
-          </tr>
-        `;
+      // Wire Overall View Controls
+      document.querySelectorAll('.range-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.range-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          loadOverallDoctorTrends(btn.getAttribute('data-range') || 'all', false);
+        });
       });
 
-      tbody.innerHTML = html;
-    }
-
-    // Export CSV
-    document.getElementById('btn-export-trends')?.addEventListener('click', () => {
-      if (!currentVitalsHistory || currentVitalsHistory.length === 0) {
-        alert('No observations to export.');
-        return;
-      }
-      const headers = ['Time', 'EWS Score', 'Heart Rate', 'Systolic BP', 'Diastolic BP', 'Resp Rate', 'Temperature', 'SpO2'];
-      const rows = currentVitalsHistory.map(v => [
-        `"${v.recorded_at || ''}"`,
-        v.ews_score ?? '',
-        v.heart_rate ?? '',
-        v.blood_pressure_sys ?? v.systolic_bp ?? '',
-        v.blood_pressure_dia ?? '',
-        v.respiratory_rate ?? '',
-        v.temperature ?? '',
-        v.spo2 ?? ''
-      ]);
-      const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-      const encodedUri = encodeURI(csvContent);
-      const link = document.createElement('a');
-      link.setAttribute('href', encodedUri);
-      link.setAttribute('download', `EWS_Trends_${currentPatientData ? currentPatientData.patient_code : 'Patient'}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    });
-
-    document.addEventListener('DOMContentLoaded', () => {
-      const pid = JeevanSetuPatientContext.getPatientIdFromUrl();
-      if (pid) {
-        loadPatientTrends(pid);
-      } else {
-        JeevanSetuPatientContext.renderPatientError('trends-main-container', {
-          title: 'Select a Patient to View EWS Trends',
-          message: 'Please navigate from the Dashboard or Patient Search to inspect a specific patient\'s serial EWS trend history.',
-          actionText: 'Return to Doctor Dashboard',
-          actionHref: '../Doctor_dashboard_/Doctor_dashboard_.html'
+      document.querySelectorAll('.risk-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.risk-filter-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          activeRiskFilter = btn.getAttribute('data-risk') || 'all';
+          renderAuthorizedPatientsList();
         });
-      }
-    });
+      });
+
+      document.getElementById('overall-search-input')?.addEventListener('input', (e) => {
+        activeSearchTerm = e.target.value || '';
+        renderAuthorizedPatientsList();
+      });
+
+      document.getElementById('overall-sort-select')?.addEventListener('change', (e) => {
+        activeSortMode = e.target.value || 'ews_desc';
+        renderAuthorizedPatientsList();
+      });
+
+      document.getElementById('btn-refresh-overall')?.addEventListener('click', () => {
+        loadOverallDoctorTrends(activeRange, false);
+      });
+
+      document.getElementById('overall-patient-jump')?.addEventListener('change', (e) => {
+        const pid = parseInt(e.target.value, 10);
+        if (pid > 0) openPatientTrends(pid);
+      });
+
+      document.getElementById('individual-patient-switcher')?.addEventListener('change', (e) => {
+        const pid = parseInt(e.target.value, 10);
+        if (pid > 0) openPatientTrends(pid);
+      });
+
+      document.getElementById('btn-back-overall')?.addEventListener('click', () => {
+        returnToOverallTrends(true);
+      });
+
+      // Preserve Individual CSV Export
+      document.getElementById('btn-export-trends')?.addEventListener('click', () => {
+        if (!currentVitalsHistory || currentVitalsHistory.length === 0) {
+          alert('No observations to export.');
+          return;
+        }
+        const headers = ['Time', 'EWS Score', 'Heart Rate', 'Systolic BP', 'Diastolic BP', 'Resp Rate', 'Temperature', 'SpO2'];
+        const rows = currentVitalsHistory.map(v => [
+          `"${v.recorded_at || ''}"`,
+          v.ews_score ?? '',
+          v.heart_rate ?? '',
+          v.blood_pressure_sys ?? v.systolic_bp ?? '',
+          v.blood_pressure_dia ?? '',
+          v.respiratory_rate ?? '',
+          v.temperature ?? '',
+          v.spo2 ?? ''
+        ]);
+        const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement('a');
+        link.setAttribute('href', encodedUri);
+        link.setAttribute('download', `EWS_Trends_${currentPatientData ? currentPatientData.patient_code : 'Patient'}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      });
+
+      window.addEventListener('popstate', () => {
+        const pid = JeevanSetuPatientContext.getPatientIdFromUrl();
+        if (pid) {
+          loadPatientTrends(pid);
+        } else {
+          loadOverallDoctorTrends(activeRange, false);
+        }
+      });
+
+      document.addEventListener('DOMContentLoaded', () => {
+        const pid = JeevanSetuPatientContext.getPatientIdFromUrl();
+        if (pid) {
+          loadPatientTrends(pid);
+        } else {
+          loadOverallDoctorTrends('all', false);
+        }
+      });
+    })();
   </script>
 </body>
 

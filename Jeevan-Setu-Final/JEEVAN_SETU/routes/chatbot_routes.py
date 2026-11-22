@@ -261,8 +261,12 @@ def conversational_message():
     use_agentic_tools = bool(data.get('use_agentic_tools', False))
 
     if mode == 'general':
-        # In General Mode, active patient context is strictly detached on the backend
+        # In General Mode, active patient context and telemetry are strictly detached on the backend
         active_patient_id = None
+        custom_vitals = None
+        custom_patient = None
+        custom_notes = None
+        use_agentic_tools = False
     elif active_patient_id is not None and str(active_patient_id).strip() != '':
         try:
             active_patient_id = int(active_patient_id)
@@ -465,6 +469,9 @@ def chatbot_query():
 
     if mode == 'general':
         patient_id = None
+        custom_vitals = None
+        custom_patient = None
+        custom_notes = None
     else:
         if not patient_id and not custom_vitals:
             return jsonify({

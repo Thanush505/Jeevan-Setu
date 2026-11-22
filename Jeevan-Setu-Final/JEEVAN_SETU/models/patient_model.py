@@ -146,22 +146,25 @@ class Patient:
 
     @staticmethod
     def get_filtered(search=None, ward_type=None, status=None, doctor_id=None,
-                     nurse_id=None, gender=None, blood_group=None, page=1, limit=20):
+                     nurse_id=None, gender=None, blood_group=None, page=1, limit=20,
+                     sort=None, risk=None, bed_status=None, has_alerts=None, admission_date=None):
         """
-        Search, filter, and paginate patients with latest EWS score, condition, and recommendation.
+        Search, filter, sort, and paginate patients with latest EWS score, condition, and recommendation.
         """
         from services.decision_service import evaluate
 
         where_clauses = []
         params = []
+        needs_vitals_join = False
+        needs_alerts_join = False
 
         if status and status != 'all':
             where_clauses.append("p.status = %s")
             params.append(status)
 
-        if ward_type:
-            where_clauses.append("p.ward_type = %s")
-            params.append(ward_type)
+        if ward_type and str(ward_type).lower() != 'all':
+            where_clauses.append("UPPER(p.ward_type) = UPPER(%s)")
+            params.append(str(ward_type).strip())
 
         if doctor_id is not None and str(doctor_id).lower() not in ('all', '', 'none', 'null', 'undefined'):
             try:
@@ -187,33 +190,60 @@ class Patient:
             where_clauses.append("p.blood_group = %s")
             params.append(blood_group)
 
+        if bed_status and str(bed_status).lower() != 'all':
+            b_norm = str(bed_status).strip().lower()
+            if b_norm == 'assigned':
+                where_clauses.append("p.bed_id IS NOT NULL")
+            elif b_norm == 'unassigned':
+                where_clauses.append("p.bed_id IS NULL")
+
+        if risk and str(risk).lower() != 'all':
+            needs_vitals_join = True
+            r_norm = str(risk).strip().lower()
+            if r_norm == 'stable':
+                where_clauses.append("v.vital_id IS NOT NULL AND COALESCE(v.ews_score, 0) <= 2")
+            elif r_norm in ('moderate', 'observation'):
+                where_clauses.append("v.vital_id IS NOT NULL AND COALESCE(v.ews_score, 0) BETWEEN 3 AND 4")
+            elif r_norm == 'critical':
+                where_clauses.append("v.vital_id IS NOT NULL AND COALESCE(v.ews_score, 0) >= 5")
+            elif r_norm == 'elevated':
+                where_clauses.append("v.vital_id IS NOT NULL AND COALESCE(v.ews_score, 0) >= 3")
+            elif r_norm == 'recorded':
+                where_clauses.append("v.vital_id IS NOT NULL")
+            elif r_norm == 'unavailable':
+                where_clauses.append("v.vital_id IS NULL")
+            elif r_norm == 'high':
+                where_clauses.append("v.vital_id IS NOT NULL AND COALESCE(v.ews_score, 0) BETWEEN 5 AND 6")
+            elif r_norm == 'severe':
+                where_clauses.append("v.vital_id IS NOT NULL AND COALESCE(v.ews_score, 0) >= 7")
+
+        if has_alerts and str(has_alerts).strip().lower() in ('1', 'true', 'yes', 'active'):
+            needs_alerts_join = True
+            where_clauses.append("COALESCE(al.active_alerts_count, 0) > 0")
+
+        if admission_date and str(admission_date).strip().lower() != 'all':
+            adm_norm = str(admission_date).strip().lower()
+            if adm_norm == 'today':
+                where_clauses.append("DATE(p.admission_date) = CURDATE()")
+            elif adm_norm == '7d':
+                where_clauses.append("p.admission_date >= DATE_SUB(NOW(), INTERVAL 7 DAY)")
+            elif adm_norm == '30d':
+                where_clauses.append("p.admission_date >= DATE_SUB(NOW(), INTERVAL 30 DAY)")
+            elif len(adm_norm) == 10 and adm_norm[4:5] == '-' and adm_norm[7:8] == '-':
+                where_clauses.append("DATE(p.admission_date) = %s")
+                params.append(adm_norm)
+
         if search:
             s = f"%{search.strip()}%"
-            where_clauses.append("(p.name LIKE %s OR p.patient_code LIKE %s OR p.diagnosis LIKE %s OR p.bed_number LIKE %s)")
-            params.extend([s, s, s, s])
+            where_clauses.append(
+                "(p.name LIKE %s OR p.patient_code LIKE %s OR CAST(p.patient_id AS CHAR) LIKE %s "
+                "OR p.diagnosis LIKE %s OR p.bed_number LIKE %s OR p.ward_type LIKE %s OR p.status LIKE %s)"
+            )
+            params.extend([s, s, s, s, s, s, s])
 
         where_sql = ("WHERE " + " AND ".join(where_clauses)) if where_clauses else ""
 
-        # Count total
-        count_sql = f"SELECT COUNT(*) as total FROM patients p {where_sql}"
-        count_res = db.execute_query(count_sql, tuple(params), fetch=True)
-        total = count_res[0]['total'] if count_res else 0
-
-        # Pagination calculations
-        page = max(1, int(page))
-        limit = max(1, min(100, int(limit)))
-        offset = (page - 1) * limit
-        pages = math.ceil(total / limit) if total > 0 else 1
-
-        # Fetch records with latest vitals join
-        query_sql = f"""
-            SELECT p.*, u.full_name AS doctor_name, un.full_name AS nurse_name, w.name AS ward_name,
-                   v.vital_id, v.ews_score, v.heart_rate, v.respiratory_rate,
-                   v.blood_pressure_sys, v.temperature, v.recorded_at AS vitals_recorded_at
-            FROM patients p
-            LEFT JOIN users u ON p.assigned_doctor = u.user_id
-            LEFT JOIN users un ON p.assigned_nurse = un.user_id
-            LEFT JOIN wards w ON p.ward_id = w.ward_id
+        latest_vitals_join = """
             LEFT JOIN (
                 SELECT v1.*
                 FROM vitals v1
@@ -222,12 +252,138 @@ class Patient:
                     FROM vitals GROUP BY patient_id
                 ) v2 ON v1.vital_id = v2.max_id
             ) v ON p.patient_id = v.patient_id
+        """
+
+        active_alerts_join = """
+            LEFT JOIN (
+                SELECT patient_id,
+                       COUNT(*) AS active_alerts_count,
+                       MAX(CASE WHEN LOWER(alert_type) = 'critical' THEN 4
+                                WHEN LOWER(alert_type) = 'high' THEN 3
+                                WHEN LOWER(alert_type) = 'medium' THEN 2
+                                ELSE 1 END) AS max_alert_severity_rank
+                FROM alerts
+                WHERE is_acknowledged = FALSE
+                  AND is_dismissed = FALSE
+                  AND (status = 'ACTIVE' OR status IS NULL)
+                GROUP BY patient_id
+            ) al ON p.patient_id = al.patient_id
+        """
+
+        count_joins = ""
+        if needs_vitals_join:
+            count_joins += latest_vitals_join
+        if needs_alerts_join:
+            count_joins += active_alerts_join
+
+        count_sql = f"SELECT COUNT(*) as total FROM patients p {count_joins} {where_sql}"
+        count_res = db.execute_query(count_sql, tuple(params), fetch=True)
+        total = count_res[0]['total'] if count_res else 0
+
+        # Pagination calculations (allow up to 500 per page for full admin exports/reports)
+        page = max(1, int(page))
+        limit = max(1, min(500, int(limit)))
+        offset = (page - 1) * limit
+        pages = math.ceil(total / limit) if total > 0 else 1
+
+        sort_key = (sort or '').strip().lower()
+        sort_map = {
+            'name_asc': 'p.name ASC, p.patient_id ASC',
+            'name_desc': 'p.name DESC, p.patient_id DESC',
+            'uhid_asc': 'p.patient_code ASC, p.patient_id ASC',
+            'uhid_desc': 'p.patient_code DESC, p.patient_id DESC',
+            'ews_desc': 'CASE WHEN v.vital_id IS NULL THEN 1 ELSE 0 END ASC, COALESCE(v.ews_score, 0) DESC, p.patient_id ASC',
+            'ews_asc': 'CASE WHEN v.vital_id IS NULL THEN 1 ELSE 0 END ASC, COALESCE(v.ews_score, 0) ASC, p.patient_id ASC',
+            'ews_time_desc': 'CASE WHEN v.vital_id IS NULL THEN 1 ELSE 0 END ASC, v.recorded_at DESC, p.patient_id ASC',
+            'admission_desc': 'p.admission_date DESC, p.patient_id DESC',
+            'admission_asc': 'p.admission_date ASC, p.patient_id ASC',
+            'ward_asc': 'p.ward_type ASC, p.bed_number ASC, p.patient_id ASC',
+            'ward_desc': 'p.ward_type DESC, p.bed_number DESC, p.patient_id ASC',
+            'bed_asc': 'p.bed_number ASC, p.ward_type ASC, p.patient_id ASC',
+            'status_asc': 'p.status ASC, CASE WHEN v.vital_id IS NULL THEN 1 ELSE 0 END ASC, COALESCE(v.ews_score, 0) DESC, p.patient_id ASC',
+        }
+        order_by_sql = sort_map.get(sort_key, 'p.admission_date DESC, p.patient_id ASC')
+
+        # Fetch records with latest vitals, EWS breakdown, and active alert counts
+        query_sql = f"""
+            SELECT p.*, u.full_name AS doctor_name, un.full_name AS nurse_name, w.name AS ward_name,
+                   v.vital_id, v.ews_score, v.heart_rate, v.respiratory_rate,
+                   v.blood_pressure_sys, v.blood_pressure_dia, v.temperature, v.spo2, v.consciousness,
+                   v.recorded_at AS vitals_recorded_at,
+                   e.rr_score, e.hr_score, e.bp_score, e.temp_score, e.risk_level AS ews_table_risk_level,
+                   COALESCE(al.active_alerts_count, 0) AS active_alerts_count,
+                   COALESCE(al.max_alert_severity_rank, 0) AS max_alert_severity_rank
+            FROM patients p
+            LEFT JOIN users u ON p.assigned_doctor = u.user_id
+            LEFT JOIN users un ON p.assigned_nurse = un.user_id
+            LEFT JOIN wards w ON p.ward_id = w.ward_id
+            {latest_vitals_join}
+            LEFT JOIN (
+                SELECT e1.vital_id, e1.rr_score, e1.hr_score, e1.bp_score, e1.temp_score, e1.risk_level
+                FROM ews_scores e1
+                INNER JOIN (
+                    SELECT vital_id, MAX(ews_id) AS max_ews_id
+                    FROM ews_scores WHERE vital_id IS NOT NULL GROUP BY vital_id
+                ) e2 ON e1.ews_id = e2.max_ews_id
+            ) e ON v.vital_id = e.vital_id
+            {active_alerts_join}
             {where_sql}
-            ORDER BY p.admission_date DESC, p.patient_id ASC
+            ORDER BY {order_by_sql}
             LIMIT %s OFFSET %s
         """
         query_params = tuple(params) + (limit, offset)
         patients = db.execute_query(query_sql, query_params, fetch=True) or []
+
+        # Scoped hospital/staff census counts (ignoring search/risk/page/limit so KPI cards remain accurate)
+        census_where = []
+        census_params = []
+        if doctor_id is not None and str(doctor_id).lower() not in ('all', '', 'none', 'null', 'undefined'):
+            try:
+                census_where.append("assigned_doctor = %s")
+                census_params.append(int(doctor_id))
+            except (ValueError, TypeError):
+                pass
+        if nurse_id is not None and str(nurse_id).lower() not in ('all', '', 'none', 'null', 'undefined'):
+            try:
+                census_where.append("assigned_nurse = %s")
+                census_params.append(int(nurse_id))
+            except (ValueError, TypeError):
+                pass
+        census_sql_where = ("WHERE " + " AND ".join(census_where)) if census_where else ""
+        census_rows = db.execute_query(f"""
+            SELECT
+                COUNT(*) AS total_registered,
+                SUM(CASE WHEN status = 'admitted' THEN 1 ELSE 0 END) AS total_admitted,
+                SUM(CASE WHEN status = 'discharged' THEN 1 ELSE 0 END) AS total_discharged,
+                SUM(CASE WHEN status = 'transferred' THEN 1 ELSE 0 END) AS total_transferred,
+                SUM(CASE WHEN status = 'admitted' AND UPPER(ward_type) = 'ICU' THEN 1 ELSE 0 END) AS icu_active,
+                SUM(CASE WHEN status = 'admitted' AND UPPER(ward_type) = 'HDU' THEN 1 ELSE 0 END) AS hdu_active,
+                SUM(CASE WHEN status = 'admitted' AND UPPER(ward_type) = 'GENERAL' THEN 1 ELSE 0 END) AS general_active,
+                SUM(CASE WHEN status = 'admitted' AND bed_id IS NULL THEN 1 ELSE 0 END) AS unassigned_patients
+            FROM patients
+            {census_sql_where}
+        """, tuple(census_params) if census_params else None, fetch=True) or [{}]
+        c_row = census_rows[0]
+        avail_beds_row = db.execute_query(
+            "SELECT COUNT(*) AS cnt FROM beds WHERE status = 'available' AND (is_active IS NULL OR is_active = 1)",
+            fetch=True,
+        ) or [{}]
+        pending_tx_row = db.execute_query(
+            "SELECT COUNT(*) AS cnt FROM transfers WHERE status = 'pending'",
+            fetch=True,
+        ) or [{}]
+        census = {
+            'total_registered': int(c_row.get('total_registered') or 0),
+            'total_admitted': int(c_row.get('total_admitted') or 0),
+            'total_discharged': int(c_row.get('total_discharged') or 0),
+            'total_transferred': int(c_row.get('total_transferred') or 0),
+            'icu_active': int(c_row.get('icu_active') or 0),
+            'hdu_active': int(c_row.get('hdu_active') or 0),
+            'general_active': int(c_row.get('general_active') or 0),
+            'unassigned_patients': int(c_row.get('unassigned_patients') or 0),
+            'available_beds': int(avail_beds_row[0].get('cnt') or 0),
+            'transfer_pending': int(pending_tx_row[0].get('cnt') or 0),
+        }
 
         for pt in patients:
             pt['id'] = pt['patient_id']
@@ -237,12 +393,27 @@ class Patient:
             decision = evaluate(ews)
             pt['condition'] = decision['condition']
             pt['recommendation'] = decision['recommendation']
+            pt['active_alerts_count'] = int(pt.get('active_alerts_count') or 0)
+            pt['max_alert_severity_rank'] = int(pt.get('max_alert_severity_rank') or 0)
+            pt['scores'] = {
+                'respiratory_rate': int(pt.get('rr_score') or 0),
+                'heart_rate': int(pt.get('hr_score') or 0),
+                'systolic_bp': int(pt.get('bp_score') or 0),
+                'temperature': int(pt.get('temp_score') or 0)
+            }
             if pt.get('vital_id'):
                 pt['latest_vitals'] = {
+                    'vital_id': pt.get('vital_id'),
                     'heart_rate': pt.get('heart_rate'),
                     'respiratory_rate': pt.get('respiratory_rate'),
                     'systolic_bp': pt.get('blood_pressure_sys'),
+                    'diastolic_bp': pt.get('blood_pressure_dia'),
+                    'blood_pressure_sys': pt.get('blood_pressure_sys'),
+                    'blood_pressure_dia': pt.get('blood_pressure_dia'),
                     'temperature': pt.get('temperature'),
+                    'spo2': pt.get('spo2'),
+                    'consciousness': pt.get('consciousness'),
+                    'ews_score': ews,
                     'recorded_at': str(pt.get('vitals_recorded_at', ''))
                 }
             else:
@@ -253,7 +424,8 @@ class Patient:
             'total': total,
             'page': page,
             'limit': limit,
-            'pages': pages
+            'pages': pages,
+            'census': census
         }
 
     @staticmethod

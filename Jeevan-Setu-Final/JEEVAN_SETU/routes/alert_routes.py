@@ -9,7 +9,7 @@ from models.alert_model import Alert
 from models.patient_model import Patient
 from models.audit_log_model import AuditLog
 from database.db import db
-from utils.decorators import permission_required, get_current_authenticated_user
+from utils.decorators import permission_required, role_required, get_current_authenticated_user
 
 alert_bp = Blueprint('alert', __name__)
 
@@ -28,16 +28,20 @@ def alert_panel():
 @alert_bp.route('/api/nurse-feed')
 @permission_required('view_alerts')
 def get_all_alerts():
-    """API: Get all alerts (both ACTIVE and DISMISSED) scoped to authenticated user."""
+    """API: Get all alerts (both ACTIVE and DISMISSED) and authoritative SQL summary counts scoped to authenticated user."""
     user = get_current_authenticated_user()
-    limit = request.args.get('limit', 100, type=int)
+    limit = request.args.get('limit', 500, type=int) or 500
+    limit = max(1, min(limit, 1000))
     alerts = Alert.get_all_for_user(user=user, limit=limit)
+    summary = Alert.get_summary_counts(user=user)
     return jsonify({
         'success': True,
         'data': alerts,
         'count': len(alerts),
-        'active_count': len([a for a in alerts if a.get('status') == 'ACTIVE' and not a.get('is_dismissed') and not a.get('is_acknowledged')]),
-        'dismissed_count': len([a for a in alerts if a.get('status') == 'DISMISSED' or a.get('is_dismissed') or a.get('is_acknowledged')])
+        'total_count': summary['total_count'],
+        'active_count': summary['active_count'],
+        'dismissed_count': summary['dismissed_count'],
+        'summary': summary
     })
 
 
@@ -47,7 +51,14 @@ def get_active_alerts():
     """API: Get active (unacknowledged & undismissed) alerts scoped to authenticated user."""
     user = get_current_authenticated_user()
     alerts = Alert.get_active(user=user)
-    return jsonify({'success': True, 'data': alerts, 'count': len(alerts)})
+    summary = Alert.get_summary_counts(user=user)
+    return jsonify({
+        'success': True,
+        'data': alerts,
+        'count': summary['active_count'],
+        'returned_count': len(alerts),
+        'summary': summary
+    })
 
 
 @alert_bp.route('/api/acknowledged')
@@ -139,24 +150,33 @@ def acknowledge_alert(alert_id):
         )
         return jsonify({'success': False, 'error': 'Permission denied: Access forbidden. You are not assigned to this patient.'}), 403
 
-    # Update database record: status = DISMISSED, is_dismissed = 1, dismissed_by, dismissed_at
-    Alert.dismiss(alert_id, user_id)
-
-    user_name = getattr(user, 'full_name', f'User #{user_id}')
-    AuditLog.log(
-        'DISMISS_ALERT',
-        user_id=user_id,
-        entity_type='Alert',
-        entity_id=alert_id,
-        description=f'Alert #{alert_id} for {patient_name} dismissed and moved to history by {user_name} ({user_role.title()})'
+    already_dismissed = (
+        str(alert.get('status') or '').upper() == 'DISMISSED'
+        and bool(alert.get('is_dismissed'))
+        and bool(alert.get('is_acknowledged'))
     )
+    user_name = getattr(user, 'full_name', f'User #{user_id}')
+    if not already_dismissed:
+        # Update database record: status = DISMISSED, is_dismissed = 1, dismissed_by, dismissed_at
+        Alert.dismiss(alert_id, user_id)
+        AuditLog.log(
+            'DISMISS_ALERT',
+            user_id=user_id,
+            entity_type='Alert',
+            entity_id=alert_id,
+            description=f'Alert #{alert_id} for {patient_name} dismissed and moved to history by {user_name} ({user_role.title()})'
+        )
+
+    summary = Alert.get_summary_counts(user=user)
     return jsonify({
         'success': True,
+        'already_dismissed': already_dismissed,
         'message': f'Alert #{alert_id} dismissed successfully and preserved in history.',
         'alert_id': alert_id,
         'status': 'DISMISSED',
         'dismissed_by': user_id,
-        'dismissed_by_name': user_name
+        'dismissed_by_name': user_name,
+        'summary': summary
     })
 
 
@@ -164,13 +184,19 @@ def acknowledge_alert(alert_id):
 @alert_bp.route('/dismiss-all-non-urgent', methods=['POST'])
 @permission_required('acknowledge_alerts')
 def acknowledge_all_non_urgent_alerts():
-    """Acknowledge/Dismiss all active non-urgent alerts."""
+    """Acknowledge/Dismiss all active non-urgent alerts scoped to authenticated user."""
     user = get_current_authenticated_user()
     user_id = user.id if user else 1
+    user_role = getattr(user, 'role', '').lower() if user else ''
 
-    Alert.acknowledge_all_non_urgent(user_id)
-    AuditLog.log('BATCH_DISMISS_NON_URGENT_ALERTS', user_id=user_id, entity_type='Alert', description='All non-urgent alerts dismissed to history')
-    return jsonify({'success': True, 'message': 'All non-urgent alerts dismissed to history.'})
+    Alert.acknowledge_all_non_urgent(user_id, role=user_role)
+    AuditLog.log('BATCH_DISMISS_NON_URGENT_ALERTS', user_id=user_id, entity_type='Alert', description='Assigned non-urgent alerts dismissed to history')
+    summary = Alert.get_summary_counts(user=user)
+    return jsonify({
+        'success': True,
+        'message': 'All non-urgent alerts for your assigned patients have been acknowledged.',
+        'summary': summary
+    })
 
 
 @alert_bp.route('/api/count')
@@ -179,8 +205,15 @@ def alert_count():
     """API: Get count of active (undismissed) alerts by type scoped to authenticated user."""
     user = get_current_authenticated_user()
     counts = Alert.get_count_by_type(user=user)
-    total_active = sum(item.get('count', 0) for item in counts) if counts else 0
-    return jsonify({'success': True, 'data': counts, 'total_active': total_active, 'count': total_active})
+    summary = Alert.get_summary_counts(user=user)
+    total_active = summary['active_count']
+    return jsonify({
+        'success': True,
+        'data': counts,
+        'total_active': total_active,
+        'count': total_active,
+        'summary': summary
+    })
 
 
 # =============================================================
@@ -325,13 +358,104 @@ def acknowledge_emergency_alert(alert_id):
         entity_id=alert_id,
         description=f"CRITICAL Emergency Alert #{alert_id} for {patient_name} dismissed and archived by {user_name} ({user_role.title()})"
     )
+    summary = Alert.get_summary_counts(user=user)
     return jsonify({
         'success': True,
         'message': f'Emergency alert #{alert_id} dismissed successfully.',
         'alert_id': alert_id,
         'status': 'DISMISSED',
         'dismissed_by': user_id,
-        'dismissed_by_name': user_name
+        'dismissed_by_name': user_name,
+        'summary': summary
+    }), 200
+
+
+@alert_bp.route('/transfer/dismiss', methods=['POST', 'PUT'])
+@permission_required('view_alerts')
+def dismiss_transfer_alert():
+    """
+    Persistently dismiss a Ready-to-Transfer popup for the current user WITHOUT approving or altering
+    the underlying transfer request or recommendation status.
+    """
+    user = get_current_authenticated_user()
+    if not user or not getattr(user, 'is_active', True):
+        return jsonify({'success': False, 'error': 'Authentication required'}), 401
+
+    user_id = getattr(user, 'id', getattr(user, 'user_id', None))
+    user_role = (getattr(user, 'role', '') or '').lower()
+    if user_role == 'attendant':
+        return jsonify({'success': False, 'error': 'Access forbidden'}), 403
+
+    data = request.get_json(silent=True) or {}
+    patient_id = data.get('patient_id')
+    rec_id = data.get('recommendation_id')
+    transfer_id = data.get('transfer_id')
+    event_key = (data.get('event_key') or '').strip()
+
+    if not patient_id and rec_id:
+        rec_row = db.execute_query("SELECT patient_id FROM recommendations WHERE recommendation_id = %s", (rec_id,), fetch='one')
+        if rec_row:
+            patient_id = rec_row.get('patient_id')
+    if not patient_id and transfer_id:
+        tf_row = db.execute_query("SELECT patient_id FROM transfers WHERE transfer_id = %s", (transfer_id,), fetch='one')
+        if tf_row:
+            patient_id = tf_row.get('patient_id')
+
+    if not patient_id:
+        return jsonify({'success': False, 'error': 'patient_id, recommendation_id, or transfer_id is required'}), 400
+
+    try:
+        patient_id = int(patient_id)
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'Invalid patient_id'}), 400
+
+    patient = Patient.get_by_id(patient_id)
+    if not patient:
+        return jsonify({'success': False, 'error': f'Patient #{patient_id} not found'}), 404
+
+    if user_role == 'doctor' and patient.get('assigned_doctor') and int(patient.get('assigned_doctor')) != int(user_id):
+        return jsonify({'success': False, 'error': 'Permission denied: You are not assigned to this patient.'}), 403
+    if user_role == 'nurse' and patient.get('assigned_nurse') and int(patient.get('assigned_nurse')) != int(user_id):
+        return jsonify({'success': False, 'error': 'Permission denied: You are not assigned to this patient.'}), 403
+
+    marker_parts = [f"patient:{patient_id}"]
+    if transfer_id:
+        marker_parts.append(f"transfer:{transfer_id}")
+    if rec_id:
+        marker_parts.append(f"rec:{rec_id}")
+    if event_key:
+        marker_parts.append(f"event:{event_key}")
+    marker_msg = "|".join(marker_parts)
+
+    # Mark matching unread transfer-ready notifications for this user read (preserving transfer/rec pending status)
+    if user_id:
+        db.execute_query(
+            """UPDATE notifications
+               SET is_read = 1, read_at = NOW()
+               WHERE user_id = %s AND patient_id = %s AND type = 'transfer'
+                 AND title NOT LIKE '%%TRANSFER APPROVED%%' AND is_read = 0""",
+            (user_id, patient_id)
+        )
+        db.execute_query(
+            """INSERT INTO notifications (user_id, patient_id, type, title, message, is_read, read_at, created_at)
+               VALUES (%s, %s, 'transfer', '[TRANSFER DISMISSED]', %s, 1, NOW(), NOW())""",
+            (user_id, patient_id, marker_msg)
+        )
+
+    AuditLog.log(
+        'DISMISS_TRANSFER_POPUP',
+        user_id=user_id,
+        entity_type='patient',
+        entity_id=patient_id,
+        new_value={'recommendation_id': rec_id, 'transfer_id': transfer_id, 'event_key': event_key},
+        description=f"Ready-to-Transfer notification dismissed by {getattr(user, 'full_name', user_id)} ({user_role}) for patient #{patient_id} without altering transfer status."
+    )
+
+    return jsonify({
+        'success': True,
+        'message': 'Ready-to-Transfer notification dismissed.',
+        'patient_id': patient_id,
+        'event_key': event_key or marker_msg
     }), 200
 
 
@@ -352,13 +476,6 @@ def get_today_tasks():
 
         tasks = []
         task_id = 1
-
-        med_templates = [
-            {'med': 'Meropenem 1g IV', 'route': 'IV Push', 'type': 'Medication', 'priority': 'high', 'due': 'In 15 mins', 'action': 'medication'},
-            {'med': 'Metoprolol Tartrate 25mg', 'route': 'Oral (PO)', 'type': 'Medication', 'priority': 'medium', 'due': 'In 45 mins', 'action': 'medication'},
-            {'med': 'Ceftriaxone 1g IV', 'route': 'IV Push', 'type': 'Medication', 'priority': 'medium', 'due': '14:00 PM', 'action': 'medication'},
-            {'med': 'Pantoprazole 40mg IV', 'route': 'IV Bolus', 'type': 'Medication', 'priority': 'low', 'due': '16:00 PM', 'action': 'medication'}
-        ]
 
         for p in patients:
             p_id = p['patient_id']
@@ -400,24 +517,33 @@ def get_today_tasks():
             })
             task_id += 1
 
-            # 3. Scheduled Medication Task
-            med_info = med_templates[(p_id - 1) % len(med_templates)]
-            tasks.append({
-                'task_id': task_id,
-                'patient_id': p_id,
-                'patient_name': p_name,
-                'bed_number': p_bed,
-                'patient_code': p_code,
-                'title': f'Administer {med_info["med"]}',
-                'category': 'Medication Administration',
-                'priority': med_info['priority'],
-                'due_time': med_info['due'],
-                'action_type': 'medication',
-                'medication_name': med_info['med'],
-                'route': med_info['route'],
-                'status': 'pending'
-            })
-            task_id += 1
+        # 3. Real Medication Orders Schedule (never fabricated templates)
+        if user_role == 'nurse' and user:
+            try:
+                from services.medication_service import MedicationService
+                schedule, sched_err = MedicationService.get_nurse_schedule(user)
+                if not sched_err and schedule:
+                    for item in schedule:
+                        if item.get('due_state') in ('overdue', 'due', 'prn_available'):
+                            tasks.append({
+                                'task_id': task_id,
+                                'order_id': item['order_id'],
+                                'patient_id': item['patient_id'],
+                                'patient_name': item.get('patient_name'),
+                                'bed_number': f"{item.get('ward_type') or 'ICU'}-{item.get('bed_number') or '01'}",
+                                'patient_code': item.get('patient_code') or f"P{item['patient_id']:03d}",
+                                'title': f"Administer {item['medication_name']} ({item['dose']})",
+                                'category': 'Medication Administration',
+                                'priority': 'high' if item.get('due_state') == 'overdue' else 'medium',
+                                'due_time': item.get('scheduled_time') or 'PRN',
+                                'action_type': 'medication',
+                                'medication_name': item['medication_name'],
+                                'route': item['route'],
+                                'status': item.get('due_state', 'due')
+                            })
+                            task_id += 1
+            except Exception:
+                pass
 
         return jsonify({'success': True, 'data': tasks, 'count': len(tasks)})
     except Exception as e:
@@ -425,46 +551,30 @@ def get_today_tasks():
 
 
 @alert_bp.route('/api/medication/administer', methods=['POST'])
-@permission_required('record_vitals')
+@role_required('nurse')
 def record_medication_admin():
-    """Record medication administration for a patient."""
+    """Legacy endpoint hardened: requires valid authorized order_id and routes through MedicationService MAR."""
     user = get_current_authenticated_user()
-    user_id = user.id if user else 1
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
+    if not data.get('order_id'):
+        return jsonify({
+            'success': False,
+            'error': 'An authorized medication order_id is required to record MAR administration.'
+        }), 400
 
-    patient_id = data.get('patient_id')
-    medication_name = data.get('medication_name', '').strip()
-    dosage = data.get('dosage', '').strip()
-    route = data.get('route', 'IV Push')
-    notes = data.get('notes', '')
-
-    if not patient_id or not medication_name:
-        return jsonify({'success': False, 'error': 'Patient ID and medication name are required.'}), 400
-
-    # Verify patient exists
-    patient = Patient.get_by_id(patient_id)
-    if not patient:
-        return jsonify({'success': False, 'error': f'Patient #{patient_id} not found.'}), 404
-
-    # Log into audit_logs and notifications
-    AuditLog.log(
-        'ADMINISTER_MEDICATION', user_id=user_id, entity_type='Patient', entity_id=patient_id,
-        description=f'Administered {medication_name} ({dosage}, {route}) to Patient {patient["name"]} (#{patient["patient_code"]}). Notes: {notes}'
-    )
+    from services.medication_service import MedicationService
+    payload = dict(data)
+    if 'actual_dose' not in payload and payload.get('dosage'):
+        payload['actual_dose'] = payload.get('dosage')
+    mar, err = MedicationService.record_mar(payload, user, forced_status='administered')
+    if err:
+        return jsonify(err[0]), err[1]
 
     return jsonify({
         'success': True,
-        'message': f'Medication {medication_name} recorded as administered successfully.',
-        'data': {
-            'patient_id': patient_id,
-            'patient_name': patient['name'],
-            'medication_name': medication_name,
-            'dosage': dosage,
-            'route': route,
-            'administered_by': getattr(user, 'full_name', 'Sr. Nurse Priya') if user else 'Sr. Nurse Priya',
-            'status': 'Administered'
-        }
-    })
+        'message': f"Medication {mar.get('medication_name')} recorded as administered successfully.",
+        'data': mar
+    }), 201
 
 
 @alert_bp.route('/api/io/record', methods=['POST'])

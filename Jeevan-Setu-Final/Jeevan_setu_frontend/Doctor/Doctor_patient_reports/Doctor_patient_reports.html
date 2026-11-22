@@ -185,14 +185,6 @@
               <span>All Patients</span>
             </a>
           </li>
-          <li>
-            <a href="../Doctor_patient_search/Doctor_patient_search.html" data-page="patient_search"
-              class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
-              <span
-                class="material-symbols-outlined mr-3 text-[20px] text-slate-400 group-hover:text-cyan-400 transition-colors">search</span>
-              <span>Patient Search</span>
-            </a>
-          </li>
         </ul>
       </div>
 
@@ -200,6 +192,14 @@
       <div>
         <p class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">CLINICAL TOOLS</p>
         <ul class="space-y-1">
+          <li>
+            <a href="../Doctor_patient_summary_ai/Doctor_patient_summary_ai.html" data-page="patient_summary_ai"
+              class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
+              <span
+                class="material-symbols-outlined mr-3 text-[20px] text-slate-400 group-hover:text-cyan-400 transition-colors">psychology</span>
+              <span>Clinical Assistant</span>
+            </a>
+          </li>
           <li>
             <a href="../Doctor_ews_calculator/Doctor_ews_calculator.html" data-page="ews_calculator"
               class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
@@ -223,14 +223,6 @@
               <span
                 class="material-symbols-outlined mr-3 text-[20px] text-slate-400 group-hover:text-cyan-400 transition-colors">trending_up</span>
               <span>EWS Trends</span>
-            </a>
-          </li>
-          <li>
-            <a href="../Doctor_patient_summary_ai/Doctor_patient_summary_ai.html" data-page="patient_summary_ai"
-              class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
-              <span
-                class="material-symbols-outlined mr-3 text-[20px] text-slate-400 group-hover:text-cyan-400 transition-colors">psychology</span>
-              <span>Clinical Assistant</span>
             </a>
           </li>
         </ul>
@@ -276,22 +268,6 @@
               class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg bg-white/10 text-cyan-400 font-semibold border-l-4 border-cyan-400 transition-all group text-sm">
               <span class="material-symbols-outlined mr-3 text-[20px] text-cyan-400">description</span>
               <span>Patient Reports</span>
-            </a>
-          </li>
-          <li>
-            <a href="../Doctor_transfer_reports/Doctor_transfer_reports.html" data-page="transfer_reports"
-              class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
-              <span
-                class="material-symbols-outlined mr-3 text-[20px] text-slate-400 group-hover:text-cyan-400 transition-colors">summarize</span>
-              <span>Transfer Reports</span>
-            </a>
-          </li>
-          <li>
-            <a href="../Doctor_audit_logs/Doctor_audit_logs.html" data-page="audit_logs"
-              class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
-              <span
-                class="material-symbols-outlined mr-3 text-[20px] text-slate-400 group-hover:text-cyan-400 transition-colors">verified_user</span>
-              <span>Audit Logs</span>
             </a>
           </li>
         </ul>
@@ -650,25 +626,47 @@
     let selectedPatientIds = new Set();
     let currentUnitFilter = 'all';
 
-    // Authentication Helper
-    let cachedAuthToken = localStorage.getItem('jeevan_setu_token') || sessionStorage.getItem('jeevan_setu_token') || '';
+    // Authentication Helper (strictly Doctor role-scoped)
+    function getDoctorAuthToken() {
+      if (window.JeevanSetuPortalHeader && typeof window.JeevanSetuPortalHeader.getPortalToken === 'function') {
+        return window.JeevanSetuPortalHeader.getPortalToken('doctor');
+      }
+      const check = (t) => {
+        if (!t || typeof t !== 'string' || t.split('.').length !== 3) return null;
+        try {
+          const p = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+          if (p && p.exp && Date.now() >= p.exp * 1000) return null;
+          return String(p.role || '').toLowerCase() === 'doctor' ? t : null;
+        } catch (e) { return null; }
+      };
+      for (const s of [localStorage, sessionStorage]) {
+        for (const k of ['jeevan_setu_doctor_token', 'jeevan_setu_token', 'token']) {
+          const t = check(s.getItem(k));
+          if (t) return t;
+        }
+      }
+      return '';
+    }
 
     function getAuthHeaders() {
-      const token = cachedAuthToken || localStorage.getItem('jeevan_setu_token') || sessionStorage.getItem('jeevan_setu_token') || '';
+      const token = getDoctorAuthToken();
       const headers = { 'Content-Type': 'application/json' };
       if (token) headers['Authorization'] = `Bearer ${token}`;
       return headers;
     }
 
     async function ensureAuthToken() {
-      let token = localStorage.getItem('jeevan_setu_token') || localStorage.getItem('token') || sessionStorage.getItem('jeevan_setu_token');
-      return token || '';
+      return getDoctorAuthToken();
     }
 
     function logoutDoctor() {
-      localStorage.removeItem('jeevan_setu_token');
-      sessionStorage.removeItem('jeevan_setu_token');
-      localStorage.removeItem('jeevan_setu_user');
+      if (typeof window.handleDoctorLogout === 'function') {
+        window.handleDoctorLogout();
+        return;
+      }
+      if (window.JeevanSetuPortalHeader && typeof window.JeevanSetuPortalHeader.clearPortalSession === 'function') {
+        window.JeevanSetuPortalHeader.clearPortalSession('doctor');
+      }
       window.location.href = '../../Login/Login.html';
     }
 
@@ -716,12 +714,17 @@
     });
 
     function loadUserInfo() {
+      if (window.syncLiveDoctorHeader) {
+        window.syncLiveDoctorHeader();
+      }
       try {
-        const userJson = localStorage.getItem('jeevan_setu_user') || sessionStorage.getItem('jeevan_setu_user');
-        if (userJson) {
-          const user = JSON.parse(userJson);
-          const fullName = user.full_name || user.username || 'Dr. Doctor';
-          const roleTitle = user.specialty || user.designation || (user.role === 'doctor' ? 'Consultant Intensivist' : 'Doctor');
+        const user = window.JeevanSetuPortalHeader
+          ? window.JeevanSetuPortalHeader.getStoredPortalUser('doctor')
+          : JSON.parse(localStorage.getItem('jeevan_setu_user') || sessionStorage.getItem('jeevan_setu_user') || 'null');
+        if (user) {
+          const rawName = user.full_name || user.username || 'Doctor';
+          const fullName = /^dr\.?\s/i.test(rawName) ? rawName : `Dr. ${rawName}`;
+          const roleTitle = (user.doctor_details && user.doctor_details.specialization) || user.specialization || user.department || 'Consultant Intensivist';
 
           const sideName = document.getElementById('sidebar-doctor-name');
           const topName = document.getElementById('top-doctor-name');
@@ -734,7 +737,7 @@
           if (sideRole) sideRole.textContent = roleTitle;
           if (topRole) topRole.textContent = roleTitle;
 
-          const initials = fullName.replace(/^Dr\.\s+/i, '').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+          const initials = fullName.replace(/^Dr\.?\s+/i, '').split(/\s+/).filter(Boolean).map(n => n[0]).join('').substring(0, 2).toUpperCase();
           if (initialsEl) initialsEl.textContent = initials || 'DR';
         }
       } catch (e) {
@@ -777,6 +780,15 @@
 
         const statTotal = document.getElementById('stat-total-patients');
         if (statTotal) statTotal.textContent = allPatients.length;
+
+        // Honor optional ?patient_id= deep link from Quick Actions when patient belongs to this doctor
+        const preselectPid = new URLSearchParams(window.location.search).get('patient_id');
+        if (preselectPid && Array.isArray(allPatients)) {
+          const match = allPatients.find(p => String(p.patient_id) === String(preselectPid));
+          if (match) {
+            selectedPatientIds.add(match.patient_id);
+          }
+        }
         applyFilters();
       } catch (err) {
         console.error('Error fetching patients:', err);
@@ -1541,6 +1553,7 @@
     }
   </script>
   <script src="../global_alert_manager.js"></script>
+  <script src="/static/js/portal_header.js"></script>
   <script src="../doctor_sidebar.js"></script>
 </body>
 

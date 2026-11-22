@@ -627,27 +627,21 @@
     }
 
     function getAuthToken() {
-      if (typeof window.getAdminAuthToken === 'function') {
-        const t = window.getAdminAuthToken();
-        if (t) return t;
-      }
-      return (
-        localStorage.getItem('jeevan_setu_token') ||
-        sessionStorage.getItem('jeevan_setu_token') ||
-        localStorage.getItem('token') ||
-        sessionStorage.getItem('token') ||
-        ''
-      );
+      return typeof window.getAdminAuthToken === 'function' ? window.getAdminAuthToken() : '';
     }
 
     function getAuthHeaders(extra = {}) {
       if (typeof window.getAdminAuthHeaders === 'function') {
         return window.getAdminAuthHeaders(extra);
       }
-      const token = getAuthToken();
-      const headers = { 'Content-Type': 'application/json', ...extra };
-      if (token) headers['Authorization'] = 'Bearer ' + token;
-      return headers;
+      return { 'Content-Type': 'application/json', ...extra };
+    }
+
+    async function ensureHeaders(extra = {}) {
+      if (typeof window.resolveAdminAuthHeaders === 'function') {
+        return await window.resolveAdminAuthHeaders(extra);
+      }
+      return getAuthHeaders(extra);
     }
 
     function showToast(message, type = 'success') {
@@ -700,9 +694,10 @@
 
       const errBanner = document.getElementById('global-error-banner');
       try {
+        const hdrs = await ensureHeaders();
         const [resWards, resBeds] = await Promise.all([
-          fetch(WARDS_API, { headers: getAuthHeaders() }),
-          fetch(BEDS_API, { headers: getAuthHeaders() })
+          fetch(WARDS_API, { headers: hdrs }),
+          fetch(BEDS_API, { headers: hdrs })
         ]);
 
         if (!resWards.ok || !resBeds.ok) {
@@ -1221,7 +1216,8 @@
           // Load admitted patients for allocation dropdown
           let patientOptions = '<option value="">Select admitted patient...</option>';
           try {
-            const pRes = await fetch(`${PATIENTS_API}?status=admitted&limit=100`, { headers: getAuthHeaders() });
+            const pHeaders = await ensureHeaders();
+            const pRes = await fetch(`${PATIENTS_API}?status=admitted&limit=500`, { headers: pHeaders });
             if (pRes.ok) {
               const pJson = await pRes.json();
               const plist = Array.isArray(pJson.data) ? pJson.data : (Array.isArray(pJson.patients) ? pJson.patients : []);

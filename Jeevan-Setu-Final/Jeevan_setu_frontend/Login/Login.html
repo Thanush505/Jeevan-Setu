@@ -1,125 +1,492 @@
-<!DOCTYPE html><html lang="en"><head>
-  <link rel="icon" type="image/png" href="/assets/jeevan_setu_logo.png"><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "on-primary": "#ffffff", "on-secondary-container": "#004666", "on-primary-fixed-variant": "#003ea8", "on-tertiary-fixed-variant": "#38485d", "error": "#ba1a1a", "secondary-fixed": "#c9e6ff", "tertiary-container": "#5e6e85", "inverse-surface": "#263143", "surface-bright": "#f9f9ff", "on-tertiary": "#ffffff", "outline-variant": "#c3c6d7", "surface-container-highest": "#d8e3fb", "tertiary-container": "#5e6e85", "tertiary-fixed": "#d3e4fe", "on-surface-variant": "#434655", "surface-container-lowest": "#ffffff", "on-secondary": "#ffffff", "inverse-on-surface": "#ecf1ff", "surface": "#f9f9ff", "primary": "#004ac6", "primary-fixed-dim": "#b4c5ff", "on-tertiary-container": "#e9f0ff", "on-background": "#111c2d", "on-error": "#ffffff", "secondary-container": "#39b8fd", "background": "#f9f9ff", "surface-container": "#e7eeff", "surface-dim": "#cfdaf2", "inverse-primary": "#b4c5ff", "surface-container-high": "#dee8ff", "outline": "#737686", "surface-container-low": "#f0f3ff", "on-secondary-fixed-variant": "#004c6e", "on-primary-fixed": "#00174b", "on-surface": "#111c2d", "primary-fixed": "#dbe1ff", "on-tertiary-fixed": "#0b1c30", "on-primary-container": "#eeefff", "surface-tint": "#0053db", "secondary": "#006591", "tertiary": "#46566c", "primary-container": "#2563eb", "on-secondary-fixed": "#001e2f", "surface-variant": "#d8e3fb", "error-container": "#ffdad6", "tertiary-fixed-dim": "#b7c8e1", "on-error-container": "#93000a", "secondary-fixed-dim": "#89ceff" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "xs": "4px", "sm": "8px", "lg": "24px", "base": "4px", "gutter": "16px", "md": "16px", "xl": "32px", "margin-mobile": "16px", "margin-desktop": "32px" }, "fontFamily": { "headline-md": ["Poppins"], "body-lg": ["Inter"], "headline-sm": ["Poppins"], "body-sm": ["Inter"], "headline-lg": ["Poppins"], "label-sm": ["Inter"], "body-md": ["Inter"], "display": ["Poppins"], "headline-lg-mobile": ["Poppins"], "label-md": ["Inter"] }, "fontSize": { "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "500" }], "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }], "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "500" }], "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }], "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "600" }], "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }], "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }], "display": ["48px", { "lineHeight": "1.2", "letterSpacing": "-0.02em", "fontWeight": "600" }], "headline-lg-mobile": ["28px", { "lineHeight": "36px", "fontWeight": "600" }], "label-md": ["14px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "600" }] } } } };</script>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;family=Poppins:wght@100..900&amp;display=swap" rel="stylesheet"></head><body class="bg-background font-body-md text-on-background min-h-screen flex flex-col"><header class="w-full py-xl px-margin-desktop flex justify-center items-center"><div class="flex items-center gap-sm"><div class="w-10 h-10 rounded-lg flex items-center justify-center overflow-hidden"><img src="/assets/jeevan_setu_logo.png" onerror="this.onerror=null; this.src='../assets/jeevan_setu_logo.png';" alt="Jeevan Setu Logo" class="w-full h-full object-contain"></div><span class="font-headline-lg text-headline-lg text-primary tracking-tight">Jeevan Setu</span></div></header><main class="flex-1 flex items-center justify-center px-margin-mobile"><div class="flex flex-col w-full items-center justify-center min-h-[calc(100vh-144px)] py-xl relative overflow-hidden">
-<div class="absolute inset-0 bg-gradient-to-br from-surface via-surface-container-low to-surface opacity-80 pointer-events-none"></div>
-<div class="absolute top-0 right-0 w-[600px] h-[600px] bg-primary/5 rounded-full blur-[100px] translate-x-1/3 -translate-y-1/3 pointer-events-none"></div>
-<div class="absolute bottom-0 left-0 w-[500px] h-[500px] bg-secondary/5 rounded-full blur-[80px] -translate-x-1/3 translate-y-1/3 pointer-events-none"></div>
-<div class="w-full max-w-md relative z-10 animate-fade-in-up">
-<div class="bg-surface-container-lowest shadow-xl rounded-xl p-lg md:p-xl flex flex-col gap-lg">
-<div class="flex flex-col items-center text-center">
-<div class="w-16 h-16 rounded-xl shadow-sm mb-sm overflow-hidden bg-surface">
-<img alt="Jeevan Setu Logo" class="w-full h-full object-contain p-1" src="/assets/jeevan_setu_logo.png" onerror="this.onerror=null; this.src='../assets/jeevan_setu_logo.png';">
-</div>
-<h1 class="font-headline-lg text-headline-lg text-on-surface mb-xs">Welcome Back</h1>
-<p class="font-body-md text-body-md text-on-surface-variant">Log in to access your secure workspace.</p>
-</div>
-<div class="bg-surface-container p-sm rounded-lg flex gap-xs w-full mb-xs">
-<button type="button" id="tab-clinical" class="flex-1 py-sm px-md rounded-md bg-surface-container-lowest shadow-sm font-label-md text-label-md text-primary transition-all">Clinical</button>
-<button type="button" id="tab-admin" class="flex-1 py-sm px-md rounded-md hover:bg-surface-container-high font-label-md text-label-md text-on-surface-variant transition-all">Administrative</button>
-</div>
-<div id="clinical-role-container" class="flex flex-col gap-xs mb-xs animate-fade-in-up">
-  <p class="font-label-sm text-label-sm text-on-surface-variant ml-xs">Select Clinical Role</p>
-  <div class="flex gap-sm px-xs">
-    <label class="flex-1 flex items-center gap-xs p-sm rounded-lg border border-outline-variant/30 bg-surface-container-low cursor-pointer hover:bg-surface-container-high transition-all group">
-      <input type="radio" name="clinical-role" value="doctor" class="accent-primary w-4 h-4" checked="">
-      <span class="font-label-md text-label-md text-on-surface-variant group-hover:text-on-surface">Doctor</span>
-    </label>
-    <label class="flex-1 flex items-center gap-xs p-sm rounded-lg border border-outline-variant/30 bg-surface-container-low cursor-pointer hover:bg-surface-container-high transition-all group">
-      <input type="radio" name="clinical-role" value="nurse" class="accent-primary w-4 h-4">
-      <span class="font-label-md text-label-md text-on-surface-variant group-hover:text-on-surface">Nurse</span>
-    </label>
-  </div>
-</div>
+<!DOCTYPE html>
+<html lang="en" class="h-full">
 
-<!-- Quick Demo Credentials Selector -->
-<div class="mb-xs p-2.5 rounded-lg bg-blue-50/70 border border-blue-100 flex flex-col gap-1.5">
-  <span class="text-[11px] font-semibold text-blue-900 flex items-center gap-1">
-    <span class="material-symbols-outlined text-[14px]">key</span> Demo Quick Fill:
-  </span>
-  <div class="grid grid-cols-3 gap-1.5">
-    <button type="button" onclick="fillDemo('dr_mehta', 'Doctor@123', 'doctor')" class="px-2 py-1 text-xs bg-white hover:bg-blue-600 hover:text-white text-blue-800 font-medium rounded border border-blue-200 transition-all text-center truncate">👨‍⚕️ Doctor</button>
-    <button type="button" onclick="fillDemo('nurse_priya', 'Nurse@123', 'nurse')" class="px-2 py-1 text-xs bg-white hover:bg-blue-600 hover:text-white text-blue-800 font-medium rounded border border-blue-200 transition-all text-center truncate">👩‍⚕️ Nurse</button>
-    <button type="button" onclick="fillDemo('admin_js', 'Admin@123', 'admin')" class="px-2 py-1 text-xs bg-white hover:bg-blue-600 hover:text-white text-blue-800 font-medium rounded border border-blue-200 transition-all text-center truncate">🛡️ Admin</button>
-  </div>
-</div>
+<head>
+  <link rel="icon" type="image/png" href="/assets/jeevan_setu_logo.png">
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <style>
+    @layer base {
 
-{% with messages = get_flashed_messages(with_categories=true) %}
-  {% if messages %}
-    <div class="flex flex-col gap-1 mb-xs">
-      {% for category, message in messages %}
-        <div class="p-2 rounded-lg text-xs font-medium {% if category == 'error' %}bg-red-50 text-red-700 border border-red-200{% elif category == 'success' %}bg-emerald-50 text-emerald-700 border border-emerald-200{% else %}bg-blue-50 text-blue-700 border border-blue-200{% endif %}">
-          {{ message }}
-        </div>
-      {% endfor %}
-    </div>
-  {% endif %}
-{% endwith %}
-
-<form class="flex flex-col gap-md" method="POST" action="/auth/login" id="login-form">
-<div class="flex flex-col gap-xs relative">
-<label class="font-label-sm text-label-sm text-on-surface-variant" for="username">Email or Employee ID</label>
-<div class="relative flex items-center">
-<span class="material-symbols-outlined absolute left-sm text-outline-variant pointer-events-none select-none">person</span>
-<input class="w-full pl-xl pr-md py-sm bg-surface-container-lowest text-on-surface font-body-md text-body-md outline-none border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all" id="username" name="username" placeholder="Enter credentials" required="" type="text">
-</div>
-</div>
-<div class="flex flex-col gap-xs relative">
-<label class="font-label-sm text-label-sm text-on-surface-variant" for="password">Password</label>
-<div class="relative flex items-center">
-<span class="material-symbols-outlined absolute left-sm text-outline-variant pointer-events-none select-none">lock</span>
-<input class="w-full pl-xl pr-md py-sm bg-surface-container-lowest text-on-surface font-body-md text-body-md outline-none border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all" id="password" name="password" placeholder="Enter password" required="" type="password">
-<button class="absolute right-sm text-outline-variant hover:text-on-surface-variant transition-colors" onclick="const p = document.getElementById('password'); p.type = p.type === 'password' ? 'text' : 'password'; this.innerText = p.type === 'password' ? 'visibility_off' : 'visibility'" type="button">
-<span class="material-symbols-outlined">visibility_off</span>
-</button>
-</div>
-</div>
-<div class="flex items-center justify-between mt-xs">
-<label class="flex items-center gap-xs cursor-pointer group">
-<input class="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary/20 cursor-pointer accent-primary" type="checkbox">
-<span class="font-body-sm text-body-sm text-on-surface-variant group-hover:text-on-surface transition-colors">Remember me</span>
-</label>
-<a class="font-label-sm text-label-sm text-primary hover:text-primary-fixed-variant hover:underline transition-all" href="#">Forgot Password?</a>
-</div>
-<button class="mt-sm w-full py-md px-lg bg-primary text-on-primary font-label-md text-label-md rounded-lg shadow-sm hover:shadow-md hover:bg-on-primary-fixed-variant transition-all active:scale-[0.98] flex items-center justify-center gap-sm relative overflow-hidden group" type="submit">
-<span class="relative z-10">Sign In Securely</span>
-<span class="material-symbols-outlined relative z-10 text-[18px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
-<div class="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out"></div>
-</button>
-</form>
-<div class="mt-lg pt-lg border-t border-outline-variant/30 flex flex-col items-center gap-sm">
-<div class="flex items-center gap-xs text-tertiary">
-<span class="material-symbols-outlined text-[16px]">verified_user</span>
-
-</div>
-<div class="flex gap-md font-label-sm text-label-sm text-outline">
-<a class="hover:text-on-surface-variant transition-colors" href="#">Help &amp; Support</a>
-<span class="">•</span>
-<a class="hover:text-on-surface-variant transition-colors" href="#">Privacy Policy</a>
-</div>
-</div>
-</div>
-</div>
-<div class="absolute inset-0 bg-surface/80 backdrop-blur-sm z-50 hidden flex-col items-center justify-center" id="loading-overlay">
-<div class="w-12 h-12 border-4 border-surface-container-high border-t-primary rounded-full animate-spin"></div>
-<p class="mt-md font-label-md text-label-md text-on-surface">Authenticating...</p>
-</div>
-<style>
-    @keyframes fadeInUp {
-      from {
-        opacity: 0;
-        transform: translateY(20px);
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
       }
-      to {
-        opacity: 1;
-        transform: translateY(0);
+
+      body {
+        overflow-x: hidden;
+        overflow-y: auto;
+      }
+
+      main>:first-child {
+        margin-top: 0 !important;
+      }
+
+      main>:last-child {
+        margin-bottom: 0 !important;
       }
     }
-    .animate-fade-in-up {
-      animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+
+    @media (max-height: 820px) {
+      .login-main-wrap {
+        padding-top: 8px !important;
+        padding-bottom: 8px !important;
+      }
+
+      .login-card {
+        padding: 20px 24px !important;
+        gap: 14px !important;
+      }
+
+      .login-brand-row {
+        margin-bottom: 6px !important;
+      }
+
+      .login-brand-logo {
+        width: 34px !important;
+        height: 34px !important;
+      }
+
+      .login-footer-wrap {
+        padding-top: 8px !important;
+        padding-bottom: 10px !important;
+      }
+    }
+
+    @media (max-height: 680px) {
+      .login-card {
+        padding: 16px 20px !important;
+        gap: 10px !important;
+      }
+
+      .login-card-footer {
+        margin-top: 4px !important;
+        padding-top: 10px !important;
+      }
+    }
+
+    /* Subtle layered ICU healthcare background (kept visually subdued at ~12-16% visibility) */
+    .login-bg-photo {
+      background-image: url('/assets/login_healthcare_bg.jpg'), url('../assets/login_healthcare_bg.jpg');
+      background-size: cover;
+      background-position: center center;
+      background-repeat: no-repeat;
+      opacity: 0.16;
+      filter: blur(1px) saturate(0.85);
+      transform: scale(1.02);
+    }
+
+    /* .login-bg-overlay {
+      background:
+        radial-gradient(circle at 80% 15%, rgba(37, 99, 235, 0.14) 0%, transparent 50%),
+        radial-gradient(circle at 20% 85%, rgba(57, 184, 253, 0.08) 0%, transparent 45%),
+        linear-gradient(165deg, rgba(7, 13, 24, 0.72) 0%, rgba(10, 22, 42, 0.62) 50%, rgba(5, 10, 20, 0.84) 100%);
+    } */
+
+    /* Theme-matched Dark Navy + Jeevan Setu Blue Custom Demo Dropdowns */
+    .js-native-select-hidden {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      padding: 0 !important;
+      margin: -1px !important;
+      overflow: hidden !important;
+      clip: rect(0, 0, 0, 0) !important;
+      white-space: nowrap !important;
+      border: 0 !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    select.demo-role-select:not(.js-native-select-hidden) {
+      background-color: #0b1528;
+      color: #f1f5f9;
+      border: 1px solid #1e3a5f;
+      border-radius: 0.5rem;
+      font-family: 'Inter', sans-serif;
+    }
+
+    select.demo-role-select:not(.js-native-select-hidden) option {
+      background-color: #0b1528;
+      color: #f1f5f9;
+    }
+
+    .js-dropdown {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .js-dropdown-trigger {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.35rem;
+      width: 100%;
+      min-width: 0;
+      min-height: 36px;
+      padding: 0.4375rem 0.625rem;
+      background: linear-gradient(180deg, #0f1c34 0%, #0b1528 100%);
+      color: #e2e8f0;
+      border: 1px solid rgba(59, 130, 246, 0.32);
+      border-radius: 0.5rem;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      line-height: 1.25;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: 0 2px 6px -1px rgba(2, 6, 23, 0.35);
+      transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
+    }
+
+    .js-dropdown-trigger:hover:not(:disabled) {
+      background: linear-gradient(180deg, #162849 0%, #0f1d36 100%);
+      border-color: rgba(59, 130, 246, 0.68);
+      color: #ffffff;
+    }
+
+    .js-dropdown-trigger.has-selection {
+      background: linear-gradient(180deg, #12264a 0%, #0d1d3a 100%);
+      border-color: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.25), 0 3px 10px -2px rgba(0, 74, 198, 0.4);
+    }
+
+    .js-dropdown-trigger:focus-visible,
+    .js-dropdown-trigger.is-open {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.24);
+      color: #ffffff;
+    }
+
+    .js-dropdown-trigger.is-disabled,
+    .js-dropdown-trigger:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+    }
+
+    .js-dropdown-label {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .js-dropdown-arrow {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #93c5fd;
+      transition: transform 0.18s ease, color 0.15s ease;
+    }
+
+    .js-dropdown-trigger.is-open .js-dropdown-arrow {
+      transform: rotate(180deg);
+      color: #60a5fa;
+    }
+
+    .js-dropdown-menu {
+      position: fixed;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 6px;
+      min-width: 240px;
+      background: linear-gradient(180deg, #0f1b33 0%, #0a1324 100%);
+      border: 1px solid rgba(59, 130, 246, 0.38);
+      border-radius: 0.625rem;
+      box-shadow: 0 20px 44px -10px rgba(2, 6, 23, 0.85), 0 0 0 1px rgba(37, 99, 235, 0.14);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .js-dropdown-menu::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .js-dropdown-menu::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+      border-radius: 9999px;
+    }
+
+    .js-dropdown-menu::-webkit-scrollbar-thumb {
+      background: rgba(59, 130, 246, 0.45);
+      border-radius: 9999px;
+    }
+
+    .js-dropdown-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      width: 100%;
+      padding: 0.5rem 0.6875rem;
+      border: 1px solid transparent;
+      border-radius: 0.45rem;
+      background: transparent;
+      color: #cbd5e1;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 500;
+      line-height: 1.35;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .js-dropdown-option:hover:not(:disabled),
+    .js-dropdown-option:focus-visible {
+      outline: none;
+      background-color: rgba(37, 99, 235, 0.18);
+      border-color: rgba(59, 130, 246, 0.28);
+      color: #ffffff;
+    }
+
+    .js-dropdown-option.is-selected {
+      background-color: rgba(37, 99, 235, 0.26);
+      border-color: rgba(96, 165, 250, 0.45);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .js-dropdown-option.is-disabled,
+    .js-dropdown-option:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .js-dropdown-option-text {
+      flex: 1 1 auto;
+      min-width: 0;
+      white-space: normal;
+      word-break: break-word;
+    }
+
+    .js-dropdown-option-check {
+      display: inline-flex;
+      align-items: center;
+      color: #60a5fa;
+      flex-shrink: 0;
+    }
+
+    .js-dropdown-empty {
+      padding: 0.625rem 0.75rem;
+      text-align: center;
+      font-size: 0.75rem;
+      color: #94a3b8;
+    }
+
+    @media (max-width: 440px) {
+      .js-dropdown-trigger {
+        padding: 0.4rem 0.425rem;
+        gap: 0.2rem;
+        font-size: 0.6875rem;
+      }
+
+      .js-dropdown-arrow svg {
+        width: 13px;
+        height: 13px;
+      }
     }
   </style>
-</div></main><footer class="py-lg text-center"><p class="font-body-sm text-label-sm text-outline">Secure Healthcare Gateway • HIPAA Compliant</p></footer>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script
+    id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "on-primary": "#ffffff", "on-secondary-container": "#004666", "on-primary-fixed-variant": "#003ea8", "on-tertiary-fixed-variant": "#38485d", "error": "#ba1a1a", "secondary-fixed": "#c9e6ff", "tertiary-container": "#5e6e85", "inverse-surface": "#263143", "surface-bright": "#f9f9ff", "on-tertiary": "#ffffff", "outline-variant": "#c3c6d7", "surface-container-highest": "#d8e3fb", "tertiary-container": "#5e6e85", "tertiary-fixed": "#d3e4fe", "on-surface-variant": "#434655", "surface-container-lowest": "#ffffff", "on-secondary": "#ffffff", "inverse-on-surface": "#ecf1ff", "surface": "#f9f9ff", "primary": "#004ac6", "primary-fixed-dim": "#b4c5ff", "on-tertiary-container": "#e9f0ff", "on-background": "#111c2d", "on-error": "#ffffff", "secondary-container": "#39b8fd", "background": "#f9f9ff", "surface-container": "#e7eeff", "surface-dim": "#cfdaf2", "inverse-primary": "#b4c5ff", "surface-container-high": "#dee8ff", "outline": "#737686", "surface-container-low": "#f0f3ff", "on-secondary-fixed-variant": "#004c6e", "on-primary-fixed": "#00174b", "on-surface": "#111c2d", "primary-fixed": "#dbe1ff", "on-tertiary-fixed": "#0b1c30", "on-primary-container": "#eeefff", "surface-tint": "#0053db", "secondary": "#006591", "tertiary": "#46566c", "primary-container": "#2563eb", "on-secondary-fixed": "#001e2f", "surface-variant": "#d8e3fb", "error-container": "#ffdad6", "tertiary-fixed-dim": "#b7c8e1", "on-error-container": "#93000a", "secondary-fixed-dim": "#89ceff" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "xs": "4px", "sm": "8px", "lg": "24px", "base": "4px", "gutter": "16px", "md": "16px", "xl": "32px", "margin-mobile": "16px", "margin-desktop": "32px" }, "fontFamily": { "headline-md": ["Poppins"], "body-lg": ["Inter"], "headline-sm": ["Poppins"], "body-sm": ["Inter"], "headline-lg": ["Poppins"], "label-sm": ["Inter"], "body-md": ["Inter"], "display": ["Poppins"], "headline-lg-mobile": ["Poppins"], "label-md": ["Inter"] }, "fontSize": { "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "500" }], "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }], "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "500" }], "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }], "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "600" }], "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }], "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }], "display": ["48px", { "lineHeight": "1.2", "letterSpacing": "-0.02em", "fontWeight": "600" }], "headline-lg-mobile": ["28px", { "lineHeight": "36px", "fontWeight": "600" }], "label-md": ["14px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "600" }] } } } };</script>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+    rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;family=Poppins:wght@100..900&amp;display=swap"
+    rel="stylesheet">
+</head>
+
+<body class="bg-[#070d18] font-body-md text-on-background min-h-screen flex flex-col relative">
+  <div aria-hidden="true" class="fixed inset-0 pointer-events-none z-0 overflow-hidden bg-[#070d18]">
+    <div class="login-bg-photo absolute inset-0"></div>
+    <div class="login-bg-overlay absolute inset-0"></div>
+  </div>
+  <main class="relative z-10 flex-1 flex items-center justify-center px-margin-mobile">
+    <div class="login-main-wrap flex flex-col w-full items-center justify-center py-4 sm:py-6">
+      <div class="w-full max-w-md relative z-10 animate-fade-in-up">
+        <div
+          class="login-card bg-surface-container-lowest shadow-2xl border border-slate-200/20 rounded-xl p-5 sm:p-6 md:p-7 flex flex-col gap-4 sm:gap-5">
+          <div class="flex flex-col items-center text-center">
+            <div class="login-brand-row flex items-center justify-center gap-2.5 mb-2.5">
+              <div
+                class="login-brand-logo w-9 h-9 sm:w-10 sm:h-10 rounded-xl shadow-sm overflow-hidden bg-surface border border-blue-100 shrink-0 flex items-center justify-center">
+                <img alt="Jeevan Setu Logo" class="w-full h-full object-contain p-1" src="/assets/jeevan_setu_logo.png"
+                  onerror="this.onerror=null; this.src='../assets/jeevan_setu_logo.png';">
+              </div>
+              <span
+                class="font-headline-lg text-[22px] sm:text-[26px] font-bold text-primary tracking-tight leading-none">Jeevan
+                Setu</span>
+            </div>
+            <h1 class="font-headline-lg text-[24px] sm:text-headline-lg text-on-surface mb-1">Welcome</h1>
+            <p class="font-body-sm sm:font-body-md text-body-sm sm:text-body-md text-on-surface-variant">Log in to
+              access your secure workspace.</p>
+          </div>
+          <div class="bg-surface-container p-sm rounded-lg flex gap-xs w-full">
+            <button type="button" id="tab-clinical"
+              class="flex-1 py-sm px-md rounded-md bg-surface-container-lowest shadow-sm font-label-md text-label-md text-primary transition-all">Clinical</button>
+            <button type="button" id="tab-admin"
+              class="flex-1 py-sm px-md rounded-md hover:bg-surface-container-high font-label-md text-label-md text-on-surface-variant transition-all">Administrative</button>
+          </div>
+
+          <!-- Quick Demo Credentials Selector (Three Independent Role Dropdowns) -->
+          <div id="demo-quick-fill-box"
+            class="p-2.5 rounded-lg bg-blue-50/75 border border-blue-200/80 flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold text-blue-950 flex items-center gap-1">
+                <span class="material-symbols-outlined text-[14px] text-primary">key</span> Demo Quick Fill:
+              </span>
+              <span id="demo-role-count" class="text-[10px] font-semibold text-primary">Loading accounts...</span>
+            </div>
+            <div id="demo-dropdown-row" class="grid grid-cols-3 gap-1.5">
+              <div class="min-w-0">
+                <label for="demo-doctor-select" class="sr-only">Doctor Demo Accounts</label>
+                <select id="demo-doctor-select" aria-label="Doctor Demo Accounts" data-demo-role="doctor"
+                  class="demo-role-select w-full min-w-0 px-2 py-1.5 text-xs bg-[#0b1528] text-slate-100 font-semibold rounded-lg border border-blue-500/35 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none cursor-pointer truncate">
+                  <option value="">&#x1F468;&#x200D;&#x2695;&#xFE0F; Doctor</option>
+                </select>
+              </div>
+              <div class="min-w-0">
+                <label for="demo-nurse-select" class="sr-only">Nurse Demo Accounts</label>
+                <select id="demo-nurse-select" aria-label="Nurse Demo Accounts" data-demo-role="nurse"
+                  class="demo-role-select w-full min-w-0 px-2 py-1.5 text-xs bg-[#0b1528] text-slate-100 font-semibold rounded-lg border border-blue-500/35 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none cursor-pointer truncate">
+                  <option value="">&#x1F469;&#x200D;&#x2695;&#xFE0F; Nurse</option>
+                </select>
+              </div>
+              <div class="min-w-0">
+                <label for="demo-admin-select" class="sr-only">Admin Demo Accounts</label>
+                <select id="demo-admin-select" aria-label="Admin Demo Accounts" data-demo-role="admin"
+                  class="demo-role-select w-full min-w-0 px-2 py-1.5 text-xs bg-[#0b1528] text-slate-100 font-semibold rounded-lg border border-blue-500/35 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none cursor-pointer truncate">
+                  <option value="">&#x1F6E1;&#xFE0F; Admin</option>
+                </select>
+              </div>
+            </div>
+            <p id="demo-status-hint" class="text-[10px] text-slate-600 leading-tight">
+              Choose an account from Doctor, Nurse, or Admin to quick-fill credentials.
+            </p>
+          </div>
+
+          {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+          <div class="flex flex-col gap-1">
+            {% for category, message in messages %}
+            <div
+              class="p-2 rounded-lg text-xs font-medium {% if category == 'error' %}bg-red-50 text-red-700 border border-red-200{% elif category == 'success' %}bg-emerald-50 text-emerald-700 border border-emerald-200{% else %}bg-blue-50 text-blue-700 border border-blue-200{% endif %}">
+              {{ message }}
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+          {% endwith %}
+
+          <form class="flex flex-col gap-3 sm:gap-4" method="POST" action="/auth/login" id="login-form">
+            <div class="flex flex-col gap-xs relative">
+              <label class="font-label-sm text-label-sm text-on-surface-variant" for="username">Email or Employee
+                ID</label>
+              <div class="relative flex items-center">
+                <span
+                  class="material-symbols-outlined absolute left-sm text-outline-variant pointer-events-none select-none">person</span>
+                <input
+                  class="w-full pl-xl pr-md py-sm bg-surface-container-lowest text-on-surface font-body-md text-body-md outline-none border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                  id="username" name="username" placeholder="Enter credentials" required="" type="text">
+              </div>
+            </div>
+            <div class="flex flex-col gap-xs relative">
+              <label class="font-label-sm text-label-sm text-on-surface-variant" for="password">Password</label>
+              <div class="relative flex items-center">
+                <span
+                  class="material-symbols-outlined absolute left-sm text-outline-variant pointer-events-none select-none">lock</span>
+                <input
+                  class="w-full pl-xl pr-10 py-sm bg-surface-container-lowest text-on-surface font-body-md text-body-md outline-none border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                  id="password" name="password" placeholder="Enter password" required="" type="password">
+                <button id="toggle-password-btn" aria-label="Toggle password visibility"
+                  class="absolute right-sm text-outline-variant hover:text-on-surface-variant transition-colors cursor-pointer"
+                  onclick="const p = document.getElementById('password'); p.type = p.type === 'password' ? 'text' : 'password'; const ic = this.querySelector('.material-symbols-outlined'); if(ic){ ic.textContent = p.type === 'password' ? 'visibility_off' : 'visibility'; }"
+                  type="button">
+                  <span class="material-symbols-outlined">visibility_off</span>
+                </button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between mt-0.5">
+              <label class="flex items-center gap-xs cursor-pointer group">
+                <input id="remember-me" checked
+                  class="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary/20 cursor-pointer accent-primary"
+                  type="checkbox">
+                <span
+                  class="font-body-sm text-body-sm text-on-surface-variant group-hover:text-on-surface transition-colors">Remember
+                  me</span>
+              </label>
+              <a id="forgot-password-link"
+                class="font-label-sm text-label-sm text-primary hover:text-primary-fixed-variant hover:underline transition-all"
+                href="/forgot-password">Forgot Password?</a>
+            </div>
+            <button id="btn-sign-in"
+              class="mt-1 w-full py-3 sm:py-md px-lg bg-primary text-on-primary font-label-md text-label-md rounded-lg shadow-sm hover:shadow-md hover:bg-on-primary-fixed-variant transition-all active:scale-[0.98] flex items-center justify-center gap-sm relative overflow-hidden group cursor-pointer"
+              type="submit">
+              <span class="relative z-10">Sign In Securely</span>
+              <span
+                class="material-symbols-outlined relative z-10 text-[18px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
+              <div
+                class="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out">
+              </div>
+            </button>
+          </form>
+          <div
+            class="login-card-footer mt-1 pt-3 border-t border-outline-variant/30 flex flex-col items-center gap-1.5">
+            <div class="flex items-center gap-xs text-tertiary">
+              <span class="material-symbols-outlined text-[16px]">verified_user</span>
+
+            </div>
+            <div class="flex gap-md font-label-sm text-label-sm text-outline">
+              <a class="hover:text-on-surface-variant transition-colors" href="#">Help &amp; Support</a>
+              <span class="">•</span>
+              <a class="hover:text-on-surface-variant transition-colors" href="#">Privacy Policy</a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="fixed inset-0 bg-surface/80 backdrop-blur-sm z-50 hidden flex flex-col items-center justify-center"
+        id="loading-overlay">
+        <div class="w-12 h-12 border-4 border-surface-container-high border-t-primary rounded-full animate-spin"></div>
+        <p class="mt-md font-label-md text-label-md text-on-surface">Authenticating...</p>
+      </div>
+      <style>
+        @keyframes fadeInUp {
+          from {
+            opacity: 0;
+            transform: translateY(20px);
+          }
+
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        .animate-fade-in-up {
+          animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+      </style>
+    </div>
+  </main>
+  <footer class="login-footer-wrap relative z-10 py-3 sm:py-4 text-center shrink-0">
+    <p class="font-body-sm text-label-sm text-slate-400">Secure Healthcare Gateway • HIPAA Compliant</p>
+  </footer>
 
 
 
@@ -127,158 +494,348 @@
 
 
 
-<script id="auth-routing">
-function fillDemo(username, password, role) {
-  var u = document.getElementById("username");
-  var p = document.getElementById("password");
-  if (u) u.value = username;
-  if (p) p.value = password;
+  <script id="auth-routing">
+    function applyDemoPortalTab(role) {
+      var tabClinical = document.getElementById("tab-clinical");
+      var tabAdmin = document.getElementById("tab-admin");
 
-  var tabClinical = document.getElementById("tab-clinical");
-  var tabAdmin = document.getElementById("tab-admin");
-  var roleSection = document.getElementById("clinical-role-container");
-
-  if (role === "admin") {
-    if (tabAdmin) {
-      tabAdmin.classList.add("bg-surface-container-lowest","shadow-sm","text-primary");
-      tabAdmin.classList.remove("text-on-surface-variant");
+      if (role === "admin") {
+        if (tabAdmin) {
+          tabAdmin.classList.add("bg-surface-container-lowest", "shadow-sm", "text-primary");
+          tabAdmin.classList.remove("text-on-surface-variant");
+        }
+        if (tabClinical) {
+          tabClinical.classList.remove("bg-surface-container-lowest", "shadow-sm", "text-primary");
+          tabClinical.classList.add("text-on-surface-variant");
+        }
+      } else {
+        if (tabClinical) {
+          tabClinical.classList.add("bg-surface-container-lowest", "shadow-sm", "text-primary");
+          tabClinical.classList.remove("text-on-surface-variant");
+        }
+        if (tabAdmin) {
+          tabAdmin.classList.remove("bg-surface-container-lowest", "shadow-sm", "text-primary");
+          tabAdmin.classList.add("text-on-surface-variant");
+        }
+      }
     }
-    if (tabClinical) {
-      tabClinical.classList.remove("bg-surface-container-lowest","shadow-sm","text-primary");
-      tabClinical.classList.add("text-on-surface-variant");
-    }
-    if (roleSection) roleSection.style.display = "none";
-  } else {
-    if (tabClinical) {
-      tabClinical.classList.add("bg-surface-container-lowest","shadow-sm","text-primary");
-      tabClinical.classList.remove("text-on-surface-variant");
-    }
-    if (tabAdmin) {
-      tabAdmin.classList.remove("bg-surface-container-lowest","shadow-sm","text-primary");
-      tabAdmin.classList.add("text-on-surface-variant");
-    }
-    if (roleSection) roleSection.style.display = "";
-    var radio = document.querySelector("input[name=\"clinical-role\"][value=\"" + role + "\"]");
-    if (radio) radio.checked = true;
-  }
-}
 
-function showLoginAlert(msg, type) {
-  type = type || "error";
-  var box = document.getElementById("login-alert-box");
-  if (!box) {
-    box = document.createElement("div");
-    box.id = "login-alert-box";
-    var form = document.getElementById("login-form");
-    if (form && form.parentNode) {
-      form.parentNode.insertBefore(box, form);
-    }
-  }
-  var bgClass = type === "error" ? "bg-red-50 text-red-700 border-red-200" : "bg-emerald-50 text-emerald-700 border-emerald-200";
-  box.className = "p-3 rounded-lg text-xs font-semibold border mb-3 " + bgClass;
-  box.textContent = msg;
-}
+    (function initDemoQuickFill() {
+      var selects = {
+        doctor: document.getElementById("demo-doctor-select"),
+        nurse: document.getElementById("demo-nurse-select"),
+        admin: document.getElementById("demo-admin-select")
+      };
+      var defaultLabels = {
+        doctor: "\uD83D\uDC68\u200D\u2695\uFE0F Doctor",
+        nurse: "\uD83D\uDC69\u200D\u2695\uFE0F Nurse",
+        admin: "\uD83D\uDEE1\uFE0F Admin"
+      };
+      var countBadge = document.getElementById("demo-role-count");
+      var statusHint = document.getElementById("demo-status-hint");
+      var activeCredentialToken = 0;
+      var roleCounts = { doctor: 0, nurse: 0, admin: 0 };
 
-(function(){
-  var tabClinical = document.getElementById("tab-clinical");
-  var tabAdmin = document.getElementById("tab-admin");
-  var roleSection = document.getElementById("clinical-role-container");
+      if (!selects.doctor || !selects.nurse || !selects.admin) return;
 
-  if (tabClinical && tabAdmin) {
-    tabClinical.addEventListener("click", function(e){
-      e.preventDefault();
-      tabClinical.classList.add("bg-surface-container-lowest","shadow-sm","text-primary");
-      tabClinical.classList.remove("text-on-surface-variant");
-      tabAdmin.classList.remove("bg-surface-container-lowest","shadow-sm","text-primary");
-      tabAdmin.classList.add("text-on-surface-variant");
-      if (roleSection) roleSection.style.display = "";
-    });
-    tabAdmin.addEventListener("click", function(e){
-      e.preventDefault();
-      tabAdmin.classList.add("bg-surface-container-lowest","shadow-sm","text-primary");
-      tabAdmin.classList.remove("text-on-surface-variant");
-      tabClinical.classList.remove("bg-surface-container-lowest","shadow-sm","text-primary");
-      tabClinical.classList.add("text-on-surface-variant");
-      if (roleSection) roleSection.style.display = "none";
-    });
-  }
-
-  var form = document.getElementById("login-form");
-  if (form) {
-    form.addEventListener("submit", async function(e){
-      e.preventDefault();
-      var ov = document.getElementById("loading-overlay");
-      if (ov) ov.classList.remove("hidden");
-
-      var uInput = document.getElementById("username");
-      var pInput = document.getElementById("password");
-      var usernameVal = (uInput ? uInput.value : "").trim();
-      var passwordVal = (pInput ? pInput.value : "");
-
-      if (!usernameVal || !passwordVal) {
-        if (ov) ov.classList.add("hidden");
-        showLoginAlert("Please enter both username and password.");
-        return;
+      function setHint(text, toneClass) {
+        if (!statusHint) return;
+        statusHint.textContent = text;
+        statusHint.className = "text-[10px] leading-tight " + (toneClass || "text-slate-600");
       }
 
-      try {
-        var res = await fetch("/api/v1/auth/login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ username: usernameVal, password: passwordVal })
-        });
-        var json = await res.json();
-        
-        if (!res.ok || !json.success || !json.data) {
-          if (ov) ov.classList.add("hidden");
-          showLoginAlert(json.error || "Invalid username or password. Please try again.");
+      function updateAvailabilitySummary() {
+        if (!countBadge) return;
+        var total = roleCounts.doctor + roleCounts.nurse + roleCounts.admin;
+        countBadge.textContent = total > 0 ? (total + " Accounts Available") : "Unavailable";
+      }
+
+      function setInputValue(el, val) {
+        if (!el) return;
+        el.value = val;
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+
+      async function fillDemoAccount(username, role, displayName) {
+        var reqId = ++activeCredentialToken;
+        var u = document.getElementById("username");
+        var p = document.getElementById("password");
+
+        setInputValue(u, username || "");
+        setInputValue(p, "");
+        applyDemoPortalTab(role);
+
+        if (!username) {
           return;
         }
 
-        // 1. Purge all prior storage
-        localStorage.clear();
-        sessionStorage.clear();
+        setHint("Fetching verified quick-fill credentials for " + (displayName || username) + "...", "text-slate-600");
 
-        var token = json.data.token;
-        var user = json.data.user;
+        try {
+          var res = await fetch("/api/v1/auth/demo-credential", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            cache: "no-store",
+            body: JSON.stringify({ username: username, role: role })
+          });
+          if (reqId !== activeCredentialToken) return;
 
-        localStorage.setItem("jeevan_setu_token", token);
-        localStorage.setItem("token", token);
-        localStorage.setItem("jeevan_setu_user", JSON.stringify(user));
-        localStorage.setItem("user", JSON.stringify(user));
-        localStorage.setItem("user_id", String(user.id));
-        localStorage.setItem("role", user.role);
-        localStorage.setItem("userName", user.full_name || user.username);
-
-        sessionStorage.setItem("jeevan_setu_token", token);
-        sessionStorage.setItem("jeevan_setu_user", JSON.stringify(user));
-
-        // 2. Sync Flask session
-        var fd = new FormData();
-        fd.append("username", usernameVal);
-        fd.append("password", passwordVal);
-        await fetch("/auth/login", { method: "POST", body: fd }).catch(function(){});
-
-        // 3. Redirect to appropriate portal
-        var role = (user.role || "").toLowerCase();
-        if (role === "admin") {
-          window.location.href = "../Admin/Administrator_dashboard_/Administrator_dashboard_.html";
-        } else if (role === "doctor") {
-          window.location.href = "../Doctor/Doctor_dashboard_/Doctor_dashboard_.html";
-        } else if (role === "nurse") {
-          window.location.href = "../Nurse/Nurse_dashboard/Nurse_dashboard.html";
-        } else if (role === "attendant") {
-          window.location.href = "../Attendant/patient_update_mobile_view_replica/patient_update_mobile_view_replica.html";
-        } else {
-          window.location.href = "../Doctor/Doctor_dashboard_/Doctor_dashboard_.html";
+          var json = await res.json().catch(function () { return null; });
+          if (res.ok && json && json.success && json.password) {
+            setInputValue(p, json.password);
+            setHint("Credentials populated for " + (displayName || username) + " — ready to Sign In.", "text-emerald-700 font-medium");
+          } else {
+            setInputValue(p, "");
+            if (p) p.focus();
+            setHint("Username \"" + username + "\" populated — enter password to sign in.", "text-blue-800 font-medium");
+          }
+        } catch (err) {
+          if (reqId !== activeCredentialToken) return;
+          setInputValue(p, "");
+          if (p) p.focus();
+          setHint("Username populated — enter password to sign in.", "text-amber-700 font-medium");
         }
-      } catch (err) {
-        if (ov) ov.classList.add("hidden");
-        showLoginAlert("Network error during authentication. Please verify your connection.");
-        console.error("Login error:", err);
       }
-    });
-  }
-})();
-</script>
-</body></html>
+
+      async function loadRoleDropdown(role) {
+        var sel = selects[role];
+        if (!sel) return;
+
+        try {
+          var res = await fetch("/api/v1/auth/demo-accounts?role=" + encodeURIComponent(role), {
+            headers: { "Accept": "application/json" },
+            cache: "no-store"
+          });
+          var json = await res.json().catch(function () { return null; });
+
+          sel.innerHTML = "";
+          var defOpt = document.createElement("option");
+          defOpt.value = "";
+          defOpt.textContent = defaultLabels[role];
+          sel.appendChild(defOpt);
+
+          if (!res.ok || !json || !json.success) {
+            sel.disabled = true;
+            roleCounts[role] = 0;
+            updateAvailabilitySummary();
+            return;
+          }
+
+          var accounts = Array.isArray(json.accounts) ? json.accounts : [];
+          roleCounts[role] = accounts.length;
+          updateAvailabilitySummary();
+
+          if (accounts.length === 0) {
+            sel.disabled = true;
+            return;
+          }
+
+          accounts.forEach(function (acc) {
+            var opt = document.createElement("option");
+            opt.value = acc.username;
+            opt.textContent = acc.detail ? (acc.display_name + " (" + acc.detail + ")") : acc.display_name;
+            opt.dataset.role = acc.role || role;
+            opt.dataset.displayName = acc.display_name || acc.username;
+            sel.appendChild(opt);
+          });
+          sel.disabled = false;
+        } catch (err) {
+          roleCounts[role] = 0;
+          updateAvailabilitySummary();
+        }
+      }
+
+      function syncSelectionHighlight() {
+        Object.keys(selects).forEach(function (r) {
+          var s = selects[r];
+          if (!s) return;
+          var wrapper = s.closest(".js-dropdown");
+          var trig = wrapper ? wrapper.querySelector(".js-dropdown-trigger") : null;
+          if (trig) {
+            trig.classList.toggle("has-selection", Boolean(s.value));
+          }
+        });
+      }
+
+      ["doctor", "nurse", "admin"].forEach(function (role) {
+        var sel = selects[role];
+        if (!sel) return;
+        sel.addEventListener("change", function () {
+          var chosenUser = sel.value;
+          var chosenOpt = sel.options[sel.selectedIndex];
+          var displayName = (chosenOpt && chosenOpt.dataset.displayName) || chosenUser;
+
+          // Clear other two independent dropdowns so selection stays unambiguous
+          Object.keys(selects).forEach(function (otherRole) {
+            if (otherRole !== role && selects[otherRole]) {
+              selects[otherRole].value = "";
+            }
+          });
+          syncSelectionHighlight();
+
+          if (!chosenUser) {
+            fillDemoAccount("", role, "");
+            setHint("Choose an account from Doctor, Nurse, or Admin to quick-fill credentials.", "text-slate-600");
+            return;
+          }
+          fillDemoAccount(chosenUser, role, displayName);
+        });
+        loadRoleDropdown(role);
+      });
+    })();
+
+    function showLoginAlert(msg, type) {
+      type = type || "error";
+      var box = document.getElementById("login-alert-box");
+      if (!box) {
+        box = document.createElement("div");
+        box.id = "login-alert-box";
+        var form = document.getElementById("login-form");
+        if (form && form.parentNode) {
+          form.parentNode.insertBefore(box, form);
+        }
+      }
+      var bgClass = type === "error" ? "bg-red-50 text-red-700 border-red-200" : "bg-emerald-50 text-emerald-700 border-emerald-200";
+      box.className = "p-3 rounded-lg text-xs font-semibold border mb-3 " + bgClass;
+      box.textContent = msg;
+    }
+
+    (function () {
+      var tabClinical = document.getElementById("tab-clinical");
+      var tabAdmin = document.getElementById("tab-admin");
+
+      if (tabClinical && tabAdmin) {
+        tabClinical.addEventListener("click", function (e) {
+          e.preventDefault();
+          tabClinical.classList.add("bg-surface-container-lowest", "shadow-sm", "text-primary");
+          tabClinical.classList.remove("text-on-surface-variant");
+          tabAdmin.classList.remove("bg-surface-container-lowest", "shadow-sm", "text-primary");
+          tabAdmin.classList.add("text-on-surface-variant");
+        });
+        tabAdmin.addEventListener("click", function (e) {
+          e.preventDefault();
+          tabAdmin.classList.add("bg-surface-container-lowest", "shadow-sm", "text-primary");
+          tabAdmin.classList.remove("text-on-surface-variant");
+          tabClinical.classList.remove("bg-surface-container-lowest", "shadow-sm", "text-primary");
+          tabClinical.classList.add("text-on-surface-variant");
+        });
+      }
+
+      var form = document.getElementById("login-form");
+      if (form) {
+        form.addEventListener("submit", async function (e) {
+          e.preventDefault();
+          var ov = document.getElementById("loading-overlay");
+          if (ov) ov.classList.remove("hidden");
+
+          var uInput = document.getElementById("username");
+          var pInput = document.getElementById("password");
+          var usernameVal = (uInput ? uInput.value : "").trim();
+          var passwordVal = (pInput ? pInput.value : "");
+
+          if (!usernameVal || !passwordVal) {
+            if (ov) ov.classList.add("hidden");
+            showLoginAlert("Please enter both username and password.");
+            return;
+          }
+
+          try {
+            var res = await fetch("/api/v1/auth/login", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ username: usernameVal, password: passwordVal })
+            });
+            var json = await res.json();
+
+            if (!res.ok || !json.success || !json.data) {
+              if (ov) ov.classList.add("hidden");
+              showLoginAlert(json.error || "Invalid username or password. Please try again.");
+              return;
+            }
+
+            // 1. Store role-isolated session credentials without leaking or clobbering other portals
+            var token = json.data.token;
+            var user = json.data.user;
+            var userRole = (user.role || "").toLowerCase();
+            var rememberMeEl = document.getElementById("remember-me");
+            var rememberSession = rememberMeEl ? rememberMeEl.checked : true;
+
+            var isolatedPrefix = (userRole === "admin" || userRole === "doctor" || userRole === "nurse" || userRole === "attendant")
+              ? ("jeevan_setu_" + userRole)
+              : null;
+
+            // Preserve any active tokens belonging to OTHER portals while resetting shared keys
+            var preservedPortalAuth = {};
+            ["admin", "doctor", "nurse", "attendant"].forEach(function (r) {
+              if (r !== userRole) {
+                var tok = localStorage.getItem("jeevan_setu_" + r + "_token");
+                var usr = localStorage.getItem("jeevan_setu_" + r + "_user");
+                if (tok) preservedPortalAuth[r] = { token: tok, user: usr };
+              }
+            });
+
+            localStorage.clear();
+            sessionStorage.clear();
+
+            Object.keys(preservedPortalAuth).forEach(function (r) {
+              localStorage.setItem("jeevan_setu_" + r + "_token", preservedPortalAuth[r].token);
+              if (preservedPortalAuth[r].user) {
+                localStorage.setItem("jeevan_setu_" + r + "_user", preservedPortalAuth[r].user);
+              }
+            });
+
+            if (isolatedPrefix) {
+              sessionStorage.setItem(isolatedPrefix + "_token", token);
+              sessionStorage.setItem(isolatedPrefix + "_user", JSON.stringify(user));
+              if (rememberSession) {
+                localStorage.setItem(isolatedPrefix + "_token", token);
+                localStorage.setItem(isolatedPrefix + "_user", JSON.stringify(user));
+              }
+            }
+
+            sessionStorage.setItem("jeevan_setu_token", token);
+            sessionStorage.setItem("jeevan_setu_user", JSON.stringify(user));
+
+            if (rememberSession) {
+              localStorage.setItem("jeevan_setu_token", token);
+              localStorage.setItem("token", token);
+              localStorage.setItem("jeevan_setu_user", JSON.stringify(user));
+              localStorage.setItem("user", JSON.stringify(user));
+              localStorage.setItem("user_id", String(user.id));
+              localStorage.setItem("role", user.role);
+              localStorage.setItem("userName", user.full_name || user.username);
+            }
+
+            // 2. Sync Flask session
+            var fd = new FormData();
+            fd.append("username", usernameVal);
+            fd.append("password", passwordVal);
+            await fetch("/auth/login", { method: "POST", body: fd }).catch(function () { });
+
+            // 3. Redirect to appropriate portal
+            var role = (user.role || "").toLowerCase();
+            if (role === "admin") {
+              window.location.href = "../Admin/Administrator_dashboard_/Administrator_dashboard_.html";
+            } else if (role === "doctor") {
+              window.location.href = "../Doctor/Doctor_dashboard_/Doctor_dashboard_.html";
+            } else if (role === "nurse") {
+              window.location.href = "../Nurse/Nurse_dashboard/Nurse_dashboard.html";
+            } else if (role === "attendant") {
+              window.location.href = "../Attendant/patient_update_mobile_view_replica/patient_update_mobile_view_replica.html";
+            } else {
+              window.location.href = "../Doctor/Doctor_dashboard_/Doctor_dashboard_.html";
+            }
+          } catch (err) {
+            if (ov) ov.classList.add("hidden");
+            showLoginAlert("Network error during authentication. Please verify your connection.");
+            console.error("Login error:", err);
+          }
+        });
+      }
+    })();
+  </script>
+  <script src="/static/js/dropdown_enhancer.js"></script>
+</body>
+
+</html>

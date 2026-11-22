@@ -824,28 +824,28 @@ def query_openrouter_gemini(
     is_general_mode = (mode or "").lower() == "general" or patient_context is None
 
     if is_general_mode:
+        # General Chat is strictly LLM general knowledge only — no patient data, no ChromaDB knowledge injection
         system_instructions = GENERAL_CHAT_PROMPT
         messages = [
-            {"role": "system", "content": system_instructions}
+            {"role": "system", "content": system_instructions},
+            {"role": "user", "content": user_message},
         ]
-        if knowledge_context and str(knowledge_context).strip():
-            messages.append({
-                "role": "system",
-                "content": (
-                    "APPROVED SUPPLEMENTARY HOSPITAL KNOWLEDGE "
-                    "(Use if relevant; cite only verified sources):\n"
-                    f"{str(knowledge_context).strip()}"
-                ),
-            })
-        messages.append({"role": "user", "content": user_message})
     else:
         system_instructions = PATIENT_CHAT_PROMPT
         context_str = build_controlled_patient_context(patient_context, user_role=user_role)
         messages = [
             {"role": "system", "content": system_instructions},
             {"role": "system", "content": f"CURRENT AUTHORIZED CLINICAL CONTEXT:\n{context_str}"},
-            {"role": "user", "content": user_message},
         ]
+        if knowledge_context and str(knowledge_context).strip():
+            messages.append({
+                "role": "system",
+                "content": (
+                    "APPROVED HOSPITAL KNOWLEDGE & CLINICAL PROTOCOLS (ChromaDB):\n"
+                    f"{str(knowledge_context).strip()}"
+                ),
+            })
+        messages.append({"role": "user", "content": user_message})
 
     payload = {
         "model": model,

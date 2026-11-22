@@ -1,0 +1,40 @@
+/* Shared Dark-Theme Styles for Nurse Enter Vitals & Doctor EWS Calculator */
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: #070e1b;
+  color: #f1f5f9;
+  overscroll-behavior: none;
+}
+
+.vital-input-card {
+  background-color: #0b1324;
+  border: 1px solid #1e293b;
+  border-radius: 0.875rem;
+  padding: 0.875rem 1rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.vital-input-card:focus-within {
+  border-color: #06b6d4;
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.15);
+}
+
+.vital-input-card.has-error {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0b1324;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 9999px;
+}

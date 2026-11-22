@@ -8,6 +8,7 @@ venv/
 env/
 .env
 *.log
+dev_mail_outbox/
 _quarantine*/
 .DS_Store
 Thumbs.db

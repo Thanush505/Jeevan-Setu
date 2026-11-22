@@ -429,21 +429,21 @@
     }
 
     function getAuthToken() {
-      if (typeof window.getAdminAuthToken === 'function') {
-        const t = window.getAdminAuthToken();
-        if (t) return t;
-      }
-      return localStorage.getItem('jeevan_setu_token') || sessionStorage.getItem('jeevan_setu_token') || '';
+      return typeof window.getAdminAuthToken === 'function' ? window.getAdminAuthToken() : '';
     }
 
     function getAuthHeaders(extra = {}) {
       if (typeof window.getAdminAuthHeaders === 'function') {
         return window.getAdminAuthHeaders(extra);
       }
-      const token = getAuthToken();
-      const headers = { 'Content-Type': 'application/json', ...extra };
-      if (token) headers['Authorization'] = 'Bearer ' + token;
-      return headers;
+      return { 'Content-Type': 'application/json', ...extra };
+    }
+
+    async function ensureHeaders(extra = {}) {
+      if (typeof window.resolveAdminAuthHeaders === 'function') {
+        return await window.resolveAdminAuthHeaders(extra);
+      }
+      return getAuthHeaders(extra);
     }
 
     function buildQueryParams() {
@@ -507,7 +507,8 @@
 
       const errBanner = document.getElementById('ews-error-banner');
       try {
-        const res = await fetch(`${EWS_API}?${buildQueryParams()}`, { headers: getAuthHeaders() });
+        const headers = await ensureHeaders();
+        const res = await fetch(`${EWS_API}?${buildQueryParams()}`, { headers });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         if (!json.success || !json.data) throw new Error('Invalid analytics response');

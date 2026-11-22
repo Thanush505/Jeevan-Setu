@@ -58,16 +58,23 @@ def list_patients():
     nurse_id = request.args.get('nurse_id')
     gender = request.args.get('gender')
     blood_group = request.args.get('blood_group')
+    sort = request.args.get('sort')
+    risk = request.args.get('risk')
+    has_alerts = request.args.get('has_alerts')
+    admission_date = request.args.get('admission_date')
     page = request.args.get('page', 1, type=int)
     limit = request.args.get('limit', 20, type=int)
 
-    # Scoping: if authenticated user is a Doctor, default to their assigned patients
-    # UNLESS:
-    # 1. Hospital-wide / all scope is explicitly requested (scope=all, all=true, doctor_id=all)
-    # 2. A search query is provided (searching hospital-wide directory)
+    # Role-based scoping:
+    # - Admin: full hospital-wide visibility across ICU, HDU, General, and all doctors/nurses
+    #   (only filtered if explicit doctor_id/nurse_id/ward/status params are requested)
+    # - Nurse: strictly scoped to assigned patients
+    # - Doctor: default to assigned patients unless hospital-wide directory search/scope=all
     user = get_current_authenticated_user()
+    user_role = getattr(user, 'role', '').lower() if user else ''
     scope = (request.args.get('scope') or '').strip().lower()
     view_all = (
+        user_role == 'admin' or
         scope == 'all' or
         request.args.get('all') in ('true', '1') or
         str(doctor_id).lower() == 'all' or
@@ -75,7 +82,14 @@ def list_patients():
         bool(search)
     )
 
-    if view_all:
+    if user_role == 'nurse' and user and scope != 'all':
+        nurse_id = user.id
+    elif user_role == 'admin':
+        if str(doctor_id).lower() in ('all', 'none', ''):
+            doctor_id = None
+        if str(nurse_id).lower() in ('all', 'none', ''):
+            nurse_id = None
+    elif view_all:
         if str(doctor_id).lower() == 'all':
             doctor_id = None
         if str(nurse_id).lower() == 'all':
@@ -83,7 +97,7 @@ def list_patients():
     else:
         if str(doctor_id).lower() == 'my' and user:
             doctor_id = user.id
-        elif user and getattr(user, 'role', '').lower() == 'doctor' and not doctor_id:
+        elif user_role == 'doctor' and not doctor_id:
             doctor_id = user.id
 
         if str(nurse_id).lower() == 'my' and user:
@@ -98,7 +112,12 @@ def list_patients():
         gender=gender,
         blood_group=blood_group,
         page=page,
-        limit=limit
+        limit=limit,
+        sort=sort,
+        risk=risk,
+        bed_status=request.args.get('bed_status'),
+        has_alerts=has_alerts,
+        admission_date=admission_date
     )
 
     if _is_api_request():
@@ -107,6 +126,7 @@ def list_patients():
             'data': result['patients'],
             'patients': result['patients'],
             'total': result['total'],
+            'census': result.get('census'),
             'pagination': {
                 'total': result['total'],
                 'page': result['page'],
@@ -289,25 +309,27 @@ def get_admission_options():
             ORDER BY w.ward_id, b.bed_number
         """, fetch=True) or []
 
-        # Doctors with active patient workload count
+        # Doctors with active patient workload count and working duty availability
         doctors = db.execute_query("""
             SELECT u.user_id, d.doctor_id, u.full_name, d.specialization, d.qualification,
                    d.experience_years, u.is_active,
+                   (SELECT d2.availability FROM doctors d2 WHERE d2.user_id = u.user_id OR (d2.user_id IS NULL AND d2.username = u.username) ORDER BY (d2.user_id = u.user_id) DESC LIMIT 1) AS availability,
                    (SELECT COUNT(*) FROM patients p WHERE p.assigned_doctor = u.user_id AND p.status = 'admitted') AS workload
             FROM users u
             LEFT JOIN doctors d ON u.user_id = d.user_id
-            WHERE u.role = 'doctor' AND (u.is_active = 1 OR u.is_active IS NULL)
+            WHERE u.role = 'doctor' AND u.is_active = 1
             ORDER BY u.full_name
         """, fetch=True) or []
 
-        # Nurses with active patient workload count
+        # Nurses with active patient workload count and working duty availability
         nurses = db.execute_query("""
             SELECT u.user_id, n.nurse_id, u.full_name, n.specialization, n.ward_assignment,
                    n.shift, u.is_active,
+                   (SELECT n2.availability FROM nurses n2 WHERE n2.user_id = u.user_id OR (n2.user_id IS NULL AND n2.username = u.username) ORDER BY (n2.user_id = u.user_id) DESC LIMIT 1) AS availability,
                    (SELECT COUNT(*) FROM patients p WHERE p.assigned_nurse = u.user_id AND p.status = 'admitted') AS workload
             FROM users u
             LEFT JOIN nurses n ON u.user_id = n.user_id
-            WHERE u.role = 'nurse' AND (u.is_active = 1 OR u.is_active IS NULL)
+            WHERE u.role = 'nurse' AND u.is_active = 1
             ORDER BY u.full_name
         """, fetch=True) or []
 
@@ -650,7 +672,8 @@ def create_patient():
 @permission_required('edit_patients')
 def update_patient(patient_id):
     """
-    Update patient details (demographics, diagnosis, doctor assignment, status).
+    Update patient details (demographics, diagnosis, doctor/nurse assignment, bed/ward reallocation, status)
+    with server-side validation and transactional bed-allocation integrity.
     """
     patient = Patient.get_by_id(patient_id)
     if not patient:
@@ -662,26 +685,131 @@ def update_patient(patient_id):
     allowed_fields = [
         'name', 'age', 'gender', 'blood_group', 'contact_number',
         'ward_type', 'bed_number', 'diagnosis', 'status', 'assigned_doctor',
-        'discharge_date', 'patient_code', 'emergency_contact', 'ward_id', 'bed_id'
+        'assigned_nurse', 'discharge_date', 'patient_code', 'emergency_contact',
+        'ward_id', 'bed_id'
     ]
 
     for k in allowed_fields:
         if k in data and data[k] is not None:
-            if k in ('age', 'assigned_doctor', 'ward_id', 'bed_id') and data[k] != '':
+            if k in ('age', 'assigned_doctor', 'assigned_nurse', 'ward_id', 'bed_id') and data[k] != '':
                 try:
                     updates[k] = int(data[k])
                 except (ValueError, TypeError):
-                    pass
+                    return jsonify({'success': False, 'error': f'Invalid integer value for {k}'}), 400
             else:
                 updates[k] = str(data[k]).strip() if isinstance(data[k], str) else data[k]
 
     if not updates:
         return jsonify({'success': False, 'error': 'No valid fields provided for update'}), 400
 
+    # Validate name and age if provided
+    if 'name' in updates and len(str(updates['name'])) < 2:
+        return jsonify({'success': False, 'error': 'Patient full name must be at least 2 characters.'}), 400
+    if 'age' in updates and (updates['age'] < 0 or updates['age'] > 130):
+        return jsonify({'success': False, 'error': 'Patient age must be between 0 and 130.'}), 400
+
+    # Duplicate UHID protection
+    if 'patient_code' in updates and updates['patient_code']:
+        dup = db.execute_query(
+            "SELECT patient_id FROM patients WHERE patient_code = %s AND patient_id != %s",
+            (updates['patient_code'], patient_id),
+            fetch='one'
+        )
+        if dup:
+            return jsonify({'success': False, 'error': f"UHID '{updates['patient_code']}' is already assigned to another patient."}), 409
+
+    # Validate active doctor & nurse assignments
+    if 'assigned_doctor' in updates and updates['assigned_doctor']:
+        doc_row = db.execute_query(
+            "SELECT user_id, full_name, is_active FROM users WHERE user_id = %s AND role = 'doctor'",
+            (updates['assigned_doctor'],),
+            fetch='one'
+        )
+        if not doc_row or not doc_row.get('is_active'):
+            return jsonify({'success': False, 'error': 'Selected doctor does not exist or is inactive.'}), 400
+
+    if 'assigned_nurse' in updates and updates['assigned_nurse']:
+        nurse_row = db.execute_query(
+            "SELECT user_id, full_name, is_active FROM users WHERE user_id = %s AND role = 'nurse'",
+            (updates['assigned_nurse'],),
+            fetch='one'
+        )
+        if not nurse_row or not nurse_row.get('is_active'):
+            return jsonify({'success': False, 'error': 'Selected nurse does not exist or is inactive.'}), 400
+
     user = get_current_authenticated_user()
     user_id = user.id if user else None
 
-    Patient.update(patient_id, **updates)
+    old_bed_id = patient.get('bed_id')
+    new_bed_id = updates.get('bed_id')
+    bed_changed = new_bed_id is not None and new_bed_id != old_bed_id
+
+    conn = db.get_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        conn.start_transaction()
+
+        if bed_changed:
+            cursor.execute(
+                """SELECT b.bed_id, b.ward_id, b.bed_number, b.status, b.is_active,
+                          w.ward_type, w.name AS ward_name
+                   FROM beds b
+                   JOIN wards w ON b.ward_id = w.ward_id
+                   WHERE b.bed_id = %s FOR UPDATE""",
+                (new_bed_id,)
+            )
+            target_bed = cursor.fetchone()
+            if not target_bed or target_bed.get('is_active') == 0:
+                conn.rollback()
+                return jsonify({'success': False, 'error': 'Target bed does not exist or is inactive.'}), 400
+            if str(target_bed.get('status', '')).lower() != 'available':
+                conn.rollback()
+                return jsonify({'success': False, 'error': f"Bed {target_bed.get('bed_number')} is currently {target_bed.get('status')} and cannot be assigned."}), 409
+
+            cursor.execute(
+                "SELECT patient_id FROM patients WHERE bed_id = %s AND status = 'admitted' AND patient_id != %s",
+                (new_bed_id, patient_id)
+            )
+            if cursor.fetchone():
+                conn.rollback()
+                return jsonify({'success': False, 'error': f"Bed {target_bed.get('bed_number')} is already occupied by another admitted patient."}), 409
+
+            # Sync ward & bed metadata from target bed
+            updates['ward_id'] = target_bed['ward_id']
+            updates['ward_type'] = target_bed['ward_type']
+            updates['bed_number'] = target_bed['bed_number']
+
+            # Release old bed
+            if old_bed_id:
+                cursor.execute("UPDATE beds SET status = 'available' WHERE bed_id = %s", (old_bed_id,))
+                cursor.execute(
+                    "UPDATE bed_management SET status = 'released', released_at = NOW() WHERE patient_id = %s AND bed_id = %s AND status IN ('allocated', 'occupied')",
+                    (patient_id, old_bed_id)
+                )
+
+            # Occupy new bed
+            cursor.execute("UPDATE beds SET status = 'occupied' WHERE bed_id = %s", (new_bed_id,))
+            cursor.execute(
+                "INSERT INTO bed_management (patient_id, bed_id, ward_id, allocated_by, status) VALUES (%s, %s, %s, %s, 'allocated')",
+                (patient_id, new_bed_id, target_bed['ward_id'], user_id)
+            )
+
+        # Apply patient column updates inside the same transaction
+        set_parts = []
+        set_vals = []
+        for k, v in updates.items():
+            set_parts.append(f"{k} = %s")
+            set_vals.append(v)
+        set_vals.append(patient_id)
+        cursor.execute(f"UPDATE patients SET {', '.join(set_parts)} WHERE patient_id = %s", tuple(set_vals))
+
+        conn.commit()
+    except Exception as e:
+        conn.rollback()
+        return jsonify({'success': False, 'error': f'Failed to update patient: {str(e)}'}), 500
+    finally:
+        cursor.close()
+        conn.close()
 
     AuditLog.log(
         action='update_patient',
@@ -700,6 +828,138 @@ def update_patient(patient_id):
         'message': f"Patient '{updated_patient.get('name')}' updated successfully",
         'data': updated_patient
     }), 200
+
+
+# ─────────────────────────────────────────────────────────────
+# 5A. POST /patients/bulk-action — Atomic Admin Bulk Operations
+# ─────────────────────────────────────────────────────────────
+@patient_bp.route('/bulk-action', methods=['POST'])
+@permission_required('edit_patients')
+def bulk_patient_action():
+    """
+    Transactional bulk patient management for Administrators:
+    - assign_doctor: Reassign assigned_doctor for selected admitted patients
+    - assign_nurse: Reassign assigned_nurse for selected admitted patients
+    - move_ward: Move selected admitted patients to available beds in target ward
+    """
+    user = get_current_authenticated_user()
+    if not user or str(getattr(user, 'role', '')).lower() != 'admin':
+        return jsonify({'success': False, 'error': 'Administrator authorization required for bulk patient actions.'}), 403
+
+    data = request.get_json(silent=True) or {}
+    action = (data.get('action') or '').strip().lower()
+    raw_ids = data.get('patient_ids') or []
+    try:
+        patient_ids = sorted({int(pid) for pid in raw_ids})
+    except (ValueError, TypeError):
+        return jsonify({'success': False, 'error': 'Invalid patient_ids list.'}), 400
+
+    if not patient_ids:
+        return jsonify({'success': False, 'error': 'Select at least one patient.'}), 400
+    if action not in ('assign_doctor', 'assign_nurse', 'move_ward'):
+        return jsonify({'success': False, 'error': f"Unsupported bulk action '{action}'."}), 400
+
+    conn = db.get_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        conn.start_transaction()
+        placeholders = ','.join(['%s'] * len(patient_ids))
+        cursor.execute(
+            f"SELECT patient_id, name, status, ward_id, bed_id FROM patients WHERE patient_id IN ({placeholders}) FOR UPDATE",
+            tuple(patient_ids)
+        )
+        rows = cursor.fetchall() or []
+        if len(rows) != len(patient_ids):
+            conn.rollback()
+            return jsonify({'success': False, 'error': 'One or more selected patients were not found.'}), 404
+
+        non_admitted = [r['name'] for r in rows if str(r.get('status', '')).lower() != 'admitted']
+        if non_admitted:
+            conn.rollback()
+            return jsonify({'success': False, 'error': f"Bulk action requires admitted patients. Non-admitted: {', '.join(non_admitted)}"}), 400
+
+        summary_msg = ''
+        if action == 'assign_doctor':
+            doc_id = data.get('doctor_id')
+            cursor.execute("SELECT user_id, full_name, is_active FROM users WHERE user_id = %s AND role = 'doctor'", (doc_id,))
+            doc = cursor.fetchone()
+            if not doc or not doc.get('is_active'):
+                conn.rollback()
+                return jsonify({'success': False, 'error': 'Selected doctor does not exist or is inactive.'}), 400
+            cursor.execute(f"UPDATE patients SET assigned_doctor = %s WHERE patient_id IN ({placeholders})", (int(doc_id), *patient_ids))
+            summary_msg = f"Assigned {doc['full_name']} to {len(patient_ids)} patient(s)."
+
+        elif action == 'assign_nurse':
+            nurse_id = data.get('nurse_id')
+            cursor.execute("SELECT user_id, full_name, is_active FROM users WHERE user_id = %s AND role = 'nurse'", (nurse_id,))
+            nurse = cursor.fetchone()
+            if not nurse or not nurse.get('is_active'):
+                conn.rollback()
+                return jsonify({'success': False, 'error': 'Selected nurse does not exist or is inactive.'}), 400
+            cursor.execute(f"UPDATE patients SET assigned_nurse = %s WHERE patient_id IN ({placeholders})", (int(nurse_id), *patient_ids))
+            summary_msg = f"Assigned {nurse['full_name']} to {len(patient_ids)} patient(s)."
+
+        elif action == 'move_ward':
+            ward_id = data.get('ward_id')
+            cursor.execute("SELECT ward_id, name, ward_type, is_active FROM wards WHERE ward_id = %s", (ward_id,))
+            ward = cursor.fetchone()
+            if not ward or ward.get('is_active') == 0:
+                conn.rollback()
+                return jsonify({'success': False, 'error': 'Target ward does not exist or is inactive.'}), 400
+
+            to_move = [r for r in rows if str(r.get('ward_id')) != str(ward_id)]
+            if not to_move:
+                conn.rollback()
+                return jsonify({'success': False, 'error': f"All selected patients are already in {ward['name']}."}), 400
+
+            cursor.execute(
+                "SELECT bed_id, bed_number FROM beds WHERE ward_id = %s AND status = 'available' AND (is_active IS NULL OR is_active = 1) ORDER BY bed_number FOR UPDATE",
+                (ward_id,)
+            )
+            avail_beds = cursor.fetchall() or []
+            if len(avail_beds) < len(to_move):
+                conn.rollback()
+                return jsonify({'success': False, 'error': f"Not enough available beds in {ward['name']} (needed {len(to_move)}, available {len(avail_beds)})."}), 409
+
+            for pt_row, new_bed in zip(to_move, avail_beds):
+                pid = pt_row['patient_id']
+                old_bid = pt_row.get('bed_id')
+                if old_bid:
+                    cursor.execute("UPDATE beds SET status = 'available' WHERE bed_id = %s", (old_bid,))
+                    cursor.execute(
+                        "UPDATE bed_management SET status = 'released', released_at = NOW() WHERE patient_id = %s AND bed_id = %s AND status IN ('allocated', 'occupied')",
+                        (pid, old_bid)
+                    )
+                cursor.execute("UPDATE beds SET status = 'occupied' WHERE bed_id = %s", (new_bed['bed_id'],))
+                cursor.execute(
+                    "INSERT INTO bed_management (patient_id, bed_id, ward_id, allocated_by, status) VALUES (%s, %s, %s, %s, 'allocated')",
+                    (pid, new_bed['bed_id'], int(ward_id), user.id)
+                )
+                cursor.execute(
+                    "UPDATE patients SET ward_id = %s, ward_type = %s, bed_id = %s, bed_number = %s WHERE patient_id = %s",
+                    (int(ward_id), ward['ward_type'], new_bed['bed_id'], new_bed['bed_number'], pid)
+                )
+            summary_msg = f"Moved {len(to_move)} patient(s) to {ward['name']} ({ward['ward_type']})."
+
+        conn.commit()
+    except Exception as e:
+        conn.rollback()
+        return jsonify({'success': False, 'error': f'Bulk action failed: {str(e)}'}), 500
+    finally:
+        cursor.close()
+        conn.close()
+
+    AuditLog.log(
+        action=f'bulk_{action}',
+        user_id=user.id,
+        entity_type='patient',
+        entity_id=patient_ids[0],
+        new_value={'action': action, 'patient_ids': patient_ids},
+        ip_address=request.remote_addr,
+        description=summary_msg
+    )
+
+    return jsonify({'success': True, 'message': summary_msg, 'updated_count': len(patient_ids)}), 200
 
 
 # ─────────────────────────────────────────────────────────────
