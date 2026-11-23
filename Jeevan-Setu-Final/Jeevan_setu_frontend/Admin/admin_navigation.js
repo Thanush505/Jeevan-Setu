@@ -472,7 +472,7 @@
     const brandingHeaderHtml = `
       <div class="sidebar-brand-header p-5 border-b border-white/10 flex items-center justify-between flex-shrink-0">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden">
+          <div class="sidebar-logo-frame w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden">
             <img src="/assets/jeevan_setu_logo.png" onerror="this.onerror=null; this.src='../../assets/jeevan_setu_logo.png';" alt="Jeevan Setu Logo" class="w-full h-full object-contain">
           </div>
           <div>
@@ -1618,18 +1618,39 @@
     }
     fetchAdminProfileLive();
 
-    if (window.AutoRefreshManager) {
-      window.AutoRefreshManager.attachIndicator('#admin-sync-indicator-wrap');
-      window.AutoRefreshManager.start('admin_global_notifications', async function () {
-        await Promise.allSettled([fetchLiveNotifications(), fetchLiveMessages()]);
-      }, 5000);
-    } else {
-      fetchLiveNotifications();
-      fetchLiveMessages();
-      setInterval(function () {
+    function startAdminGlobalSync() {
+      if (window.AutoRefreshManager) {
+        window.AutoRefreshManager.attachIndicator('#admin-sync-indicator-wrap');
+        window.AutoRefreshManager.start('admin_global_notifications', async function () {
+          await Promise.allSettled([fetchLiveNotifications(), fetchLiveMessages()]);
+        }, 5000);
+        return true;
+      }
+      return false;
+    }
+
+    if (!startAdminGlobalSync()) {
+      if (!document.getElementById('jeevan-auto-refresh-js')) {
+        var armScr = document.createElement('script');
+        armScr.id = 'jeevan-auto-refresh-js';
+        armScr.src = '/auto_refresh_manager.js';
+        armScr.onload = startAdminGlobalSync;
+        document.head.appendChild(armScr);
+      } else {
         fetchLiveNotifications();
         fetchLiveMessages();
-      }, 5000);
+        var fallbackTimer = setInterval(function () {
+          if (window.AutoRefreshManager) {
+            clearInterval(fallbackTimer);
+            startAdminGlobalSync();
+            return;
+          }
+          if (!document.hidden) {
+            fetchLiveNotifications();
+            fetchLiveMessages();
+          }
+        }, 5000);
+      }
     }
   }
 

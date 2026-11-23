@@ -6,6 +6,7 @@
   <meta charset="utf-8" />
   <meta content="width=device-width, initial-scale=1.0" name="viewport" />
   <title>Security &amp; Audit Monitoring — Jeevan Setu Admin</title>
+  <script src="/auto_refresh_manager.js"></script>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -992,6 +993,12 @@
       });
 
       refreshAdminAuditLogs(true);
+      if (window.AutoRefreshManager) {
+        window.AutoRefreshManager.start('admin_audit_logs', () => {
+          if (window.AutoRefreshManager.isUserInputActive()) return;
+          return refreshAdminAuditLogs(false);
+        }, 5000, { immediate: false });
+      }
     });
   </script>
 </body>

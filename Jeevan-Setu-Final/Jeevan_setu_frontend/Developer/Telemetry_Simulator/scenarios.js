@@ -51,49 +51,27 @@
       this.sbp = 120.0;
       this.temp = 36.8;
 
-      // Gradual transition state
+      // Gradual transition state (continuous drift, no fixed step cap)
       this._transitionActive = false;
       this._transitionFromScenario = this.scenarioName;
-      this._transitionStart = null;
       this._transitionTarget = null;
       this._transitionStep = 0;
-      this._transitionTotalSteps = 5;
 
       this.reset(this.scenarioName, this.manualValues);
     }
 
     _getTargetProfileForScenario(scen, manualValues) {
       if (scen === 'STABLE') {
-        return {
-          hr: randomBetween(72, 77),
-          rr: randomBetween(15, 17),
-          sbp: randomBetween(117, 123),
-          temp: randomBetween(36.7, 36.9)
-        };
+        return { hr: 74.0, rr: 16.0, sbp: 120.0, temp: 36.8 };
       }
       if (scen === 'MODERATE') {
-        return {
-          hr: randomBetween(97, 103),
-          rr: randomBetween(21.6, 23.0),
-          sbp: randomBetween(107, 114),
-          temp: randomBetween(37.7, 38.4)
-        };
+        return { hr: 100.0, rr: 22.4, sbp: 110.0, temp: 38.2 };
       }
       if (scen === 'CRITICAL') {
-        return {
-          hr: randomBetween(141, 149),
-          rr: randomBetween(30, 35),
-          sbp: randomBetween(56, 64),
-          temp: randomBetween(39.5, 40.0)
-        };
+        return { hr: 146.0, rr: 33.0, sbp: 60.0, temp: 39.8 };
       }
       if (scen === 'RECOVERY') {
-        return {
-          hr: randomBetween(93, 99),
-          rr: randomBetween(20.5, 22.0),
-          sbp: randomBetween(107, 113),
-          temp: randomBetween(37.4, 37.8)
-        };
+        return { hr: 76.0, rr: 16.0, sbp: 118.0, temp: 36.8 };
       }
       if (scen === 'MANUAL' && manualValues) {
         return {
@@ -103,7 +81,15 @@
           temp: parseFloat(manualValues.temperature) || 36.8
         };
       }
-      return { hr: 75.0, rr: 16.0, sbp: 120.0, temp: 36.8 };
+      return { hr: 74.0, rr: 16.0, sbp: 120.0, temp: 36.8 };
+    }
+
+    _getStepRatesForScenario(scen) {
+      if (scen === 'CRITICAL') return { hr: 8.5, rr: 2.0, sbp: 7.0, temp: 0.35 };
+      if (scen === 'MODERATE') return { hr: 4.5, rr: 1.1, sbp: 2.0, temp: 0.25 };
+      if (scen === 'RECOVERY') return { hr: 6.5, rr: 1.5, sbp: 5.5, temp: 0.25 };
+      if (scen === 'MANUAL') return { hr: 6.0, rr: 1.5, sbp: 5.0, temp: 0.25 };
+      return { hr: 5.5, rr: 1.3, sbp: 4.5, temp: 0.28 };
     }
 
     syncVitals(vitals) {
@@ -126,7 +112,6 @@
       return {
         active: !!this._transitionActive,
         step: this._transitionStep,
-        totalSteps: this._transitionTotalSteps,
         fromScenario: this._transitionFromScenario,
         toScenario: this.scenarioName
       };
@@ -139,19 +124,16 @@
         this.sbp = randomBetween(115, 125);
         this.temp = randomBetween(36.6, 37.0);
       } else if (scen === 'MODERATE') {
-        // Moderate clinical deviation (authoritative EWS 3-4: HR +1, RR +2, SBP 0, Temp 0 or +1)
         this.hr = randomBetween(95, 105);
         this.rr = randomBetween(21.2, 23.4);
         this.sbp = randomBetween(106, 116);
         this.temp = randomBetween(37.4, 38.5);
       } else if (scen === 'CRITICAL') {
-        // Severe physiological distress (authoritative EWS >= 7)
         this.hr = randomBetween(138, 152);
         this.rr = randomBetween(28, 36);
         this.sbp = randomBetween(54, 66);
         this.temp = randomBetween(39.4, 40.2);
       } else if (scen === 'RECOVERY') {
-        // Mild/moderate stabilizing state transitioning monotonically toward normal
         this.hr = randomBetween(94, 102);
         this.rr = randomBetween(21.2, 22.8);
         this.sbp = randomBetween(106, 114);
@@ -174,7 +156,6 @@
       this.tick = 0;
       this._transitionActive = false;
       this._transitionFromScenario = scen;
-      this._transitionStart = null;
       this._transitionTarget = null;
       this._transitionStep = 0;
       this._applyBaselineForScenario(this.scenarioName, this.manualValues);
@@ -191,23 +172,13 @@
       this.tick = 0;
 
       if (immediate === false) {
-        // Gradual progression from current vitals toward target scenario profile
         this._transitionFromScenario = prevScenario;
-        this._transitionStart = {
-          hr: this.hr,
-          rr: this.rr,
-          sbp: this.sbp,
-          temp: this.temp
-        };
         this._transitionTarget = this._getTargetProfileForScenario(scen, this.manualValues);
         this._transitionStep = 0;
-        this._transitionTotalSteps = 5;
         this._transitionActive = true;
       } else {
-        // Immediate baseline alignment (used on initial load / explicit From-state alignment)
         this._transitionActive = false;
         this._transitionFromScenario = scen;
-        this._transitionStart = null;
         this._transitionTarget = null;
         this._transitionStep = 0;
         this._applyBaselineForScenario(scen, this.manualValues);
@@ -229,22 +200,23 @@
     next() {
       this.tick++;
 
-      if (this._transitionActive && this._transitionStart && this._transitionTarget) {
+      if (this._transitionActive && this._transitionTarget) {
         this._transitionStep++;
-        const progress = Math.min(1.0, this._transitionStep / this._transitionTotalSteps);
-        const isFinal = this._transitionStep >= this._transitionTotalSteps;
+        const rates = this._getStepRatesForScenario(this.scenarioName);
+        const tgt = this._transitionTarget;
 
-        const jHr = isFinal ? 0 : (Math.random() * 2 - 1) * 0.4;
-        const jRr = isFinal ? 0 : (Math.random() * 2 - 1) * 0.15;
-        const jSbp = isFinal ? 0 : (Math.random() * 2 - 1) * 0.6;
-        const jTemp = isFinal ? 0 : (Math.random() * 2 - 1) * 0.03;
+        this.hr = clamp(drift(this.hr, tgt.hr, rates.hr, 0.35), 35, 200);
+        this.rr = clamp(drift(this.rr, tgt.rr, rates.rr, 0.12), 6, 55);
+        this.sbp = clamp(drift(this.sbp, tgt.sbp, rates.sbp, 0.5), 40, 220);
+        this.temp = clamp(drift(this.temp, tgt.temp, rates.temp, 0.02), 34.0, 42.0);
 
-        this.hr = clamp(this._transitionStart.hr + (this._transitionTarget.hr - this._transitionStart.hr) * progress + jHr, 35, 200);
-        this.rr = clamp(this._transitionStart.rr + (this._transitionTarget.rr - this._transitionStart.rr) * progress + jRr, 6, 55);
-        this.sbp = clamp(this._transitionStart.sbp + (this._transitionTarget.sbp - this._transitionStart.sbp) * progress + jSbp, 40, 220);
-        this.temp = clamp(this._transitionStart.temp + (this._transitionTarget.temp - this._transitionStart.temp) * progress + jTemp, 34.0, 42.0);
-
-        if (isFinal) {
+        const withinTol = (
+          Math.abs(tgt.hr - this.hr) <= 2.5 &&
+          Math.abs(tgt.rr - this.rr) <= 0.8 &&
+          Math.abs(tgt.sbp - this.sbp) <= 3.0 &&
+          Math.abs(tgt.temp - this.temp) <= 0.15
+        );
+        if (withinTol) {
           this._transitionActive = false;
         }
         return this._snapshot();
@@ -276,8 +248,7 @@
         scenario: this.scenarioName,
         tick: this.tick,
         transition_active: !!this._transitionActive,
-        transition_step: this._transitionStep,
-        transition_total_steps: this._transitionTotalSteps
+        transition_step: this._transitionStep
       };
     }
 

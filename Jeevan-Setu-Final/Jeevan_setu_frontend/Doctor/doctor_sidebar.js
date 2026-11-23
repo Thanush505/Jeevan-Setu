@@ -246,8 +246,24 @@
       document.body.appendChild(backdrop);
     }
 
-    // 2. Ensure close button inside sidebar branding header on mobile
+    // 2. Ensure close button and unified design hooks on sidebar elements
     const brandBar = aside.querySelector('.border-b');
+    if (brandBar) {
+      brandBar.classList.add('sidebar-brand-header');
+      const logoBox = brandBar.querySelector('img')?.closest('div');
+      if (logoBox) logoBox.classList.add('sidebar-logo-frame');
+      const brandH1 = brandBar.querySelector('h1');
+      if (brandH1) brandH1.classList.add('sidebar-brand-title');
+      const brandP = brandBar.querySelector('p');
+      if (brandP) brandP.classList.add('sidebar-brand-subtitle');
+    }
+    aside.querySelectorAll('nav p').forEach(p => p.classList.add('sidebar-section-heading'));
+    const lastChild = aside.lastElementChild;
+    if (lastChild && lastChild !== brandBar && lastChild.tagName === 'DIV') {
+      lastChild.classList.add('sidebar-footer-container');
+      const logoutLink = lastChild.querySelector('a[href*="Login"]');
+      if (logoutLink) logoutLink.classList.add('sidebar-logout-link');
+    }
     if (brandBar && !brandBar.querySelector('#doctor-sidebar-close-btn')) {
       brandBar.classList.add('justify-between');
       const closeBtn = document.createElement('button');
@@ -362,13 +378,13 @@
       const icon = item.querySelector('.material-symbols-outlined');
       if (page === activeKey) {
         item.classList.remove('text-slate-300', 'hover:bg-white/5');
-        item.classList.add('bg-white/10', 'text-cyan-400', 'font-semibold', 'border-l-4', 'border-cyan-400');
+        item.classList.add('bg-white/10', 'text-cyan-400', 'font-semibold', 'border-l-4', 'border-cyan-400', 'is-active');
         if (icon) {
           icon.classList.remove('text-slate-400');
           icon.classList.add('text-cyan-400');
         }
       } else {
-        item.classList.remove('bg-white/10', 'text-cyan-400', 'font-semibold', 'border-l-4', 'border-cyan-400');
+        item.classList.remove('bg-white/10', 'text-cyan-400', 'font-semibold', 'border-l-4', 'border-cyan-400', 'is-active');
         item.classList.add('text-slate-300', 'hover:bg-white/5', 'hover:text-white');
         if (icon) {
           icon.classList.remove('text-cyan-400');
@@ -1399,14 +1415,23 @@
     highlightActiveSidebarItem();
     updateDoctorAvailabilityUI(currentDoctorAvailability, false);
     syncLiveDoctorHeader();
-    if (window.AutoRefreshManager) {
-      window.AutoRefreshManager.attachIndicator('#doctor-sync-indicator-wrap');
-      window.AutoRefreshManager.start('doctor_sidebar_badges', fetchSidebarBadgeCounts, 5000);
-      window.AutoRefreshManager.start('doctor_availability_sync', syncDoctorAvailability, 5000);
-    } else {
+    function startDoctorSidebarSync() {
+      if (window.AutoRefreshManager) {
+        window.AutoRefreshManager.attachIndicator('#doctor-sync-indicator-wrap');
+        window.AutoRefreshManager.start('doctor_sidebar_badges', fetchSidebarBadgeCounts, 5000);
+        window.AutoRefreshManager.start('doctor_availability_sync', syncDoctorAvailability, 5000);
+        return true;
+      }
+      return false;
+    }
+
+    if (!startDoctorSidebarSync()) {
       fetchSidebarBadgeCounts();
-      setInterval(fetchSidebarBadgeCounts, 5000);
-      setInterval(syncDoctorAvailability, 5000);
+      const waitArm = setInterval(() => {
+        if (startDoctorSidebarSync()) {
+          clearInterval(waitArm);
+        }
+      }, 150);
     }
   }
 

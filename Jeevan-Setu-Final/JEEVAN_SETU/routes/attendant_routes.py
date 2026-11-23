@@ -1005,16 +1005,19 @@ def api_get_attendant_patient_data():
     if not patient:
         return jsonify({'success': False, 'error': f'Patient #{patient_id} not found'}), 404
 
-    try:
-        import threading
-        from models.audit_log_model import AuditLog
-        threading.Thread(
-            target=AuditLog.log,
-            kwargs={'action': 'view_attendant_api', 'entity_type': 'patient', 'entity_id': patient_id, 'description': f'Attendant view for patient {patient_id}'},
-            daemon=True
-        ).start()
-    except Exception:
-        pass
+    is_poll = (request.args.get('poll', '').lower() in ('1', 'true')
+               or request.headers.get('X-Auto-Refresh') == '1')
+    if not is_poll:
+        try:
+            import threading
+            from models.audit_log_model import AuditLog
+            threading.Thread(
+                target=AuditLog.log,
+                kwargs={'action': 'view_attendant_api', 'entity_type': 'patient', 'entity_id': patient_id, 'description': f'Attendant view for patient {patient_id}'},
+                daemon=True
+            ).start()
+        except Exception:
+            pass
 
     # Re-use already fetched latest vitals and EWS from Patient model to eliminate duplicate DB queries
     vitals = patient.get('latest_vitals')
@@ -1093,6 +1096,26 @@ def api_get_attendant_patient_data():
                 'message': 'Assigned nurse details available.' if n_phone else 'The assigned nurse has not registered a contact number yet.'
             }
 
+    # Permitted latest transfer status (ward/status only; zero confidential notes)
+    transfer_summary = None
+    try:
+        tr_rows = db.execute_query(
+            """SELECT status, from_ward, to_ward, requested_at
+               FROM transfers WHERE patient_id = %s
+               ORDER BY transfer_id DESC LIMIT 1""",
+            (patient_id,), fetch=True
+        )
+        if tr_rows:
+            tr = tr_rows[0]
+            transfer_summary = {
+                'status': tr.get('status'),
+                'from_ward': tr.get('from_ward'),
+                'to_ward': tr.get('to_ward'),
+                'requested_at': str(tr['requested_at']) if tr.get('requested_at') else None,
+            }
+    except Exception:
+        pass
+
     return jsonify({
         'success': True,
         'data': {
@@ -1111,6 +1134,7 @@ def api_get_attendant_patient_data():
             'risk_level': risk_level,
             'condition': condition,
             'recommendation': recommendation,
+            'transfer_status': transfer_summary,
             'attendant_name': attendant_name,
             'assigned_nurse': assigned_nurse_obj,
             'latest_vitals': vitals_summary,

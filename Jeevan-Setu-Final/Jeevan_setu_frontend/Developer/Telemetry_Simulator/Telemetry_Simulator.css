@@ -201,8 +201,8 @@ body {
 .scenario-transition-box {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
-  min-width: 340px;
+  gap: 0.25rem;
+  min-width: 315px;
 }
 
 .scenario-dropdown-wrap {
@@ -221,8 +221,8 @@ body {
   font-weight: 600;
   border: 1px solid #334155;
   border-radius: 0.375rem;
-  padding: 0.22rem 1.45rem 0.22rem 0.5rem;
-  min-width: 96px;
+  padding: 0.2rem 1.4rem 0.2rem 0.45rem;
+  min-width: 88px;
   cursor: pointer;
   outline: none;
   transition: all 0.15s ease;

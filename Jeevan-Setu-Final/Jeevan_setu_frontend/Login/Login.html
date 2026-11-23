@@ -67,6 +67,113 @@
       }
     }
 
+    /* Dark-panel login card styling: high opacity for readability + subtle glassmorphism & separation */
+    .login-card {
+      background: linear-gradient(180deg, rgba(17, 26, 46, 0.96) 0%, rgba(12, 20, 36, 0.97) 100%) !important;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.22) !important;
+      box-shadow: 0 24px 56px -12px rgba(2, 6, 23, 0.88), 0 4px 20px -4px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+      color: #f1f5f9;
+    }
+
+    .login-card .login-brand-logo {
+      background-color: rgba(15, 23, 42, 0.92) !important;
+      border-color: rgba(59, 130, 246, 0.35) !important;
+    }
+
+    .login-card .text-primary {
+      color: #60a5fa !important;
+    }
+
+    .login-card .text-on-surface {
+      color: #f8fafc !important;
+    }
+
+    .login-card .text-on-surface-variant {
+      color: #94a3b8 !important;
+    }
+
+    .login-card .bg-surface-container {
+      background-color: rgba(7, 13, 24, 0.85) !important;
+      border: 1px solid rgba(51, 65, 85, 0.55);
+    }
+
+    .login-card #tab-clinical.bg-surface-container-lowest,
+    .login-card #tab-admin.bg-surface-container-lowest {
+      background-color: #162440 !important;
+      color: #60a5fa !important;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      box-shadow: 0 2px 8px rgba(2, 6, 23, 0.45);
+    }
+
+    .login-card #tab-clinical:not(.bg-surface-container-lowest):hover,
+    .login-card #tab-admin:not(.bg-surface-container-lowest):hover {
+      background-color: rgba(30, 41, 59, 0.55) !important;
+      color: #e2e8f0 !important;
+    }
+
+    .login-card #demo-quick-fill-box {
+      background: rgba(12, 27, 56, 0.78) !important;
+      border-color: rgba(59, 130, 246, 0.32) !important;
+    }
+
+    .login-card #demo-quick-fill-box .text-blue-950 {
+      color: #e2e8f0 !important;
+    }
+
+    .login-card #demo-status-hint {
+      color: #94a3b8 !important;
+    }
+
+    .login-card #demo-status-hint.text-emerald-700 {
+      color: #34d399 !important;
+    }
+
+    .login-card #demo-status-hint.text-blue-800 {
+      color: #60a5fa !important;
+    }
+
+    .login-card #demo-status-hint.text-amber-700 {
+      color: #fbbf24 !important;
+    }
+
+    .login-card input[type="text"],
+    .login-card input[type="password"] {
+      background-color: #091120 !important;
+      color: #f8fafc !important;
+      border-color: rgba(71, 85, 105, 0.8) !important;
+    }
+
+    .login-card input[type="text"]::placeholder,
+    .login-card input[type="password"]::placeholder {
+      color: #64748b !important;
+    }
+
+    .login-card input[type="text"]:focus,
+    .login-card input[type="password"]:focus {
+      border-color: #3b82f6 !important;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22) !important;
+    }
+
+    .login-card .text-outline-variant,
+    .login-card .text-outline,
+    .login-card .text-tertiary {
+      color: #94a3b8 !important;
+    }
+
+    .login-card #toggle-password-btn:hover {
+      color: #e2e8f0 !important;
+    }
+
+    .login-card .login-card-footer {
+      border-color: rgba(148, 163, 184, 0.16) !important;
+    }
+
+    .login-card .login-card-footer a:hover {
+      color: #e2e8f0 !important;
+    }
+
     /* Subtle layered ICU healthcare background (kept visually subdued at ~12-16% visibility) */
     .login-bg-photo {
       background-image: url('/assets/login_healthcare_bg.jpg'), url('../assets/login_healthcare_bg.jpg');

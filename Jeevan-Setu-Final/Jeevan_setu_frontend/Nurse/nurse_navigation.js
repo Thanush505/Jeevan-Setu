@@ -1145,7 +1145,7 @@
     const brandingHeaderHtml = `
       <div class="sidebar-brand-header p-5 border-b border-white/10 flex items-center justify-between flex-shrink-0">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden">
+          <div class="sidebar-logo-frame w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden">
             <img src="/assets/jeevan_setu_logo.png" onerror="this.onerror=null; this.src='../../assets/jeevan_setu_logo.png';" alt="Jeevan Setu Logo" class="w-full h-full object-contain">
           </div>
           <div>
@@ -1681,11 +1681,21 @@
         window.JeevanSetuPortalHeader.syncNurseSidebarAlertBadge();
       }
     }
-    if (window.AutoRefreshManager) {
-      window.AutoRefreshManager.attachIndicator('#nurse-sync-indicator-wrap');
-      window.AutoRefreshManager.start('nurse_availability_sync', syncNurseAvailability, 5000);
-    } else {
-      setInterval(syncNurseAvailability, 5000);
+    function startNurseSidebarSync() {
+      if (window.AutoRefreshManager) {
+        window.AutoRefreshManager.attachIndicator('#nurse-sync-indicator-wrap');
+        window.AutoRefreshManager.start('nurse_availability_sync', syncNurseAvailability, 5000);
+        return true;
+      }
+      return false;
+    }
+
+    if (!startNurseSidebarSync()) {
+      const waitArm = setInterval(() => {
+        if (startNurseSidebarSync()) {
+          clearInterval(waitArm);
+        }
+      }, 150);
     }
   }
 

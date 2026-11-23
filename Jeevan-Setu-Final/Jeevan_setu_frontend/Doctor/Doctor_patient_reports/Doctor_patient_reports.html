@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 
 <head>
   <link rel="icon" type="image/png" href="/assets/jeevan_setu_logo.png">
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
   <title>Patient Reports — Jeevan Setu Doctor Portal</title>
+  <script src="/auto_refresh_manager.js"></script>
   <style>
     @layer base {
 
@@ -13,6 +14,8 @@
       body {
         margin: 0;
         padding: 0;
+        background-color: #070e1b;
+        color: #f1f5f9;
       }
 
       body {
@@ -29,7 +32,21 @@
     }
 
     ::-webkit-scrollbar {
-      display: none;
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #070e1b;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
     }
 
     .sidebar-transition {
@@ -49,6 +66,11 @@
     .animate-spin-custom {
       animation: spin 1s linear infinite;
     }
+
+    select option {
+      background-color: #0f172a;
+      color: #e2e8f0;
+    }
   </style>
   <link
     href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
@@ -56,86 +78,40 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap"
     rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/static/css/portal_header.css" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">
     tailwind.config = {
       darkMode: "class",
       theme: {
         extend: {
           colors: {
-            "primary": "#004ac6",
-            "on-primary-fixed": "#00174b",
-            "surface-container-low": "#f0f3ff",
-            "error-container": "#ffdad6",
-            "background": "#f9f9ff",
-            "on-surface-variant": "#434655",
-            "on-error": "#ffffff",
-            "primary-fixed-dim": "#b4c5ff",
-            "on-background": "#111c2d",
-            "on-secondary-fixed-variant": "#004c6e",
-            "tertiary": "#46566c",
-            "secondary-fixed": "#c9e6ff",
-            "on-surface": "#111c2d",
-            "surface-container-high": "#dee8ff",
-            "primary-container": "#2563eb",
-            "on-primary-container": "#eeefff",
-            "on-primary": "#ffffff",
-            "secondary-fixed-dim": "#89ceff",
-            "inverse-surface": "#263143",
-            "surface-container-lowest": "#ffffff",
-            "surface-variant": "#d8e3fb",
-            "secondary": "#006591",
-            "surface-tint": "#0053db",
-            "inverse-primary": "#b4c5ff",
-            "surface-bright": "#f9f9ff",
-            "on-secondary-container": "#004666",
-            "on-tertiary-fixed": "#0b1c30",
-            "tertiary-container": "#5e6e85",
-            "surface-container-highest": "#d8e3fb",
-            "inverse-on-surface": "#ecf1ff",
-            "surface": "#f9f9ff",
-            "on-secondary": "#ffffff",
-            "on-secondary-fixed": "#001e2f",
-            "error": "#ba1a1a",
-            "on-tertiary-container": "#e9f0ff",
-            "surface-container": "#e7eeff",
-            "primary-fixed": "#dbe1ff",
-            "outline-variant": "#c3c6d7",
-            "on-error-container": "#93000a",
-            "on-tertiary-fixed-variant": "#38485d",
-            "tertiary-fixed": "#d3e4fe",
-            "on-tertiary": "#ffffff",
-            "secondary-container": "#39b8fd",
-            "surface-dim": "#cfdaf2",
-            "outline": "#737686",
-            "on-primary-fixed-variant": "#003ea8",
-            "tertiary-fixed-dim": "#b7c8e1"
+            primary: "#06b6d4",
+            "primary-hover": "#0891b2",
+            slate: {
+              850: "#151e2e",
+              900: "#0f172a",
+              950: "#070e1b"
+            }
           },
           fontFamily: {
-            "body-lg": ["Inter", "sans-serif"],
-            "headline-lg": ["Poppins", "sans-serif"],
-            "label-md": ["Inter", "sans-serif"],
-            "label-sm": ["Inter", "sans-serif"],
-            "headline-md": ["Poppins", "sans-serif"],
-            "display": ["Poppins", "sans-serif"],
-            "headline-sm": ["Poppins", "sans-serif"],
-            "body-sm": ["Inter", "sans-serif"],
-            "body-md": ["Inter", "sans-serif"]
+            sans: ["Inter", "system-ui", "-apple-system", "sans-serif"],
+            headline: ["Poppins", "Inter", "sans-serif"],
+            mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "monospace"]
           }
         }
       }
-    }
+    };
   </script>
 </head>
 
-<body class="bg-background font-body-md text-on-surface antialiased">
+<body class="bg-[#070e1b] font-sans text-slate-100 antialiased min-h-screen overflow-x-hidden">
   <!-- Toast Notification Container -->
-  <div id="toast-container" class="fixed top-20 right-8 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <div id="toast-container" class="fixed top-20 right-4 sm:right-8 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- Doctor Left Navigation Sidebar -->
   <!-- STANDARDIZED DOCTOR SIDEBAR -->
-  <aside id="doctor-sidebar"
-    class="w-64 bg-[#0a1931] text-white flex-shrink-0 flex flex-col fixed left-0 top-0 h-full z-50 shadow-xl overflow-y-auto select-none border-r border-slate-800">
+  <aside id="doctor-sidebar" data-purpose="sidebar"
+    class="w-64 bg-[#0a1931] text-white flex-shrink-0 flex flex-col fixed left-0 top-0 h-screen z-50 shadow-xl overflow-y-auto select-none border-r border-slate-800 -translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out">
     <!-- Branding -->
     <div class="p-5 border-b border-white/10 flex items-center gap-3">
       <div class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden">
@@ -209,6 +185,14 @@
             </a>
           </li>
           <li>
+            <a href="../Doctor_medication_orders/Doctor_medication_orders.html" data-page="medication_orders"
+              class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
+              <span
+                class="material-symbols-outlined mr-3 text-[20px] text-slate-400 group-hover:text-cyan-400 transition-colors">medication</span>
+              <span>Medication Orders</span>
+            </a>
+          </li>
+          <li>
             <a href="../Doctor_transfer_recommendations/Doctor_transfer_recommendations.html"
               data-page="transfer_recommendations"
               class="sidebar-nav-item flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-all group text-sm font-medium">
@@ -230,7 +214,7 @@
 
       <!-- Tasks & Alerts -->
       <div>
-        <p class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">TASKS & ALERTS</p>
+        <p class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">TASKS &amp; ALERTS</p>
         <ul class="space-y-1">
           <li>
             <a href="../Doctor_pending_approvals/Doctor_pending_approvals.html" data-page="pending_approvals"
@@ -241,7 +225,7 @@
                 <span>Pending Approvals</span>
               </div>
               <span id="sidebar-pending-count"
-                class="bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">5</span>
+                class="bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">0</span>
             </a>
           </li>
           <li>
@@ -250,10 +234,10 @@
               <div class="flex items-center">
                 <span
                   class="material-symbols-outlined mr-3 text-[20px] text-slate-400 group-hover:text-cyan-400 transition-colors">notifications</span>
-                <span>Alerts & Notifications</span>
+                <span>Alerts &amp; Notifications</span>
               </div>
               <span id="sidebar-alerts-count"
-                class="bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">8</span>
+                class="bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">0</span>
             </a>
           </li>
         </ul>
@@ -292,65 +276,74 @@
   </aside>
 
   <!-- Main Content Wrapper -->
-  <div class="w-full pl-64 min-h-screen flex flex-col bg-background">
-    <!-- Top Header -->
-    <header
-      class="fixed top-0 right-0 h-16 bg-surface/90 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-8 left-64 border-b border-outline-variant/20">
+  <div class="pl-0 md:pl-64 flex flex-col min-h-screen transition-all duration-200">
+    <!-- Top Header Host (Mounted by shared portal_header.js) -->
+    <header data-purpose="doctor-header"
+      class="bg-[#0b1324]/95 border-b border-slate-800 h-16 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30 backdrop-blur-md">
       <div class="flex items-center gap-3">
-        <span class="material-symbols-outlined text-primary text-2xl">description</span>
-        <span class="font-headline-sm text-base font-bold text-on-surface">Doctor Patient Reports Portal</span>
+        <button id="doctor-mobile-menu-btn" type="button" onclick="window.toggleMobileDoctorSidebar(event)"
+          class="md:hidden p-2 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors"
+          aria-label="Open menu">
+          <span class="material-symbols-outlined text-[22px]">menu</span>
+        </button>
+        <div class="flex items-center gap-2.5">
+          <span class="material-symbols-outlined text-cyan-400 text-2xl">description</span>
+          <h2 class="font-bold text-sm sm:text-base text-white font-headline">Patient Clinical Reports</h2>
+        </div>
       </div>
 
-      <div class="flex items-center gap-6">
-        <div
-          class="hidden sm:flex items-center gap-2 text-xs text-on-surface-variant bg-surface-container-low px-3 py-1.5 rounded-full border border-outline-variant/30">
-          <span class="material-symbols-outlined text-sm text-primary">verified</span>
-          <span class="font-medium">Assigned Patients Scope Active</span>
-        </div>
-
-        <div class="flex items-center gap-3 pl-4 border-l border-outline-variant/30">
-          <div class="text-right hidden sm:block">
-            <p class="font-label-md text-xs font-semibold text-on-surface" id="top-doctor-name">Dr. Doctor</p>
-            <p class="text-[10px] text-on-surface-variant" id="top-doctor-role">Consultant Intensivist</p>
-          </div>
-          <div
-            class="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-white text-xs font-bold shadow-sm">
-            <span class="material-symbols-outlined text-sm">stethoscope</span>
-          </div>
+      <div class="flex items-center gap-3 text-right">
+        <div>
+          <p id="top-doctor-name" class="text-xs sm:text-sm font-bold text-white doctor-profile-name">Clinician</p>
+          <p id="top-doctor-role" class="text-[11px] text-cyan-400 doctor-profile-dept">Consultant Intensivist</p>
         </div>
       </div>
     </header>
 
     <!-- Main Container -->
-    <main class="relative pt-20 p-8 flex-1 flex flex-col gap-6">
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-[1600px] w-full mx-auto flex flex-col gap-6">
       <!-- Page Hero Banner -->
       <div
-        class="bg-gradient-to-r from-[#004ac6] via-[#005cd6] to-[#006591] text-white p-6 rounded-2xl shadow-lg relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div class="relative z-10 space-y-1 max-w-2xl">
-          <div
-            class="inline-flex items-center gap-2 bg-white/15 px-3 py-0.5 rounded-full text-[11px] font-semibold tracking-wider uppercase text-blue-100 backdrop-blur-sm">
-            <span class="material-symbols-outlined text-xs">local_hospital</span>
-            Hospital Certified Clinical Reporting
+        class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0f1f3d] via-[#0c1a33] to-[#0b1324] border border-cyan-500/20 p-4 sm:p-5 shadow-xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+        <div class="relative z-10 space-y-1.5 max-w-2xl">
+          <div class="flex flex-wrap items-center gap-2">
+            <div
+              class="inline-flex items-center gap-1.5 bg-cyan-500/10 border border-cyan-500/30 px-3 py-0.5 rounded-full text-[11px] font-semibold tracking-wider uppercase text-cyan-300">
+              <span class="material-symbols-outlined text-xs">local_hospital</span>
+              Hospital Certified Clinical Reporting • Assigned Scope
+            </div>
+            <div
+              class="inline-flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 rounded-full text-[11px] font-medium text-emerald-300">
+              <span class="material-symbols-outlined text-xs">verified</span>
+              Permanent Hospital Header Active
+            </div>
           </div>
-          <h1 class="text-2xl font-bold font-headline-lg tracking-tight">Patient Management &amp; Clinical PDF Reports
+          <h1 class="text-xl sm:text-2xl font-bold font-headline tracking-tight text-white">
+            Patient Management &amp; Clinical PDF Reports
           </h1>
-          <p class="text-xs text-blue-100 font-body-md leading-relaxed">
+          <p class="text-xs text-slate-300 leading-relaxed">
             Select one or multiple assigned patients to compile official hospital documentation. Generated PDFs feature
             a permanent hospital header on every page, complete vitals history, parameter-level EWS breakdown, clinical
             decision support, and transfer records.
           </p>
         </div>
 
-        <div class="relative z-10 flex items-center gap-3 flex-shrink-0">
+        <div class="relative z-10 flex items-center gap-3 w-full sm:w-auto flex-shrink-0">
           <div
-            class="bg-white/10 backdrop-blur-md px-4 py-3 rounded-xl border border-white/20 text-center min-w-[120px]">
-            <p class="text-[10px] uppercase font-semibold text-blue-200">Assigned Patients</p>
-            <p class="text-2xl font-bold text-white" id="stat-total-patients">--</p>
+            class="bg-slate-900/75 backdrop-blur-md px-4 py-3 rounded-xl border border-slate-700/80 flex items-center justify-between gap-3 flex-1 sm:flex-none min-w-[140px]">
+            <div class="text-left">
+              <p class="text-[10px] uppercase font-semibold text-slate-400">Assigned Patients</p>
+              <p class="text-2xl font-bold text-white" id="stat-total-patients">--</p>
+            </div>
+            <span class="material-symbols-outlined text-slate-400 text-2xl">groups</span>
           </div>
           <div
-            class="bg-white/20 backdrop-blur-md px-4 py-3 rounded-xl border border-white/30 text-center min-w-[130px] ring-2 ring-white/30">
-            <p class="text-[10px] uppercase font-semibold text-yellow-200">Selected For PDF</p>
-            <p class="text-2xl font-bold text-white" id="stat-selected-patients">0</p>
+            class="bg-cyan-500/10 backdrop-blur-md px-4 py-3 rounded-xl border border-cyan-400/40 flex items-center justify-between gap-3 flex-1 sm:flex-none min-w-[150px]">
+            <div class="text-left">
+              <p class="text-[10px] uppercase font-semibold text-cyan-300">Selected For PDF</p>
+              <p class="text-2xl font-bold text-white" id="stat-selected-patients">0</p>
+            </div>
+            <span class="material-symbols-outlined text-cyan-300 text-2xl">picture_as_pdf</span>
           </div>
         </div>
       </div>
@@ -359,26 +352,26 @@
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         <!-- Left Section: Patient Selector Table (8 Columns) -->
         <div
-          class="xl:col-span-8 bg-surface rounded-2xl p-6 shadow-sm border border-outline-variant/20 flex flex-col gap-4">
+          class="xl:col-span-8 bg-[#0b1324] rounded-2xl p-4 sm:p-6 shadow-xl border border-slate-800/90 flex flex-col gap-4">
           <!-- Table Header / Search & Filter Controls -->
           <div
-            class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pb-3 border-b border-outline-variant/20">
+            class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
             <div>
-              <h2 class="text-base font-bold text-on-surface flex items-center gap-2">
-                <span class="material-symbols-outlined text-primary text-xl">group</span>
+              <h2 class="text-base font-bold text-white flex items-center gap-2">
+                <span class="material-symbols-outlined text-cyan-400 text-xl">group</span>
                 Select Patients for Report
               </h2>
-              <p class="text-xs text-on-surface-variant">Assigned patient records from MySQL database</p>
+              <p class="text-xs text-slate-400">Authorized assigned patient records from MySQL database</p>
             </div>
 
             <!-- Search Bar -->
-            <div class="relative min-w-[260px]">
+            <div class="relative sm:min-w-[260px]">
               <span
-                class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline-variant text-base">search</span>
+                class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-base">search</span>
               <input id="patient-search-input" type="text" placeholder="Search UHID, name, diagnosis, bed..."
-                class="w-full pl-9 pr-8 py-2 bg-surface-container-low text-xs rounded-lg border border-outline-variant/30 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all">
+                class="w-full pl-9 pr-8 py-2 bg-slate-950/80 text-xs text-slate-100 placeholder-slate-500 rounded-xl border border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500 transition-all">
               <button id="patient-search-clear"
-                class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-outline-variant hover:text-on-surface text-xs">✕</button>
+                class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs">✕</button>
             </div>
           </div>
 
@@ -386,29 +379,30 @@
           <div class="flex flex-wrap items-center justify-between gap-3">
             <!-- Filter Pills -->
             <div
-              class="flex items-center gap-1.5 p-1 bg-surface-container-low rounded-lg border border-outline-variant/20 text-xs">
-              <button class="filter-tab px-3 py-1 rounded-md font-semibold text-white bg-primary transition-colors"
+              class="flex flex-wrap items-center gap-1.5 p-1 bg-slate-950/80 rounded-xl border border-slate-800 text-xs">
+              <button
+                class="filter-tab px-3 py-1.5 rounded-lg font-semibold text-white bg-cyan-600 shadow-sm transition-colors"
                 data-unit="all">All Units</button>
               <button
-                class="filter-tab px-3 py-1 rounded-md font-medium text-on-surface-variant hover:text-on-surface transition-colors"
+                class="filter-tab px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 transition-colors"
                 data-unit="ICU">ICU</button>
               <button
-                class="filter-tab px-3 py-1 rounded-md font-medium text-on-surface-variant hover:text-on-surface transition-colors"
+                class="filter-tab px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 transition-colors"
                 data-unit="HDU">HDU</button>
               <button
-                class="filter-tab px-3 py-1 rounded-md font-medium text-on-surface-variant hover:text-on-surface transition-colors"
+                class="filter-tab px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 transition-colors"
                 data-unit="General">General</button>
             </div>
 
             <!-- Batch Action Controls -->
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <button id="btn-select-all"
-                class="px-3 py-1.5 rounded-lg border border-outline-variant/40 bg-surface hover:bg-surface-container-low text-xs font-semibold text-primary transition-all flex items-center gap-1 shadow-sm">
+                class="px-3 py-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-xs font-semibold text-cyan-300 transition-all flex items-center gap-1">
                 <span class="material-symbols-outlined text-sm">select_all</span>
                 Select All Visible
               </button>
               <button id="btn-clear-all"
-                class="px-3 py-1.5 rounded-lg border border-outline-variant/40 bg-surface hover:bg-surface-container-low text-xs font-semibold text-on-surface-variant transition-all flex items-center gap-1 shadow-sm">
+                class="px-3 py-1.5 rounded-lg border border-slate-700/80 bg-slate-900/70 hover:bg-slate-800 text-xs font-semibold text-slate-300 transition-all flex items-center gap-1">
                 <span class="material-symbols-outlined text-sm">deselect</span>
                 Clear Selection
               </button>
@@ -416,14 +410,14 @@
           </div>
 
           <!-- Patients Table Container -->
-          <div class="overflow-x-auto rounded-xl border border-outline-variant/20 bg-surface-container-lowest">
+          <div class="overflow-x-auto rounded-xl border border-slate-800/90 bg-slate-950/40">
             <table class="w-full text-left border-collapse text-xs">
               <thead>
                 <tr
-                  class="bg-surface-container-low text-on-surface-variant font-semibold uppercase text-[11px] tracking-wider border-b border-outline-variant/20">
+                  class="bg-slate-900/90 text-slate-400 font-semibold uppercase text-[11px] tracking-wider border-b border-slate-800">
                   <th class="py-3 px-4 w-10 text-center">
                     <input id="th-checkbox-all" type="checkbox"
-                      class="w-4 h-4 text-primary rounded border-gray-300 focus:ring-primary cursor-pointer">
+                      class="w-4 h-4 text-cyan-500 bg-slate-900 rounded border-slate-500 focus:ring-cyan-500 focus:ring-offset-slate-950 cursor-pointer">
                   </th>
                   <th class="py-3 px-3">Patient / UHID</th>
                   <th class="py-3 px-3">Ward &amp; Bed</th>
@@ -432,13 +426,13 @@
                   <th class="py-3 px-3 text-right">Quick Action</th>
                 </tr>
               </thead>
-              <tbody id="patients-table-body" class="divide-y divide-outline-variant/10 text-on-surface font-normal">
+              <tbody id="patients-table-body" class="divide-y divide-slate-800/70 text-slate-200 font-normal">
                 <!-- Loading Placeholder -->
                 <tr>
-                  <td colspan="6" class="py-12 text-center text-on-surface-variant">
+                  <td colspan="6" class="py-12 text-center text-slate-400">
                     <div class="flex flex-col items-center justify-center gap-2">
-                      <span class="material-symbols-outlined animate-spin-custom text-primary text-3xl">sync</span>
-                      <p class="text-xs font-medium">Fetching assigned patient records...</p>
+                      <span class="material-symbols-outlined animate-spin-custom text-cyan-400 text-3xl">sync</span>
+                      <p class="text-xs font-medium text-slate-300">Fetching assigned patient records...</p>
                     </div>
                   </td>
                 </tr>
@@ -447,11 +441,11 @@
           </div>
 
           <!-- Table Summary Footer -->
-          <div class="flex items-center justify-between text-xs text-on-surface-variant pt-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-2">
             <span id="patient-count-summary">Showing 0 patients</span>
             <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span class="text-[11px]">Database Synchronized</span>
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span class="text-[11px] text-slate-300">Database Synchronized</span>
             </div>
           </div>
         </div>
@@ -459,80 +453,82 @@
         <!-- Right Section: Report Generator & Options Panel (4 Columns) -->
         <div class="xl:col-span-4 flex flex-col gap-6">
           <!-- Generation Action Card -->
-          <div class="bg-surface rounded-2xl p-6 shadow-sm border border-outline-variant/20 flex flex-col gap-5">
-            <div class="flex items-center justify-between pb-3 border-b border-outline-variant/20">
+          <div class="bg-[#0b1324] rounded-2xl p-4 sm:p-6 shadow-xl border border-slate-800/90 flex flex-col gap-5">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800">
               <div class="flex items-center gap-2">
-                <span class="material-symbols-outlined text-primary text-xl">tune</span>
-                <h3 class="text-sm font-bold text-on-surface">Report Configuration</h3>
+                <span class="material-symbols-outlined text-cyan-400 text-xl">tune</span>
+                <h3 class="text-sm font-bold text-white">Report Configuration</h3>
               </div>
-              <span class="text-[10px] bg-primary/10 text-primary font-bold px-2 py-0.5 rounded-full">PDF v1.4</span>
+              <span
+                class="text-[10px] bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-bold px-2 py-0.5 rounded-full">PDF
+                v1.4</span>
             </div>
 
             <!-- Header Branding Badge -->
-            <div class="p-3.5 bg-surface-container-low rounded-xl border border-outline-variant/30 space-y-2">
-              <div class="flex items-center gap-2 text-xs font-bold text-[#0a1e4d]">
-                <span class="material-symbols-outlined text-primary text-base">domain</span>
+            <div class="p-3.5 bg-slate-950/70 rounded-xl border border-slate-800 space-y-2">
+              <div class="flex items-center gap-2 text-xs font-bold text-slate-100">
+                <span class="material-symbols-outlined text-cyan-400 text-base">domain</span>
                 Hospital Header Settings
               </div>
-              <div class="text-[11px] text-on-surface-variant space-y-0.5 pl-6">
-                <p class="font-semibold text-on-surface">JEEVAN SETU MULTISPECIALTY HOSPITAL</p>
+              <div class="text-[11px] text-slate-400 space-y-0.5 pl-6">
+                <p class="font-semibold text-slate-200">JEEVAN SETU MULTISPECIALTY HOSPITAL</p>
                 <p>New Delhi, Delhi - 110029, India</p>
-                <p class="text-primary font-medium">Header will repeat permanently on every page</p>
+                <p class="text-cyan-400 font-medium">Header will repeat permanently on every page</p>
               </div>
             </div>
 
             <!-- Content Options Toggles -->
             <div class="space-y-2.5">
-              <label class="text-xs font-bold text-on-surface block">Include in Generated PDF:</label>
+              <label class="text-xs font-bold text-slate-200 block">Include in Generated PDF:</label>
 
               <label
-                class="flex items-center justify-between p-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant/20 cursor-pointer hover:bg-surface-container-low transition-colors">
-                <span class="text-xs font-medium text-on-surface flex items-center gap-2">
-                  <span class="material-symbols-outlined text-sm text-primary">vital_signs</span>
+                class="flex items-center justify-between p-2.5 rounded-xl bg-slate-950/50 border border-slate-800/90 cursor-pointer hover:border-cyan-500/40 hover:bg-slate-900/70 transition-colors">
+                <span class="text-xs font-medium text-slate-200 flex items-center gap-2">
+                  <span class="material-symbols-outlined text-sm text-cyan-400">vital_signs</span>
                   Vital Signs History (4 Parameters)
                 </span>
                 <input id="opt-vitals" type="checkbox" checked
-                  class="w-4 h-4 text-primary rounded border-gray-300 focus:ring-primary">
+                  class="w-4 h-4 text-cyan-500 bg-slate-900 rounded border-slate-700 focus:ring-cyan-500 focus:ring-offset-slate-950">
               </label>
 
               <label
-                class="flex items-center justify-between p-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant/20 cursor-pointer hover:bg-surface-container-low transition-colors">
-                <span class="text-xs font-medium text-on-surface flex items-center gap-2">
-                  <span class="material-symbols-outlined text-sm text-amber-600">crisis_alert</span>
+                class="flex items-center justify-between p-2.5 rounded-xl bg-slate-950/50 border border-slate-800/90 cursor-pointer hover:border-cyan-500/40 hover:bg-slate-900/70 transition-colors">
+                <span class="text-xs font-medium text-slate-200 flex items-center gap-2">
+                  <span class="material-symbols-outlined text-sm text-amber-400">crisis_alert</span>
                   EWS Parameter Score Breakdown
                 </span>
                 <input id="opt-ews" type="checkbox" checked
-                  class="w-4 h-4 text-primary rounded border-gray-300 focus:ring-primary">
+                  class="w-4 h-4 text-cyan-500 bg-slate-900 rounded border-slate-700 focus:ring-cyan-500 focus:ring-offset-slate-950">
               </label>
 
               <label
-                class="flex items-center justify-between p-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant/20 cursor-pointer hover:bg-surface-container-low transition-colors">
-                <span class="text-xs font-medium text-on-surface flex items-center gap-2">
-                  <span class="material-symbols-outlined text-sm text-blue-600">health_and_safety</span>
+                class="flex items-center justify-between p-2.5 rounded-xl bg-slate-950/50 border border-slate-800/90 cursor-pointer hover:border-cyan-500/40 hover:bg-slate-900/70 transition-colors">
+                <span class="text-xs font-medium text-slate-200 flex items-center gap-2">
+                  <span class="material-symbols-outlined text-sm text-blue-400">health_and_safety</span>
                   Clinical Decision Support (CDS)
                 </span>
                 <input id="opt-cds" type="checkbox" checked
-                  class="w-4 h-4 text-primary rounded border-gray-300 focus:ring-primary">
+                  class="w-4 h-4 text-cyan-500 bg-slate-900 rounded border-slate-700 focus:ring-cyan-500 focus:ring-offset-slate-950">
               </label>
 
               <label
-                class="flex items-center justify-between p-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant/20 cursor-pointer hover:bg-surface-container-low transition-colors">
-                <span class="text-xs font-medium text-on-surface flex items-center gap-2">
-                  <span class="material-symbols-outlined text-sm text-purple-600">swap_horiz</span>
+                class="flex items-center justify-between p-2.5 rounded-xl bg-slate-950/50 border border-slate-800/90 cursor-pointer hover:border-cyan-500/40 hover:bg-slate-900/70 transition-colors">
+                <span class="text-xs font-medium text-slate-200 flex items-center gap-2">
+                  <span class="material-symbols-outlined text-sm text-purple-400">swap_horiz</span>
                   Ward &amp; Bed Transfer History
                 </span>
                 <input id="opt-transfers" type="checkbox" checked
-                  class="w-4 h-4 text-primary rounded border-gray-300 focus:ring-primary">
+                  class="w-4 h-4 text-cyan-500 bg-slate-900 rounded border-slate-700 focus:ring-cyan-500 focus:ring-offset-slate-950">
               </label>
 
               <label
-                class="flex items-center justify-between p-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant/20 cursor-pointer hover:bg-surface-container-low transition-colors">
-                <span class="text-xs font-medium text-on-surface flex items-center gap-2">
-                  <span class="material-symbols-outlined text-sm text-slate-600">history</span>
+                class="flex items-center justify-between p-2.5 rounded-xl bg-slate-950/50 border border-slate-800/90 cursor-pointer hover:border-cyan-500/40 hover:bg-slate-900/70 transition-colors">
+                <span class="text-xs font-medium text-slate-200 flex items-center gap-2">
+                  <span class="material-symbols-outlined text-sm text-slate-400">history</span>
                   Patient Clinical Timeline &amp; Events
                 </span>
                 <input id="opt-timeline" type="checkbox" checked
-                  class="w-4 h-4 text-primary rounded border-gray-300 focus:ring-primary">
+                  class="w-4 h-4 text-cyan-500 bg-slate-900 rounded border-slate-700 focus:ring-cyan-500 focus:ring-offset-slate-950">
               </label>
             </div>
 
@@ -540,40 +536,40 @@
             <div class="space-y-2.5 pt-2">
               <!-- Generate PDF Main Button -->
               <button id="btn-generate-pdf" disabled
-                class="w-full py-3 px-4 rounded-xl bg-primary text-white font-semibold text-xs shadow-md hover:bg-primary/90 hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2">
+                class="w-full py-3 px-4 rounded-xl bg-cyan-600 text-white font-semibold text-xs shadow-lg shadow-cyan-950/50 hover:bg-cyan-500 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2">
                 <span class="material-symbols-outlined text-base">picture_as_pdf</span>
                 <span id="btn-generate-text">Generate PDF Report (0 Selected)</span>
               </button>
 
               <!-- Preview Button -->
               <button id="btn-preview-report" disabled
-                class="w-full py-2.5 px-4 rounded-xl border border-primary/40 text-primary bg-surface hover:bg-primary/5 font-semibold text-xs disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-1.5 shadow-sm">
+                class="w-full py-2.5 px-4 rounded-xl border border-cyan-500/40 text-cyan-300 bg-slate-900/70 hover:bg-cyan-500/10 font-semibold text-xs disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-1.5">
                 <span class="material-symbols-outlined text-base">visibility</span>
                 <span>Preview Structured Report</span>
               </button>
             </div>
 
-            <p class="text-[11px] text-center text-on-surface-variant font-medium">
+            <p class="text-[11px] text-center text-slate-400 font-medium">
               Document securely compiled server-side via ReportLab
             </p>
           </div>
 
           <!-- Recently Generated Reports Card -->
-          <div class="bg-surface rounded-2xl p-6 shadow-sm border border-outline-variant/20 flex flex-col gap-4">
-            <div class="flex items-center justify-between pb-2 border-b border-outline-variant/20">
+          <div class="bg-[#0b1324] rounded-2xl p-4 sm:p-6 shadow-xl border border-slate-800/90 flex flex-col gap-4">
+            <div class="flex items-center justify-between pb-2.5 border-b border-slate-800">
               <div class="flex items-center gap-2">
-                <span class="material-symbols-outlined text-primary text-lg">history_edu</span>
-                <h3 class="text-xs font-bold text-on-surface uppercase tracking-wider">Recent Reports</h3>
+                <span class="material-symbols-outlined text-cyan-400 text-lg">history_edu</span>
+                <h3 class="text-xs font-bold text-white uppercase tracking-wider">Recent Reports</h3>
               </div>
               <button id="btn-refresh-history"
-                class="p-1 text-on-surface-variant hover:text-primary rounded-md hover:bg-surface-container transition-colors"
+                class="p-1.5 text-slate-400 hover:text-cyan-300 rounded-lg hover:bg-slate-800/70 transition-colors"
                 title="Refresh history">
                 <span class="material-symbols-outlined text-base">refresh</span>
               </button>
             </div>
 
             <div id="recent-reports-list" class="space-y-2 text-xs">
-              <p class="text-center py-4 text-on-surface-variant">Loading report archive...</p>
+              <p class="text-center py-4 text-slate-400">Loading report archive...</p>
             </div>
           </div>
         </div>
@@ -583,33 +579,35 @@
 
   <!-- Preview Modal -->
   <div id="preview-modal"
-    class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
     <div
-      class="bg-surface rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-outline-variant/30 overflow-hidden">
+      class="bg-[#0b1324] rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-700/80 overflow-hidden">
       <!-- Modal Header -->
-      <div class="p-4 bg-[#0a1e4d] text-white flex items-center justify-between">
+      <div class="p-4 bg-slate-900 border-b border-slate-800 text-white flex items-center justify-between">
         <div class="flex items-center gap-2">
-          <span class="material-symbols-outlined text-xl text-blue-300">preview</span>
+          <span class="material-symbols-outlined text-xl text-cyan-400">preview</span>
           <h3 class="text-sm font-bold">Report Preview &amp; Verification</h3>
         </div>
-        <button id="btn-close-modal" class="p-1 hover:bg-white/10 rounded-lg text-white transition-colors">
+        <button id="btn-close-modal"
+          class="p-1 hover:bg-slate-800 rounded-lg text-slate-300 hover:text-white transition-colors">
           <span class="material-symbols-outlined text-lg">close</span>
         </button>
       </div>
 
       <!-- Modal Body -->
-      <div class="p-6 overflow-y-auto space-y-4 text-xs font-body-md" id="preview-modal-content">
+      <div class="p-4 sm:p-6 overflow-y-auto space-y-4 text-xs text-slate-200" id="preview-modal-content">
         <!-- Injected dynamically -->
       </div>
 
       <!-- Modal Footer -->
-      <div class="p-4 bg-surface-container-low border-t border-outline-variant/20 flex items-center justify-between">
-        <span class="text-[11px] text-on-surface-variant">Preview represents actual server-side PDF structure</span>
+      <div
+        class="p-4 bg-slate-900/90 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <span class="text-[11px] text-slate-400">Preview represents actual server-side PDF structure</span>
         <div class="flex gap-2">
           <button id="btn-modal-cancel"
-            class="px-4 py-2 rounded-lg border border-outline-variant/40 bg-surface text-on-surface font-semibold hover:bg-surface-container text-xs">Close</button>
+            class="px-4 py-2 rounded-lg border border-slate-700 bg-slate-800 text-slate-200 font-semibold hover:bg-slate-700 text-xs transition-colors">Close</button>
           <button id="btn-modal-download"
-            class="px-4 py-2 rounded-lg bg-primary text-white font-semibold hover:bg-primary/90 text-xs flex items-center gap-1.5 shadow-sm">
+            class="px-4 py-2 rounded-lg bg-cyan-600 text-white font-semibold hover:bg-cyan-500 text-xs flex items-center justify-center gap-1.5 shadow-sm transition-colors">
             <span class="material-symbols-outlined text-sm">download</span>
             Download PDF Now
           </button>
@@ -711,6 +709,12 @@
       await fetchPatients();
       await fetchRecentReports();
       setupEventListeners();
+      if (window.AutoRefreshManager) {
+        window.AutoRefreshManager.start('doctor_patient_reports', async () => {
+          if (window.AutoRefreshManager.isUserInputActive()) return;
+          await Promise.allSettled([fetchPatients(), fetchRecentReports()]);
+        }, 5000, { immediate: false });
+      }
     });
 
     function loadUserInfo() {
@@ -751,11 +755,11 @@
       if (tbody && (!allPatients || allPatients.length === 0)) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="6" class="py-12 text-center text-on-surface-variant">
+            <td colspan="6" class="py-12 text-center text-slate-400">
               <div class="flex flex-col items-center gap-2">
-                <span class="material-symbols-outlined text-3xl animate-spin text-primary">progress_activity</span>
-                <p class="font-semibold text-xs text-on-surface">Loading assigned patient records from database...</p>
-                <p class="text-[11px] text-on-surface-variant">Synchronizing ICU and HDU census</p>
+                <span class="material-symbols-outlined text-3xl animate-spin text-cyan-400">progress_activity</span>
+                <p class="font-semibold text-xs text-slate-200">Loading assigned patient records from database...</p>
+                <p class="text-[11px] text-slate-400">Synchronizing ICU and HDU census</p>
               </div>
             </td>
           </tr>
@@ -796,11 +800,11 @@
           tbody.innerHTML = `
             <tr>
               <td colspan="6" class="py-10 text-center">
-                <div class="flex flex-col items-center gap-2 max-w-sm mx-auto p-4 rounded-xl bg-red-50/70 border border-red-200">
-                  <span class="material-symbols-outlined text-3xl text-red-600">error</span>
-                  <p class="font-bold text-xs text-red-900">Failed to load patient records from database.</p>
-                  <p class="text-[11px] text-red-700">Please verify database connectivity and click Retry.</p>
-                  <button id="btn-patient-retry" onclick="retryFetchPatients()" class="mt-2 px-4 py-1.5 bg-primary hover:bg-primary/90 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all">
+                <div class="flex flex-col items-center gap-2 max-w-sm mx-auto p-4 rounded-xl bg-red-500/10 border border-red-500/30">
+                  <span class="material-symbols-outlined text-3xl text-red-400">error</span>
+                  <p class="font-bold text-xs text-red-200">Failed to load patient records from database.</p>
+                  <p class="text-[11px] text-red-300/80">Please verify database connectivity and click Retry.</p>
+                  <button id="btn-patient-retry" onclick="retryFetchPatients()" class="mt-2 px-4 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all">
                     <span class="material-symbols-outlined text-sm">refresh</span>
                     <span>Retry</span>
                   </button>
@@ -864,10 +868,10 @@
       if (!filteredPatients.length) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="6" class="py-10 text-center text-on-surface-variant">
-              <div class="flex flex-col items-center gap-1">
-                <span class="material-symbols-outlined text-2xl text-outline-variant">person_search</span>
-                <p class="font-medium text-xs">No matching assigned patient records found.</p>
+            <td colspan="6" class="py-10 text-center text-slate-400">
+              <div class="flex flex-col items-center gap-1.5">
+                <span class="material-symbols-outlined text-2xl text-slate-600">person_search</span>
+                <p class="font-medium text-xs text-slate-400">No matching assigned patient records found.</p>
               </div>
             </td>
           </tr>
@@ -882,49 +886,55 @@
         const uhid = p.patient_code || `UHID-${String(p.patient_id).padStart(5, '0')}`;
         const ews = p.ews_score ?? (p.latest_vitals?.ews_score ?? 0);
 
-        let riskBadge = '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold text-[10px]">Normal (0)</span>';
+        let riskBadge = '<span class="inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-semibold text-[10px]">Normal (0)</span>';
         if (ews >= 7) {
-          riskBadge = `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-bold text-[10px] ring-1 ring-red-300">Score ${ews} • Critical</span>`;
+          riskBadge = `<span class="inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full bg-red-500/15 text-red-300 border border-red-500/40 font-bold text-[10px]">Score ${ews} • Critical</span>`;
         } else if (ews >= 5) {
-          riskBadge = `<span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 font-bold text-[10px] ring-1 ring-orange-300">Score ${ews} • High</span>`;
+          riskBadge = `<span class="inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full bg-orange-500/15 text-orange-300 border border-orange-500/40 font-bold text-[10px]">Score ${ews} • High</span>`;
         } else if (ews >= 3) {
-          riskBadge = `<span class="px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-800 font-bold text-[10px] ring-1 ring-yellow-300">Score ${ews} • Med</span>`;
+          riskBadge = `<span class="inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/40 font-bold text-[10px]">Score ${ews} • Med</span>`;
         } else if (ews >= 1) {
-          riskBadge = `<span class="px-2 py-0.5 rounded-full bg-green-100 text-green-800 font-bold text-[10px] ring-1 ring-green-300">Score ${ews} • Low</span>`;
+          riskBadge = `<span class="inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 font-bold text-[10px]">Score ${ews} • Low</span>`;
         }
 
         const wardDisplay = p.ward_name || p.ward_type || 'General';
         const bedDisplay = p.bed_number ? `Bed ${p.bed_number}` : 'Unassigned';
-        const admDate = p.admission_date ? p.admission_date.substring(0, 10) : 'Recent';
+        let admDate = 'Recent';
+        if (p.admission_date) {
+          const parsedAdm = new Date(p.admission_date);
+          admDate = !isNaN(parsedAdm.getTime())
+            ? parsedAdm.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+            : String(p.admission_date).slice(0, 11);
+        }
 
         return `
-          <tr class="hover:bg-surface-container-low/50 transition-colors ${isSelected ? 'bg-primary/5' : ''}">
+          <tr class="hover:bg-slate-900/80 border-b border-slate-800/70 transition-colors ${isSelected ? 'bg-cyan-500/10' : ''}">
             <td class="py-3 px-4 text-center">
-              <input type="checkbox" data-pid="${p.patient_id}" ${isSelected ? 'checked' : ''} class="patient-checkbox w-4 h-4 text-primary rounded border-gray-300 focus:ring-primary cursor-pointer">
+              <input type="checkbox" data-pid="${p.patient_id}" ${isSelected ? 'checked' : ''} class="patient-checkbox w-4 h-4 text-cyan-500 bg-slate-900 rounded border-slate-500 focus:ring-cyan-500 focus:ring-offset-slate-950 cursor-pointer">
             </td>
             <td class="py-3 px-3">
-              <div class="flex items-center gap-2">
-                <div class="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs flex-shrink-0">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 flex items-center justify-center font-bold text-xs flex-shrink-0">
                   ${p.name ? p.name[0].toUpperCase() : 'P'}
                 </div>
                 <div>
-                  <p class="font-bold text-on-surface">${p.name || 'Unknown Patient'}</p>
-                  <p class="text-[10px] text-on-surface-variant font-mono font-medium">${uhid} • ${p.age || '--'}y / ${p.gender || '--'}</p>
+                  <p class="font-bold text-slate-100">${p.name || 'Unknown Patient'}</p>
+                  <p class="text-[10px] text-slate-400 font-mono font-medium">${uhid} • ${p.age || '--'}y / ${p.gender || '--'}</p>
                 </div>
               </div>
             </td>
             <td class="py-3 px-3">
-              <p class="font-semibold text-on-surface">${wardDisplay}</p>
-              <p class="text-[10px] text-on-surface-variant">${bedDisplay}</p>
+              <p class="font-semibold text-slate-200">${wardDisplay}</p>
+              <p class="text-[10px] text-slate-400">${bedDisplay}</p>
             </td>
             <td class="py-3 px-3 text-center">
               ${riskBadge}
             </td>
-            <td class="py-3 px-3 text-on-surface-variant text-[11px]">
+            <td class="py-3 px-3 text-slate-400 text-[11px] font-mono">
               ${admDate}
             </td>
             <td class="py-3 px-3 text-right">
-              <button onclick="downloadSinglePatientPDF(${p.patient_id})" class="p-1.5 rounded-lg text-primary hover:bg-primary/10 transition-colors" title="Download Patient PDF">
+              <button onclick="downloadSinglePatientPDF(${p.patient_id})" class="p-1.5 rounded-lg text-cyan-400 hover:bg-cyan-500/15 hover:text-cyan-300 transition-colors" title="Download Patient PDF">
                 <span class="material-symbols-outlined text-base">download</span>
               </button>
             </td>
@@ -1055,11 +1065,11 @@
       document.querySelectorAll('.filter-tab').forEach(tab => {
         tab.addEventListener('click', () => {
           document.querySelectorAll('.filter-tab').forEach(t => {
-            t.classList.remove('bg-primary', 'text-white');
-            t.classList.add('text-on-surface-variant');
+            t.classList.remove('bg-cyan-600', 'text-white', 'shadow-sm', 'font-semibold');
+            t.classList.add('text-slate-400', 'font-medium');
           });
-          tab.classList.add('bg-primary', 'text-white');
-          tab.classList.remove('text-on-surface-variant');
+          tab.classList.add('bg-cyan-600', 'text-white', 'shadow-sm', 'font-semibold');
+          tab.classList.remove('text-slate-400', 'font-medium');
 
           currentUnitFilter = tab.getAttribute('data-unit');
           applyFilters();
@@ -1269,9 +1279,9 @@
       const modal = document.getElementById('preview-modal');
       const content = document.getElementById('preview-modal-content');
       content.innerHTML = `
-        <div class="py-12 text-center text-on-surface-variant">
-          <span class="material-symbols-outlined animate-spin-custom text-3xl text-primary">sync</span>
-          <p class="mt-2 text-xs font-semibold">Generating report preview...</p>
+        <div class="py-12 text-center text-slate-400">
+          <span class="material-symbols-outlined animate-spin-custom text-3xl text-cyan-400">sync</span>
+          <p class="mt-2 text-xs font-semibold text-slate-200">Generating report preview...</p>
         </div>
       `;
       modal.classList.remove('hidden');
@@ -1307,33 +1317,33 @@
           if (sections.includes('vitals')) {
             const vRows = (p.vitals_history && p.vitals_history.length > 0)
               ? p.vitals_history.slice(0, 5).map(v => `
-                  <tr class="border-b border-slate-100">
-                    <td class="py-1 px-2">${(v.recorded_at || '').substring(0, 16)}</td>
-                    <td class="py-1 px-2 text-center">${v.heart_rate ?? '-'} bpm</td>
-                    <td class="py-1 px-2 text-center">${v.blood_pressure_sys ?? '-'} mmHg</td>
-                    <td class="py-1 px-2 text-center">${v.respiratory_rate ?? '-'} /min</td>
-                    <td class="py-1 px-2 text-center">${v.temperature ?? '-'} °C</td>
-                    <td class="py-1 px-2 text-center font-bold">${v.ews_score ?? 0}</td>
+                  <tr class="border-b border-slate-800/70">
+                    <td class="py-1.5 px-2 text-slate-300 font-mono">${(v.recorded_at || '').substring(0, 16)}</td>
+                    <td class="py-1.5 px-2 text-center text-slate-200">${v.heart_rate ?? '-'} bpm</td>
+                    <td class="py-1.5 px-2 text-center text-slate-200">${v.blood_pressure_sys ?? '-'} mmHg</td>
+                    <td class="py-1.5 px-2 text-center text-slate-200">${v.respiratory_rate ?? '-'} /min</td>
+                    <td class="py-1.5 px-2 text-center text-slate-200">${v.temperature ?? '-'} °C</td>
+                    <td class="py-1.5 px-2 text-center font-bold text-cyan-300">${v.ews_score ?? 0}</td>
                   </tr>
                 `).join('')
-              : `<tr><td colspan="6" class="py-2 text-center text-slate-400 italic">No vital records recorded.</td></tr>`;
+              : `<tr><td colspan="6" class="py-3 text-center text-slate-500 italic">No vital records recorded.</td></tr>`;
 
             vitalsHtml = `
-              <div class="space-y-1.5 pt-2 border-t border-slate-100">
-                <p class="font-bold text-xs text-primary flex items-center gap-1">
+              <div class="space-y-1.5 pt-2 border-t border-slate-800">
+                <p class="font-bold text-xs text-cyan-300 flex items-center gap-1.5">
                   <span class="material-symbols-outlined text-sm">vital_signs</span>
                   Vital Signs History (${p.vitals_history ? p.vitals_history.length : 0} records)
                 </p>
-                <div class="overflow-x-auto rounded-lg border border-slate-200">
+                <div class="overflow-x-auto rounded-lg border border-slate-800 bg-slate-950/60">
                   <table class="w-full text-[10px] text-left">
-                    <thead class="bg-slate-100 text-slate-700 font-bold">
+                    <thead class="bg-slate-900 text-slate-400 font-bold">
                       <tr>
-                        <th class="py-1 px-2">Time</th>
-                        <th class="py-1 px-2 text-center">HR</th>
-                        <th class="py-1 px-2 text-center">Sys BP</th>
-                        <th class="py-1 px-2 text-center">RR</th>
-                        <th class="py-1 px-2 text-center">Temp</th>
-                        <th class="py-1 px-2 text-center">EWS</th>
+                        <th class="py-1.5 px-2">Time</th>
+                        <th class="py-1.5 px-2 text-center">HR</th>
+                        <th class="py-1.5 px-2 text-center">Sys BP</th>
+                        <th class="py-1.5 px-2 text-center">RR</th>
+                        <th class="py-1.5 px-2 text-center">Temp</th>
+                        <th class="py-1.5 px-2 text-center">EWS</th>
                       </tr>
                     </thead>
                     <tbody>${vRows}</tbody>
@@ -1347,21 +1357,21 @@
           if (sections.includes('ews')) {
             const riskLvl = (p.risk_level || 'normal').toUpperCase();
             ewsHtml = `
-              <div class="p-2.5 rounded-lg bg-amber-50/70 border border-amber-200 space-y-1.5">
-                <div class="flex items-center justify-between">
-                  <span class="text-amber-800 font-bold uppercase text-[10px] flex items-center gap-1">
+              <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-amber-300 font-bold uppercase text-[10px] flex items-center gap-1">
                     <span class="material-symbols-outlined text-xs">crisis_alert</span>
                     Early Warning Score (EWS) Evaluation
                   </span>
-                  <span class="text-xs font-extrabold text-amber-900 bg-amber-200/70 px-2 py-0.5 rounded">
+                  <span class="text-xs font-extrabold text-amber-200 bg-amber-500/20 border border-amber-500/30 px-2 py-0.5 rounded">
                     Score: ${p.total_ews ?? 0} (${riskLvl} RISK)
                   </span>
                 </div>
-                <div class="grid grid-cols-4 gap-1 text-[10px] text-center pt-1 border-t border-amber-200/60">
-                  <div class="bg-white/80 p-1 rounded border border-amber-100">HR: <b>${p.ews_breakdown?.heart_rate?.value ?? '-'}</b> (+${p.ews_breakdown?.heart_rate?.score ?? 0})</div>
-                  <div class="bg-white/80 p-1 rounded border border-amber-100">BP: <b>${p.ews_breakdown?.blood_pressure_sys?.value ?? '-'}</b> (+${p.ews_breakdown?.blood_pressure_sys?.score ?? 0})</div>
-                  <div class="bg-white/80 p-1 rounded border border-amber-100">RR: <b>${p.ews_breakdown?.respiratory_rate?.value ?? '-'}</b> (+${p.ews_breakdown?.respiratory_rate?.score ?? 0})</div>
-                  <div class="bg-white/80 p-1 rounded border border-amber-100">Temp: <b>${p.ews_breakdown?.temperature?.value ?? '-'}</b> (+${p.ews_breakdown?.temperature?.score ?? 0})</div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[10px] text-center pt-1.5 border-t border-amber-500/20">
+                  <div class="bg-slate-950/70 p-1.5 rounded border border-amber-500/20 text-slate-200">HR: <b>${p.ews_breakdown?.heart_rate?.value ?? '-'}</b> (+${p.ews_breakdown?.heart_rate?.score ?? 0})</div>
+                  <div class="bg-slate-950/70 p-1.5 rounded border border-amber-500/20 text-slate-200">BP: <b>${p.ews_breakdown?.blood_pressure_sys?.value ?? '-'}</b> (+${p.ews_breakdown?.blood_pressure_sys?.score ?? 0})</div>
+                  <div class="bg-slate-950/70 p-1.5 rounded border border-amber-500/20 text-slate-200">RR: <b>${p.ews_breakdown?.respiratory_rate?.value ?? '-'}</b> (+${p.ews_breakdown?.respiratory_rate?.score ?? 0})</div>
+                  <div class="bg-slate-950/70 p-1.5 rounded border border-amber-500/20 text-slate-200">Temp: <b>${p.ews_breakdown?.temperature?.value ?? '-'}</b> (+${p.ews_breakdown?.temperature?.score ?? 0})</div>
                 </div>
               </div>
             `;
@@ -1370,17 +1380,17 @@
           let cdsHtml = '';
           if (sections.includes('cds')) {
             cdsHtml = `
-              <div class="p-2.5 rounded-lg bg-blue-50/70 border border-blue-200 space-y-1">
-                <div class="flex items-center justify-between">
-                  <span class="text-blue-700 font-bold uppercase text-[10px] flex items-center gap-1">
+              <div class="p-3 rounded-xl bg-blue-500/10 border border-blue-500/30 space-y-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-blue-300 font-bold uppercase text-[10px] flex items-center gap-1">
                     <span class="material-symbols-outlined text-xs">health_and_safety</span>
                     Clinical Decision Support (CDS)
                   </span>
-                  <span class="text-xs font-bold text-blue-900 bg-blue-100 px-2 py-0.5 rounded">
+                  <span class="text-xs font-bold text-blue-200 bg-blue-500/20 border border-blue-500/30 px-2 py-0.5 rounded">
                     ${p.decision_support?.recommendation || 'Standard Care'}
                   </span>
                 </div>
-                <p class="text-[10px] text-slate-600">${p.decision_support?.explanation || 'Standard clinical protocol applied.'}</p>
+                <p class="text-[11px] text-slate-300">${p.decision_support?.explanation || 'Standard clinical protocol applied.'}</p>
               </div>
             `;
           }
@@ -1389,31 +1399,31 @@
           if (sections.includes('transfers')) {
             const trRows = (p.transfers && p.transfers.length > 0)
               ? p.transfers.slice(0, 3).map(t => `
-                  <tr class="border-b border-slate-100">
-                    <td class="py-1 px-2">#${t.transfer_id}</td>
-                    <td class="py-1 px-2">${t.from_ward} (${t.from_bed})</td>
-                    <td class="py-1 px-2">${t.to_ward} (${t.to_bed})</td>
-                    <td class="py-1 px-2 font-bold uppercase text-[9px]">${t.status}</td>
-                    <td class="py-1 px-2">${(t.created_at || '').substring(0, 16)}</td>
+                  <tr class="border-b border-slate-800/70">
+                    <td class="py-1.5 px-2 text-slate-300">#${t.transfer_id}</td>
+                    <td class="py-1.5 px-2 text-slate-200">${t.from_ward} (${t.from_bed})</td>
+                    <td class="py-1.5 px-2 text-slate-200">${t.to_ward} (${t.to_bed})</td>
+                    <td class="py-1.5 px-2 font-bold uppercase text-[9px] text-purple-300">${t.status}</td>
+                    <td class="py-1.5 px-2 text-slate-400 font-mono">${(t.created_at || '').substring(0, 16)}</td>
                   </tr>
                 `).join('')
-              : `<tr><td colspan="5" class="py-2 text-center text-slate-400 italic">No transfer records available.</td></tr>`;
+              : `<tr><td colspan="5" class="py-3 text-center text-slate-500 italic">No transfer records available.</td></tr>`;
 
             transfersHtml = `
-              <div class="space-y-1.5 pt-2 border-t border-slate-100">
-                <p class="font-bold text-xs text-purple-700 flex items-center gap-1">
+              <div class="space-y-1.5 pt-2 border-t border-slate-800">
+                <p class="font-bold text-xs text-purple-300 flex items-center gap-1.5">
                   <span class="material-symbols-outlined text-sm">swap_horiz</span>
-                  Ward & Bed Transfer History (${p.transfers ? p.transfers.length : 0} records)
+                  Ward &amp; Bed Transfer History (${p.transfers ? p.transfers.length : 0} records)
                 </p>
-                <div class="overflow-x-auto rounded-lg border border-slate-200">
+                <div class="overflow-x-auto rounded-lg border border-slate-800 bg-slate-950/60">
                   <table class="w-full text-[10px] text-left">
-                    <thead class="bg-slate-100 text-slate-700 font-bold">
+                    <thead class="bg-slate-900 text-slate-400 font-bold">
                       <tr>
-                        <th class="py-1 px-2">ID</th>
-                        <th class="py-1 px-2">From</th>
-                        <th class="py-1 px-2">To</th>
-                        <th class="py-1 px-2">Status</th>
-                        <th class="py-1 px-2">Date</th>
+                        <th class="py-1.5 px-2">ID</th>
+                        <th class="py-1.5 px-2">From</th>
+                        <th class="py-1.5 px-2">To</th>
+                        <th class="py-1.5 px-2">Status</th>
+                        <th class="py-1.5 px-2">Date</th>
                       </tr>
                     </thead>
                     <tbody>${trRows}</tbody>
@@ -1428,20 +1438,20 @@
             const evRows = (p.timeline && p.timeline.length > 0)
               ? p.timeline.slice(0, 3).map(ev => `
                   <li class="flex items-start gap-2 text-[10px]">
-                    <span class="font-mono text-slate-400">${(ev.timestamp || '').substring(0, 16)}</span>
-                    <span class="font-bold text-slate-700">${ev.action}:</span>
-                    <span class="text-slate-600 truncate">${ev.description || ''}</span>
+                    <span class="font-mono text-slate-400 flex-shrink-0">${(ev.timestamp || '').substring(0, 16)}</span>
+                    <span class="font-bold text-slate-200 flex-shrink-0">${ev.action}:</span>
+                    <span class="text-slate-400 truncate">${ev.description || ''}</span>
                   </li>
                 `).join('')
-              : `<p class="text-[10px] text-slate-400 italic">No audit log records recorded.</p>`;
+              : `<p class="text-[10px] text-slate-500 italic">No audit log records recorded.</p>`;
 
             timelineHtml = `
-              <div class="space-y-1.5 pt-2 border-t border-slate-100">
-                <p class="font-bold text-xs text-slate-700 flex items-center gap-1">
+              <div class="space-y-1.5 pt-2 border-t border-slate-800">
+                <p class="font-bold text-xs text-slate-300 flex items-center gap-1.5">
                   <span class="material-symbols-outlined text-sm">history</span>
-                  Patient Clinical Timeline & Events
+                  Patient Clinical Timeline &amp; Events
                 </p>
-                <ul class="space-y-1 bg-slate-50 p-2 rounded-lg border border-slate-200">
+                <ul class="space-y-1 bg-slate-950/60 p-2.5 rounded-lg border border-slate-800">
                   ${evRows}
                 </ul>
               </div>
@@ -1449,19 +1459,19 @@
           }
 
           return `
-            <div class="border border-outline-variant/30 rounded-xl p-4 space-y-3 bg-surface-container-lowest shadow-sm">
+            <div class="border border-slate-800 rounded-xl p-4 space-y-3 bg-slate-900/60 shadow-sm">
               <!-- Patient Header -->
-              <div class="bg-[#0a1e4d] text-white p-2.5 rounded-lg flex items-center justify-between">
+              <div class="bg-[#0a1e4d] border border-cyan-500/20 text-white p-2.5 rounded-lg flex items-center justify-between gap-2">
                 <span class="font-bold">PATIENT #${idx + 1}: ${p.name}</span>
-                <span class="font-mono text-[11px] bg-white/20 px-2 py-0.5 rounded">${p.patient_code}</span>
+                <span class="font-mono text-[11px] bg-white/15 px-2 py-0.5 rounded">${p.patient_code}</span>
               </div>
 
               <!-- Demographics Grid -->
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-                <div><span class="text-slate-500 block">Age / Gender</span><b>${p.age}y / ${p.gender}</b></div>
-                <div><span class="text-slate-500 block">Ward & Bed</span><b>${p.ward_name} (${p.bed_number})</b></div>
-                <div><span class="text-slate-500 block">Diagnosis</span><b>${p.diagnosis || 'N/A'}</b></div>
-                <div><span class="text-slate-500 block">Attending Doctor</span><b>${p.doctor_name || 'N/A'}</b></div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] bg-slate-950/60 p-2.5 rounded-lg border border-slate-800">
+                <div><span class="text-slate-400 block">Age / Gender</span><b class="text-slate-100">${p.age}y / ${p.gender}</b></div>
+                <div><span class="text-slate-400 block">Ward &amp; Bed</span><b class="text-slate-100">${p.ward_name} (${p.bed_number})</b></div>
+                <div><span class="text-slate-400 block">Diagnosis</span><b class="text-slate-100">${p.diagnosis || 'N/A'}</b></div>
+                <div><span class="text-slate-400 block">Attending Doctor</span><b class="text-slate-100">${p.doctor_name || 'N/A'}</b></div>
               </div>
 
               <!-- Conditional Selected Sections -->
@@ -1485,17 +1495,17 @@
 
         content.innerHTML = `
           <!-- Simulated Hospital Permanent Header -->
-          <div class="p-3.5 bg-slate-100 rounded-xl border-2 border-blue-900/40 text-center space-y-0.5">
-            <p class="font-extrabold text-[#0a1e4d] tracking-wide text-xs">🏥 JEEVAN SETU MULTISPECIALTY HOSPITAL</p>
-            <p class="text-[10px] text-blue-700 font-semibold uppercase">Intelligent Clinical Decision & Critical Care Transfer System</p>
-            <p class="text-[10px] text-slate-600">New Delhi, Delhi - 110029, India  •  Permanent Header on Every Page</p>
+          <div class="p-3.5 bg-slate-900/90 rounded-xl border border-cyan-500/30 text-center space-y-0.5">
+            <p class="font-extrabold text-white tracking-wide text-xs">JEEVAN SETU MULTISPECIALTY HOSPITAL</p>
+            <p class="text-[10px] text-cyan-400 font-semibold uppercase">Intelligent Clinical Decision &amp; Critical Care Transfer System</p>
+            <p class="text-[10px] text-slate-400">New Delhi, Delhi - 110029, India • Permanent Header on Every Page</p>
           </div>
 
           <!-- Document Info -->
-          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1 text-[11px] px-1 text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-200">
-            <span><b>Document:</b> PATIENT MANAGEMENT REPORT</span>
-            <span><b>Patients:</b> ${report.patient_count} Selected</span>
-            <span><b>Included Sections (${sections.length}/5):</b> <font color="#004ac6"><b>${activeLabels}</b></font></span>
+          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1.5 text-[11px] text-slate-300 bg-slate-950/60 p-2.5 rounded-lg border border-slate-800">
+            <span><b class="text-white">Document:</b> PATIENT MANAGEMENT REPORT</span>
+            <span><b class="text-white">Patients:</b> ${report.patient_count} Selected</span>
+            <span><b class="text-white">Included Sections (${sections.length}/5):</b> <span class="text-cyan-400 font-semibold">${activeLabels}</span></span>
           </div>
 
           <!-- Patients List -->
@@ -1505,7 +1515,7 @@
         `;
       } catch (err) {
         content.innerHTML = `
-          <div class="py-8 text-center text-red-600 space-y-2">
+          <div class="py-8 text-center text-red-400 space-y-2">
             <span class="material-symbols-outlined text-2xl">error</span>
             <p class="text-xs font-semibold">${err.message || 'Failed to generate preview. You can still download the PDF directly.'}</p>
           </div>
@@ -1529,26 +1539,26 @@
         const reports = data.data || [];
 
         if (!reports.length) {
-          container.innerHTML = `<p class="text-center py-3 text-on-surface-variant text-[11px]">No stored reports yet.</p>`;
+          container.innerHTML = `<p class="text-center py-4 text-slate-400 text-[11px]">No stored reports yet.</p>`;
           return;
         }
 
         container.innerHTML = reports.map(r => `
-          <div class="p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/20 hover:border-primary/40 transition-colors flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 truncate">
-              <div class="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
+          <div class="p-2.5 rounded-xl bg-slate-950/50 border border-slate-800/90 hover:border-cyan-500/40 transition-colors flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 truncate">
+              <div class="w-8 h-8 rounded-lg bg-cyan-500/15 border border-cyan-500/25 text-cyan-400 flex items-center justify-center flex-shrink-0">
                 <span class="material-symbols-outlined text-sm">picture_as_pdf</span>
               </div>
               <div class="truncate">
-                <p class="font-bold text-on-surface truncate text-xs">${r.title || 'Clinical Report'}</p>
-                <p class="text-[10px] text-on-surface-variant font-mono">${(r.created_at || '').substring(0, 16)}</p>
+                <p class="font-bold text-slate-100 truncate text-xs">${r.title || 'Clinical Report'}</p>
+                <p class="text-[10px] text-slate-400 font-mono">${(r.created_at || '').substring(0, 16)}</p>
               </div>
             </div>
-            <span class="text-[10px] px-2 py-0.5 rounded bg-surface-container font-semibold uppercase text-primary">${r.report_type || 'PDF'}</span>
+            <span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 border border-slate-700 font-semibold uppercase text-cyan-300 flex-shrink-0">${r.report_type || 'PDF'}</span>
           </div>
         `).join('');
       } catch (e) {
-        container.innerHTML = `<p class="text-center py-2 text-on-surface-variant text-[11px]">Archive updated</p>`;
+        container.innerHTML = `<p class="text-center py-3 text-slate-400 text-[11px]">Archive updated</p>`;
       }
     }
   </script>

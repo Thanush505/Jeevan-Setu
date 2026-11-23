@@ -34,17 +34,42 @@
   var globalSyncState = 'live'; // 'live' | 'syncing' | 'delayed' | 'offline'
   var indicatorElements = new Set();
 
+  function isFilterControl(el) {
+    if (!el) return false;
+    if (el.getAttribute && el.getAttribute('data-sync-filter') === 'true') return true;
+    var type = (el.type || '').toLowerCase();
+    if (type === 'search') return true;
+    var idCls = ((el.id || '') + ' ' + (el.className || '')).toLowerCase();
+    var inFormOrModal = Boolean(el.closest && el.closest('form:not([data-filter-form="true"]), .modal, [role="dialog"]'));
+    if (!inFormOrModal && (idCls.indexOf('search') !== -1 || idCls.indexOf('filter') !== -1)) {
+      return true;
+    }
+    return false;
+  }
+
   /**
-   * Check if user is currently interacting with an input, modal, or form.
+   * Check if user is currently interacting with an editing input, modal, or unsaved form.
    */
-  function isUserInputActive(container) {
+  function isUserInputActive(container, options) {
     try {
       if (typeof document === 'undefined') return false;
+      options = options || {};
+
+      // Check open modals / dialogs first
+      var openModals = document.querySelectorAll(
+        '.modal.show, .modal:not(.hidden):not([style*="display: none"]), [role="dialog"]:not(.hidden), [data-modal-open="true"], .swal2-container'
+      );
+      if (openModals.length > 0) return true;
+
+      // Check dirty forms
+      var dirtyForms = document.querySelectorAll('form[data-dirty="true"], form.is-editing');
+      if (dirtyForms.length > 0) return true;
 
       var active = document.activeElement;
       if (active) {
         var tagName = (active.tagName || '').toUpperCase();
-        if (tagName === 'INPUT' || tagName === 'TEXTAREA' || tagName === 'SELECT' || active.isContentEditable) {
+        var isEditable = (tagName === 'INPUT' || tagName === 'TEXTAREA' || tagName === 'SELECT' || active.isContentEditable);
+        if (isEditable && (options.includeFilterControls || !isFilterControl(active))) {
           if (container) {
             var parent = typeof container === 'string' ? document.querySelector(container) : container;
             if (parent && parent.contains(active)) return true;
@@ -53,16 +78,6 @@
           }
         }
       }
-
-      // Check open modals
-      var openModals = document.querySelectorAll(
-        '.modal.show, .modal:not(.hidden):not([style*="display: none"]), [data-modal-open="true"], .swal2-container'
-      );
-      if (openModals.length > 0) return true;
-
-      // Check dirty forms
-      var dirtyForms = document.querySelectorAll('form[data-dirty="true"], form.is-editing');
-      if (dirtyForms.length > 0) return true;
 
       // Check text selection
       var sel = (typeof window !== 'undefined' && window.getSelection) ? window.getSelection() : null;
@@ -341,6 +356,22 @@
     return indicator;
   }
 
+  function getTasksSnapshot() {
+    var out = [];
+    tasks.forEach(function (task) {
+      out.push({
+        key: task.key,
+        interval: task.interval,
+        enabled: task.enabled,
+        isExecuting: task.isExecuting,
+        lastRun: task.lastRun,
+        lastSuccess: task.lastSuccess,
+        errorCount: task.errorCount
+      });
+    });
+    return out;
+  }
+
   return {
     DEFAULT_INTERVAL: DEFAULT_INTERVAL,
     start: start,
@@ -349,6 +380,8 @@
     trigger: trigger,
     refreshAll: refreshAll,
     isUserInputActive: isUserInputActive,
+    isTaskActive: function (key) { return tasks.has(key); },
+    getTasksSnapshot: getTasksSnapshot,
     attachIndicator: attachIndicator,
     updateGlobalSyncState: updateGlobalSyncState,
     getGlobalSyncState: function () { return globalSyncState; },
@@ -356,3 +389,4 @@
     formatTimestamp: formatTimestamp
   };
 });
+

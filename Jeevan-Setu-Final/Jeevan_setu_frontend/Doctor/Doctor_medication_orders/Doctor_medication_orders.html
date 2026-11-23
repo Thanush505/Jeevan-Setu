@@ -6,6 +6,7 @@
   <meta charset="utf-8" />
   <meta content="width=device-width, initial-scale=1.0" name="viewport" />
   <title>Medication Orders &amp; MAR — Jeevan Setu Doctor Portal</title>
+  <script src="/auto_refresh_manager.js"></script>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <link rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
@@ -1493,12 +1494,24 @@
     };
 
     function startPolling() {
-      if (pollingTimer) clearInterval(pollingTimer);
-      pollingTimer = setInterval(() => {
-        if (!document.hidden && selectedPatient) {
-          refreshPatientMedicationData(false);
-        }
-      }, 20000);
+      if (pollingTimer) {
+        clearInterval(pollingTimer);
+        pollingTimer = null;
+      }
+      const tick = async () => {
+        if (!selectedPatient) return;
+        if (window.AutoRefreshManager && window.AutoRefreshManager.isUserInputActive()) return;
+        await refreshPatientMedicationData(false);
+      };
+      if (window.AutoRefreshManager) {
+        window.AutoRefreshManager.start('doctor_medication_orders', tick, 5000, { immediate: false });
+      } else {
+        pollingTimer = setInterval(() => {
+          if (!document.hidden && selectedPatient) {
+            refreshPatientMedicationData(false);
+          }
+        }, 5000);
+      }
     }
   </script>
 </body>

@@ -886,7 +886,16 @@
         const sel = el('polling-interval-select');
         const ms = sel ? parseInt(sel.value, 10) : 5000;
         localStorage.setItem(POLL_PREF_KEY, String(ms));
-        if (ms > 0) {
+        if (window.AutoRefreshManager && typeof window.AutoRefreshManager.stop === 'function') {
+          window.AutoRefreshManager.stop('doctor_alerts_notifications');
+          if (ms > 0) {
+            window.AutoRefreshManager.start('doctor_alerts_notifications', () => {
+              if (!isModalOpen) {
+                return refreshAllAlertsAndNotifs(false);
+              }
+            }, ms, { immediate: false });
+          }
+        } else if (ms > 0) {
           refreshTimerId = setInterval(() => {
             if (!document.hidden && !isModalOpen) {
               refreshAllAlertsAndNotifs(false);

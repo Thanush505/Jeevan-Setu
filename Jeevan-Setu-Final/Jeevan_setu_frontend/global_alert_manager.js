@@ -652,37 +652,47 @@
                 return;
             }
 
-            // 4. Process CRITICAL Emergency Alerts (Top 1 active modal)
-            if (Array.isArray(data.emergency_alerts) && data.emergency_alerts.length > 0) {
-                const pendingCrit = data.emergency_alerts.filter(a => !dismissed.includes(`crit_${a.alert_id}`));
-                if (pendingCrit.length > 0) {
-                    const topAlert = pendingCrit[0];
-                    const alertKey = `crit_${topAlert.alert_id}`;
-                    if (!activeModals.has(alertKey)) {
-                        for (let [k, modalEl] of activeModals.entries()) {
-                            if (k.startsWith('crit_')) {
-                                removeModalWithAnimation(k);
-                            }
+            // 4. Process CRITICAL Emergency Alerts (Top 1 active modal & remove stale server-resolved popups)
+            const rawEmergencies = Array.isArray(data.emergency_alerts) ? data.emergency_alerts : [];
+            const pendingCrit = rawEmergencies.filter(a => !dismissed.includes(`crit_${a.alert_id}`));
+            const pendingCritSet = new Set(pendingCrit.map(a => `crit_${a.alert_id}`));
+            for (let [k, modalEl] of activeModals.entries()) {
+                if (k.startsWith('crit_') && !pendingCritSet.has(k)) {
+                    removeModalWithAnimation(k);
+                }
+            }
+            if (pendingCrit.length > 0) {
+                const topAlert = pendingCrit[0];
+                const alertKey = `crit_${topAlert.alert_id}`;
+                if (!activeModals.has(alertKey)) {
+                    for (let [k, modalEl] of activeModals.entries()) {
+                        if (k.startsWith('crit_')) {
+                            removeModalWithAnimation(k);
                         }
-                        renderCriticalEmergencyPopup(topAlert, alertKey, isDoctor, isNurse, pendingCrit.length - 1);
                     }
+                    renderCriticalEmergencyPopup(topAlert, alertKey, isDoctor, isNurse, pendingCrit.length - 1);
                 }
             }
 
-            // 4b. Process Approved Transfer Notifications (Nurse portal only - Doctors do not receive this popup)
-            if (isNurse && Array.isArray(data.approved_transfers) && data.approved_transfers.length > 0) {
-                const pendingApproved = data.approved_transfers.filter(a => !dismissed.includes(`apprv_${a.notification_id}`));
-                if (pendingApproved.length > 0) {
-                    const topApprv = pendingApproved[0];
-                    const apprvKey = `apprv_${topApprv.notification_id}`;
-                    if (!activeModals.has(apprvKey)) {
-                        for (let [k, modalEl] of activeModals.entries()) {
-                            if (k.startsWith('apprv_')) {
-                                removeModalWithAnimation(k);
-                            }
+            // 4b. Process Approved Transfer Notifications (Nurse portal only - remove stale server-resolved popups)
+            const rawApproved = (isNurse && Array.isArray(data.approved_transfers)) ? data.approved_transfers : [];
+            const pendingApproved = rawApproved.filter(a => !dismissed.includes(`apprv_${a.notification_id}`));
+            const pendingApprovedSet = new Set(pendingApproved.map(a => `apprv_${a.notification_id}`));
+            for (let [k, modalEl] of activeModals.entries()) {
+                if (k.startsWith('apprv_') && !pendingApprovedSet.has(k)) {
+                    removeModalWithAnimation(k);
+                }
+            }
+            if (isNurse && pendingApproved.length > 0) {
+                const topApprv = pendingApproved[0];
+                const apprvKey = `apprv_${topApprv.notification_id}`;
+                if (!activeModals.has(apprvKey)) {
+                    for (let [k, modalEl] of activeModals.entries()) {
+                        if (k.startsWith('apprv_')) {
+                            removeModalWithAnimation(k);
                         }
-                        renderApprovedTransferPopup(topApprv, apprvKey, isDoctor, isNurse);
                     }
+                    renderApprovedTransferPopup(topApprv, apprvKey, isDoctor, isNurse);
                 }
             }
 
@@ -1087,13 +1097,28 @@
     }
 
     function updatePageNotificationBadges(unreadCount) {
+        const count = Number(unreadCount) || 0;
         const badgeContainers = document.querySelectorAll('[data-alert-badge], .badge-notification-count');
         badgeContainers.forEach(el => {
-            if (unreadCount > 0) {
-                el.innerText = unreadCount;
+            if (count > 0) {
+                el.innerText = count > 99 ? '99+' : String(count);
                 el.style.display = '';
+            } else {
+                el.innerText = '0';
+                el.style.display = 'none';
             }
         });
+    }
+
+    function stopGlobalAlertPolling() {
+        isPollingActive = false;
+        if (pollTimer) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+        }
+        if (window.AutoRefreshManager && typeof window.AutoRefreshManager.stop === 'function') {
+            window.AutoRefreshManager.stop('global_alert_feed');
+        }
     }
 
     async function initGlobalAlertManager() {
@@ -1101,13 +1126,30 @@
         isPollingActive = true;
         injectGlobalAlertStyles();
         await ensureUserAuth();
-        fetchGlobalAlertFeed();
-        pollTimer = setInterval(fetchGlobalAlertFeed, POLL_INTERVAL_MS);
-        document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible') {
-                fetchGlobalAlertFeed();
-            }
-        });
+
+        if (window.AutoRefreshManager && typeof window.AutoRefreshManager.start === 'function') {
+            window.AutoRefreshManager.start('global_alert_feed', fetchGlobalAlertFeed, POLL_INTERVAL_MS);
+        } else {
+            fetchGlobalAlertFeed();
+            pollTimer = setInterval(() => {
+                if (window.AutoRefreshManager && typeof window.AutoRefreshManager.start === 'function') {
+                    clearInterval(pollTimer);
+                    pollTimer = null;
+                    window.AutoRefreshManager.start('global_alert_feed', fetchGlobalAlertFeed, POLL_INTERVAL_MS);
+                    return;
+                }
+                if (!document.hidden) {
+                    fetchGlobalAlertFeed();
+                }
+            }, POLL_INTERVAL_MS);
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') {
+                    fetchGlobalAlertFeed();
+                }
+            });
+            window.addEventListener('beforeunload', stopGlobalAlertPolling);
+            window.addEventListener('pagehide', stopGlobalAlertPolling);
+        }
     }
 
     if (document.readyState === 'loading') {

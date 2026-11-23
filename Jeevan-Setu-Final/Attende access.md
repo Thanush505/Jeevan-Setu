@@ -44,7 +44,8 @@ Ensure your PC and mobile device are connected to the **same Wi-Fi router**.
 | **PC Wi-Fi IPv4** | `192.168.1.3` | Local network IP of host PC |
 | **Subnet Mask** | `255.255.255.0` | Standard Wi-Fi subnet |
 | **Gateway** | `192.168.1.1` | Router gateway |
-| **Flask Port** | `5000` | Port used by Jeevan Setu |
+| **Flask HTTP Port** | `5000` | Primary API & desktop portal port |
+| **Flask HTTPS Port** | `5443` | Secure Context mobile camera gateway (`Attendant QR Scanner`) |
 | **Do NOT Use** | `192.168.56.1` | (VirtualBox host-only adapter) |
 
 ---
@@ -98,9 +99,9 @@ The console will confirm:
 
 | Page | URL for Mobile Phone (Wi-Fi) | Description |
 | :--- | :--- | :--- |
-| **Attendant Mobile Sign-In** | `http://192.168.1.3:5000/Attendant/attendant_access.html` | Mobile-first attendant entry page (Manual Search or QR Token) |
-| **Live Attendant Dashboard** | `http://192.168.1.3:5000/Attendant/patient_update_mobile_view_replica/patient_update_mobile_view_replica.html?patient_id=1` | Live read-only telemetry, vitals, condition & EWS |
-| **Staff & Clinician Login** | `http://192.168.1.3:5000/Login/Login.html` | Multi-role clinician/admin login |
+| **Attendant Mobile Sign-In (Camera)** | `https://<YOUR_LAN_IP>:5443/Attendant/attendant_access.html` | Mobile-first attendant entry page (Manual Search or Camera QR Scanner) |
+| **Live Attendant Dashboard** | `http://<YOUR_LAN_IP>:5000/Attendant/patient_update_mobile_view_replica/patient_update_mobile_view_replica.html?patient_id=1` | Multilingual read-only telemetry, vitals, condition, EWS & nurse requests |
+| **Staff & Clinician Login** | `http://<YOUR_LAN_IP>:5000/Login/Login.html` | Multi-role clinician/admin login |
 
 ---
 
@@ -155,4 +156,4 @@ ipconfig | Select-String -Pattern "IPv4 Address", "Default Gateway", "Wireless L
 
 1. **Zero Patient PII in QR Code**: The QR image and URL contain only an opaque cryptographic token (`JS-QR-P{id}-{entropy}`). No names, diagnoses, or sensitive health records are embedded in the QR.
 2. **Patient Isolation**: A scanned QR token strictly locks the session to that specific patient. Attendants cannot switch to or view another patient's data.
-3. **Real-time MySQL Integration**: Data updates dynamically from the central MySQL `jeevan_setu` database with auto-refresh every 8 seconds.
+3. **Real-time MySQL Integration**: Data updates dynamically from the central MySQL `jeevan_setu` database with automatic 5-second synchronization (`AutoRefreshManager`) and multi-language translation (`en`, `kn`, `hi`, `ta`, `te`, `ml`).

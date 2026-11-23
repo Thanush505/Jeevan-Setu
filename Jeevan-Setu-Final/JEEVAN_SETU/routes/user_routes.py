@@ -63,9 +63,11 @@ def list_users():
         sort_dir=sort_dir,
     )
 
-    # Log staff directory access in audit logs
+    # Log manual staff directory access in audit logs (skip silent 5s background polls)
+    is_poll = (request.args.get('poll', '').lower() in ('1', 'true')
+               or request.headers.get('X-Auto-Refresh') == '1')
     current_admin = get_current_authenticated_user()
-    if current_admin:
+    if current_admin and not is_poll:
         filter_desc = []
         if search: filter_desc.append(f"search='{search}'")
         if role: filter_desc.append(f"role='{role}'")

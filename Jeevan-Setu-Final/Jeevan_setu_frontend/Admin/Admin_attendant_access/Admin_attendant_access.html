@@ -6,6 +6,7 @@
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
   <title>Attendant Access &amp; QR Passes — Jeevan Setu Admin</title>
+  <script src="/auto_refresh_manager.js"></script>
 
   <style>
     @layer base {
@@ -592,6 +593,12 @@
       await ensureAdminAuth();
       setupEventListeners();
       await loadPatientsQRList();
+      if (window.AutoRefreshManager) {
+        window.AutoRefreshManager.start('admin_attendant_access', () => {
+          if (window.AutoRefreshManager.isUserInputActive()) return;
+          return loadPatientsQRList();
+        }, 5000, { immediate: false });
+      }
     });
 
     function setupEventListeners() {

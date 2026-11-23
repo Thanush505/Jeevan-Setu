@@ -172,11 +172,18 @@ JSF-Web_Broswer_simulator/
 │   │   ├── services/
 │   │   │   ├── __init__.py
 │   │   │   ├── auth_service.py
+│   │   │   ├── backup_service.py
+│   │   │   ├── clinical_config_service.py
+│   │   │   ├── clinical_note_service.py
 │   │   │   ├── decision_service.py
+│   │   │   ├── email_service.py
 │   │   │   ├── ews_service.py
+│   │   │   ├── medication_service.py
 │   │   │   ├── notification_service.py
 │   │   │   ├── realtime_service.py
-│   │   │   └── scheduler.py
+│   │   │   ├── scheduler.py
+│   │   │   ├── simulator_service.py
+│   │   │   └── vitals_ingestion_service.py
 │   │   ├── static/
 │   │   │   ├── assets/
 │   │   │   │   └── jeevan_setu_logo.png

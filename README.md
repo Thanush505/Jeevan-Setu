@@ -71,12 +71,11 @@ Hospitals face two relentless challenges:
 ```
 
 ### 1. 📟 The Telemetry & Simulator Bridge
-- **Interactive Multi-Patient Matrix**: Features a browser-based developer console streaming real-time vitals ($HR$, $RR$, $SBP$, $Temp$) across 10 concurrent admitted patients.
-- **Directional Scenario Steppers**: Testers can transition patient physiology in real time:
-  - `⚡ Worsen`: $\text{STABLE} \longrightarrow \text{MODERATE} \longrightarrow \text{CRITICAL}$
-  - `🌱 Improve`: $\text{CRITICAL} \longrightarrow \text{MODERATE} \longrightarrow \text{STABLE}$
-  - Direct test routes: $\text{Stable} \longleftrightarrow \text{Recovery}$, $\text{Critical} \longleftrightarrow \text{Recovery}$
-- **Authoritative Database Persistence**: Every scenario transition updates `simulator_patient_states`, writes an immutable audit record in `simulator_scenario_transitions`, and survives page refreshes.
+- **No-Login Developer Sandbox**: Accessible directly at `/Developer/Telemetry_Simulator/Telemetry_Simulator.html` via dedicated simulator endpoints (`/api/v1/developer/telemetry-simulator/*`), allowing instant telemetry testing without loosening authentication on general clinical APIs.
+- **Assigned-Doctor Patient Selector**: Displays admitted patients with live EWS badges, search, Single/Multiple toggle, `Select All` / `Clear`, and each patient's assigned doctor (`Unassigned` when unallocated).
+- **11-Column Patient Monitoring Matrix**: Concurrent multi-patient telemetry console streaming real-time vitals ($HR$, $RR$, $SBP$, $Temp$) with per-patient `Start` / `Stop` / `Send` and batch `Start All` / `Stop All` controls.
+- **Dual `From → To → Apply` Scenario Transitions & Gradual Progression**: Smoothly interpolates bedside physiology across `Stable`, `Moderate`, `Critical`, `Recovery`, and `Manual` states with step counters and server-backed state machine progression (`services/simulator_service.py`).
+- **Authoritative Database Persistence & Verification**: Persists per-patient state in `simulator_patient_states`, audits transitions in `simulator_scenario_transitions`, survives page refreshes, and supports **Verify Selected DB Data** and **Verify Selected EWS** read-back checks.
 
 ### 2. 🧠 The Clinical Intelligence & EWS Engine
 - **Sole Source of Clinical Truth**: The simulator *never* calculates risk or EWS locally. Raw telemetry is transmitted to `POST /api/v1/vitals/patient/{id}/submit` where the server calculates approved 4-parameter EWS:
@@ -109,10 +108,12 @@ Hospitals face two relentless challenges:
 - **Multimodal Vision & OCR**: Supports clinical document/image Q&A (`ALLOW_EXTERNAL_PATIENT_VISION` privacy gate) with strict anti-diagnosis and clinician-verification guardrails.
 - **Standardized Two-Key Failover**: Centralized in `chatbot/services/openrouter_service.py` using `OPENROUTER_PRIMARY_API_KEY` and `OPENROUTER_SECONDARY_API_KEY`, controlled error classification, sanitized diagnostic logging, and `OPENROUTER_ENABLED` / `OPENROUTER_FAILOVER_ENABLED` toggles.
 
-### 7. 🖥️ Responsive Multi-Portal Admin, Doctor & Nurse Experience
-- **Unified Responsive Design & Standardized Sidebars**: Cohesive Deep Navy (`#0a1931`) and Cyan (`#22d3ee`) sidebar system and responsive multi-row mobile/tablet headers across Admin, Doctor, and Nurse portals (`320px` to `1920px`).
-- **5-Second Live Auto-Refresh**: Automatic non-disruptive polling (`auto_refresh_manager.js`) across all four portals, plus independent **Account Status** (Admin-controlled) and **Working Duty Availability** (Doctor/Nurse-controlled via custom UI modal).
-- **Upgraded Admin Consoles**:
+### 7. 🖥️ Responsive Multi-Portal Admin, Doctor, Nurse & Attendant Experience
+- **Unified Clinical Sidebar & Responsive Shell**: Cohesive deep-navy clinical sidebar system (`responsive_unified.css` + `admin_navigation.js`, `doctor_sidebar.js`, `nurse_navigation.js`) with pinned branding header (`64px` alignment with `portal_header.js`), uniform icon/label geometry, cyan-teal active indicator pill bars, slim scrollable nav region, responsive slide-out drawers (`320px` to `1920px`), and desktop collapse support.
+- **Global 5-Second Live Auto-Synchronization**: `AutoRefreshManager` (`auto_refresh_manager.js`) automatically refreshes live clinical data, beds, alerts, and reports every **5 seconds** across **Admin, Doctor, Nurse, and Attendant** portals while pausing cleanly during active user input or open modals, alongside independent **Account Status** and **Working Duty Availability** controls.
+- **Unified Dark Clinical Reports & Patient Scoping**: Both `Admin_clinical_reports.html` and `Doctor_patient_reports.html` share a cohesive dark clinical workspace (`#070e1b` / `#0b1324`), multi-patient section configuration (`Vitals`, `EWS`, `CDS`, `Transfers`, `Timeline`), structured HTML preview modal, and server-side ReportLab PDF generation—while strictly enforcing Doctor assigned-patient RBAC (`403 Forbidden` on unauthorized patient access).
+- **Polished Login & Upgraded Admin Consoles**:
+  - **Login Workspace (`Login/Login.html`)**: High-contrast dark login card with `Clinical` / `Administrative` tabs and Quick Fill demo credentials.
   - **Beds & Wards**: Live capacity KPIs, ward management modals, interactive bed matrix (Available / Occupied / Reserved / Maintenance), bed allocation/release/history workflows, and occupancy visualizations.
   - **User & Role Management**: Full-width scrollable staff directory with search, role filtering, and 6-column ascending/descending sorting.
   - **EWS Analytics**: Live EWS trends by ward (`24h` / `7d` / `30d` / `custom`), risk distribution, acuity by ward, escalation & response-time analytics, high-risk patient table, and CSV export.
@@ -230,6 +231,9 @@ python -m pytest tests/test_general_chat_and_mode_isolation.py tests/test_multim
 
 # 4. Interactive Patient Scenario Transitions & Simulator Diagnostics
 python -m unittest tests/test_scenario_transitions.py tests/test_developer_telemetry_simulator.py
+
+# 5. Doctor Patient Reports, ReportLab PDFs & Strict Assignment RBAC
+python -m unittest tests.test_doctor_patient_reports tests.test_phase15_reports -v
 ```
 
 ---

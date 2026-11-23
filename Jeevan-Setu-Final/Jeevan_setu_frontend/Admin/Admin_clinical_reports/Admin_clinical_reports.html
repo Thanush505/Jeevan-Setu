@@ -6,6 +6,7 @@
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
   <title>Clinical Reports — Jeevan Setu Admin</title>
+  <script src="/auto_refresh_manager.js"></script>
   <style>
     @layer base {
 
@@ -577,6 +578,12 @@
       await fetchPatients();
       await fetchRecentReports();
       setupEventListeners();
+      if (window.AutoRefreshManager) {
+        window.AutoRefreshManager.start('admin_clinical_reports', async () => {
+          if (window.AutoRefreshManager.isUserInputActive()) return;
+          await Promise.allSettled([fetchPatients(), fetchRecentReports()]);
+        }, 5000, { immediate: false });
+      }
     });
 
     function loadUserInfo() {

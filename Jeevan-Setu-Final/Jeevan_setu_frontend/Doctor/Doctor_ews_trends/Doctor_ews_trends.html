@@ -6,6 +6,7 @@
   <meta charset="utf-8" />
   <meta content="width=device-width, initial-scale=1.0" name="viewport" />
   <title>EWS Trends — Jeevan Setu Doctor Portal</title>
+  <script src="/auto_refresh_manager.js"></script>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <link rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
@@ -1480,6 +1481,17 @@
           loadPatientTrends(pid);
         } else {
           loadOverallDoctorTrends('all', false);
+        }
+        if (window.AutoRefreshManager) {
+          window.AutoRefreshManager.start('doctor_ews_trends', () => {
+            if (window.AutoRefreshManager.isUserInputActive()) return;
+            const activePid = JeevanSetuPatientContext.getPatientIdFromUrl();
+            const patView = document.getElementById('patient-ews-view');
+            if (activePid && patView && !patView.classList.contains('hidden')) {
+              return loadPatientTrends(activePid);
+            }
+            return loadOverallDoctorTrends(activeRange || 'all', false);
+          }, 5000, { immediate: false });
         }
       });
     })();

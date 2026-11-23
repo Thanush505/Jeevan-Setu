@@ -505,6 +505,14 @@ if __name__ == '__main__':
     app = create_app()
     app.logger.info('Jeevan Setu is starting...')
 
+    # Reconcile persisted telemetry simulator workers only in the active reloader child process (or non-debug mode)
+    if (not app.debug) or os.environ.get('WERKZEUG_RUN_MAIN') == 'true':
+        try:
+            from services.simulator_service import simulator_service
+            simulator_service.reconcile_persisted_workers()
+        except Exception as _sim_err:
+            app.logger.warning(f'Telemetry simulator worker reconciliation skipped: {_sim_err}')
+
     # Dual-protocol support: Launch HTTPS on port 5443 for mobile camera access
     cert_path = os.path.join(os.path.dirname(__file__), 'cert.pem')
     key_path = os.path.join(os.path.dirname(__file__), 'key.pem')

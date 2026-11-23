@@ -6,6 +6,7 @@
   <meta charset="utf-8" />
   <meta content="width=device-width, initial-scale=1.0" name="viewport" />
   <title>User &amp; Role Management — Jeevan Setu Admin</title>
+  <script src="/auto_refresh_manager.js"></script>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1257,10 +1258,11 @@
     }
 
     // ─── 2. FETCH & RENDER FILTERED, SORTED, PAGINATED USERS ───
-    function buildUsersQueryUrl(pageNum, limitNum) {
+    function buildUsersQueryUrl(pageNum, limitNum, isSilentPoll) {
       const params = new URLSearchParams();
       params.set('limit', String(limitNum));
       params.set('page', String(pageNum));
+      if (isSilentPoll) params.set('poll', '1');
       if (currentAdminUserSearch.trim()) params.set('search', currentAdminUserSearch.trim());
       if (currentAdminUserRole) params.set('role', currentAdminUserRole);
       if (currentAdminUserAvailability) params.set('availability', currentAdminUserAvailability);
@@ -1273,7 +1275,7 @@
       return `${USERS_API}?${params.toString()}`;
     }
 
-    async function refreshAdminUsers(searchQuery, targetPage) {
+    async function refreshAdminUsers(searchQuery, targetPage, isSilentPoll = false) {
       if (searchQuery !== undefined) {
         currentAdminUserSearch = searchQuery;
         currentAdminUserPage = 1;
@@ -1297,7 +1299,7 @@
 
       try {
         const headers = await ensureAdminHeaders();
-        const url = buildUsersQueryUrl(currentAdminUserPage, currentAdminUserLimit);
+        const url = buildUsersQueryUrl(currentAdminUserPage, currentAdminUserLimit, isSilentPoll);
         const res = await fetch(url, {
           headers,
           cache: 'no-store',
@@ -2225,6 +2227,13 @@
 
       await ensureAdminHeaders();
       await Promise.allSettled([loadRolesSummary(), refreshAdminUsers()]);
+
+      if (window.AutoRefreshManager) {
+        window.AutoRefreshManager.start('admin_users_roles', async () => {
+          if (window.AutoRefreshManager.isUserInputActive()) return;
+          await Promise.allSettled([loadRolesSummary(), refreshAdminUsers(undefined, undefined, true)]);
+        }, 5000, { immediate: false });
+      }
     });
   </script>
 </body>

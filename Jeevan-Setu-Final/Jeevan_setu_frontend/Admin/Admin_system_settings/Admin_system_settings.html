@@ -6,6 +6,7 @@
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
   <title>Jeevan Setu — Admin System Settings</title>
+  <script src="/auto_refresh_manager.js"></script>
   <style>
     @layer base {
 
@@ -957,6 +958,15 @@
       });
 
       loadSystemSettings();
+      if (window.AutoRefreshManager) {
+        window.AutoRefreshManager.start('admin_system_settings', () => {
+          const clinEditor = document.getElementById('clinical-threshold-editor');
+          if ((clinEditor && !clinEditor.classList.contains('hidden')) || window.AutoRefreshManager.isUserInputActive()) {
+            return;
+          }
+          return loadSystemSettings();
+        }, 5000, { immediate: false });
+      }
     })();
   </script>
 </body>

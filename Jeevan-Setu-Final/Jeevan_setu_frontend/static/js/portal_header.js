@@ -1178,23 +1178,18 @@
     return STATE.syncPromise;
   }
 
-  // Fallback ticker if AutoRefreshManager hasn't updated clock recently (e.g. pages without background poller)
-  setInterval(() => {
-    const textEl = document.querySelector('#portal-sync-indicator-wrap [data-sync-text]');
-    if (!textEl) return;
-    if (window.AutoRefreshManager && window.AutoRefreshManager.getGlobalSyncState() !== 'live') return;
-    const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    if (textEl.textContent && textEl.textContent.startsWith('Live')) {
-      textEl.textContent = 'Live • ' + nowStr;
-    }
-  }, 1000);
-
   window.addEventListener('load', () => {
     // Re-apply canonical profile after all page-level DOMContentLoaded handlers finish
     if (STATE.user) {
       applyPortalProfileToDOM(STATE.user);
     } else {
       syncLivePortalProfile();
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      syncLivePortalProfile(true);
     }
   });
 

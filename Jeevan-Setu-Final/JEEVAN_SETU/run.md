@@ -7,13 +7,13 @@ This document contains the complete set of commands, configuration details, cred
 ## 1. Prerequisites & Environment Setup
 
 ### 1.1 Python Virtual Environment
-From the workspace root:
+From the workspace root (`Jeevan-Setu-Final/`):
 ```powershell
 # Navigate to the workspace root
-cd D:\Major_Project\JSF\Jeevan-Setu-Final
+cd Jeevan-Setu-Final
 
 # Activate the virtual environment
-.venv\Scripts\Activate.ps1
+.\.venv-rag\Scripts\Activate.ps1
 
 # Install backend dependencies
 cd JEEVAN_SETU
@@ -58,16 +58,18 @@ python scratch\seed_data.py
 
 ## 3. Starting the Application Server
 
-Start the Flask backend application (serves both REST API and frontend static pages):
+Start the Flask backend application (serves REST API, frontend portals, and auto-spawns HTTPS gateway on port `5443` for mobile QR camera access):
 
 ```powershell
-cd D:\Major_Project\JSF\Jeevan-Setu-Final\JEEVAN_SETU
+cd Jeevan-Setu-Final\JEEVAN_SETU
 
 # Run the Flask development server
 python app.py
 ```
 
-Server will be running at: **`http://127.0.0.1:5000`**
+Server endpoints:
+- **HTTP Portal & API Gateway**: `http://127.0.0.1:5000`
+- **HTTPS Mobile Camera Gateway**: `https://<YOUR_LAN_IP>:5443`
 
 ---
 
@@ -137,7 +139,9 @@ python -m pytest tests/ -v
 | **Admin EWS Analytics** | `http://127.0.0.1:5000/Admin/Admin_ews_analytics/Admin_ews_analytics.html` | Risk score distributions and unit-level vital statistics |
 | **Admin Audit Logs** | `http://127.0.0.1:5000/Admin/Admin_audit_logs/Admin_audit_logs.html` | Real-time audit trails (authentication, QR scans, reports) |
 | **Doctor Dashboard** | `http://127.0.0.1:5000/Doctor/Doctor_dashboard_/Doctor_dashboard_.html` | Assigned patient roster, summaries, and transfer approvals |
+| **Doctor Patient Reports** | `http://127.0.0.1:5000/Doctor/Doctor_patient_reports/Doctor_patient_reports.html` | Dark-theme assigned-patient report builder & ReportLab PDF export |
 | **Doctor EWS Calculator** | `http://127.0.0.1:5000/Doctor/Doctor_ews_calculator/Doctor_ews_calculator.html` | Bedside vital signs, automated EWS scoring, and triage heuristics |
+| **Developer Telemetry Simulator** | `http://127.0.0.1:5000/Developer/Telemetry_Simulator/Telemetry_Simulator.html` | No-login multi-patient telemetry matrix & `From → To` scenario engine |
 | **Nurse Dashboard** | `http://127.0.0.1:5000/Nurse/Nurse_dashboard/Nurse_dashboard.html` | Real-time ICU monitoring and nursing shift roster |
 | **Nurse Enter Vitals** | `http://127.0.0.1:5000/Nurse/Nurse_enter_vitals/Nurse_enter_vitals.html` | Rapid 4-parameter vital sign recording |
 | **Attendant QR Scan Landing** | `http://127.0.0.1:5000/Attendant/attendant_access.html` | Mobile-first scan entry page for family attendants |
@@ -163,24 +167,21 @@ python -m pytest tests/ -v
 ## 7. Verification & Automated Testing Commands
 
 ```powershell
-cd D:\Major_Project\JSF\Jeevan-Setu-Final\JEEVAN_SETU
+cd Jeevan-Setu-Final\JEEVAN_SETU
 
-# 1. Run Multi-Patient PDF Report generation test
-pytest tests/test_patient_pdf_report.py -v
+# 1. Doctor Patient Reports & RBAC Verification (15 tests)
+python -m unittest tests.test_doctor_patient_reports tests.test_phase15_reports -v
 
-# 2. Run Patient Admission workflow test
-pytest tests/test_patient_admission_workflow.py -v
+# 2. Patient Admission, User Creation & Clinical Alerts
+pytest tests/test_patient_admission_workflow.py tests/test_user_creation_workflow.py tests/test_doctor_critical_alert_ews_score.py tests/test_decision.py -v
 
-# 3. Run User Creation & RBAC test
-pytest tests/test_user_creation_workflow.py -v
+# 3. Telemetry Simulator Scenario Transitions & Developer Diagnostics
+python -m unittest tests/test_scenario_transitions.py tests/test_developer_telemetry_simulator.py
 
-# 4. Run Doctor critical alert & EWS score test
-pytest tests/test_doctor_critical_alert_ews_score.py -v
+# 4. OpenRouter Failover & Agentic RAG Verification
+pytest tests/test_openrouter_failover.py tests/test_vision_diagnostics.py tests/test_agentic_rag.py -v
 
-# 5. Run Decision Engine tests
-pytest tests/test_decision.py -v
-
-# 6. Run Telemetry Simulator tests
+# 5. Standalone Python CLI Telemetry Simulator Tests
 cd ..\telemetry_simulator
 python -m pytest tests/ -v
 ```

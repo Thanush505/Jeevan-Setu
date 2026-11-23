@@ -631,6 +631,30 @@
         const refreshBtn = el('dash-refresh-summary-btn');
         if (refreshBtn) refreshBtn.addEventListener('click', refreshActivePatientSummary);
 
+        // Background 5-second live vitals, EWS, ward/bed & patient status sync (without re-running heavy LLM generation)
+        if (window.AutoRefreshManager) {
+            window.AutoRefreshManager.start('patient_summary_live_sync', async () => {
+                const pid = sessionStorage.getItem(dashboardRole === 'nurse' ? 'jeevan_setu_nurse_active_patient_id' : 'jeevan_setu_active_patient_id');
+                if (!pid || isSummaryRefreshing) return;
+                const tok = localStorage.getItem(`jeevan_setu_${dashboardRole}_token`) ||
+                    sessionStorage.getItem(`jeevan_setu_${dashboardRole}_token`) ||
+                    localStorage.getItem('jeevan_setu_token') ||
+                    sessionStorage.getItem('jeevan_setu_token') ||
+                    localStorage.getItem('token') || '';
+                const hdrs = { Accept: 'application/json' };
+                if (tok) hdrs['Authorization'] = `Bearer ${tok}`;
+                const res = await fetch(`/api/v1/patients/${pid}`, { headers: hdrs, cache: 'no-store' });
+                if (!res.ok) return;
+                const json = await res.json().catch(() => ({}));
+                if (json && json.success && json.data) {
+                    const p = json.data;
+                    renderPatientOverview(p);
+                    if (p.latest_vitals) renderVitalsTelemetry(p.latest_vitals);
+                    renderEwsAndTransfer({ total_score: p.ews_score ?? 0 }, { recommendation: p.recommendation || '--', condition: p.condition || 'Stable' });
+                }
+            }, 5000, { immediate: false });
+        }
+
         // Hook into fetch response when selectPatient is invoked in jeevan_setu_rag_chatbot.js
         const originalFetch = window.fetch;
         window.fetch = async function (...args) {

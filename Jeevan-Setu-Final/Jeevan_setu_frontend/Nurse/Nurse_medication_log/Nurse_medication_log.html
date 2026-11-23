@@ -465,6 +465,13 @@
       hydrateNurseIdentity();
       bindEvents();
       await loadMarData();
+
+      if (window.AutoRefreshManager) {
+        window.AutoRefreshManager.start('nurse_medication_log', () => {
+          if (window.AutoRefreshManager.isUserInputActive()) return;
+          return loadMarData();
+        }, 5000, { immediate: false });
+      }
     });
 
     function hydrateNurseIdentity() {

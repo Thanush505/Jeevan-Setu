@@ -232,7 +232,7 @@
     renderPatientDropdown(el('patient-search-input')?.dataset.filtering === 'true' ? el('patient-search-input').value : '');
   }
 
-  async function loadPatientProfile(patientId) {
+  async function loadPatientProfile(patientId, isSilentPoll = false) {
     try {
       const res = await fetch(`${PATIENT_API}/${patientId}`, { headers: getAuthHeaders(), cache: 'no-store' });
       const json = await res.json();
@@ -245,9 +245,10 @@
       const ward = p.ward_name || p.ward_type || 'Ward';
       const ews = p.ews_score ?? p.latest_vitals?.ews_score ?? 0;
 
-      if (el('patient-search-input')) {
-        el('patient-search-input').value = `${code} — ${p.name} (${bed})`;
-        el('patient-search-input').dataset.filtering = 'false';
+      const searchInp = el('patient-search-input');
+      if (searchInp && (!isSilentPoll || (searchInp.dataset.filtering !== 'true' && document.activeElement !== searchInp))) {
+        searchInp.value = `${code} — ${p.name} (${bed})`;
+        searchInp.dataset.filtering = 'false';
       }
       if (el('patient-card-name')) el('patient-card-name').textContent = p.name || '--';
       if (el('patient-card-uhid')) el('patient-card-uhid').textContent = code;
@@ -534,6 +535,19 @@
     });
 
     loadAuthorizedPatients();
+
+    if (window.AutoRefreshManager) {
+      window.AutoRefreshManager.start('clinical_vitals_reference_sync', async () => {
+        if (!currentPatientId) return;
+        const confirmModal = el('vitals-confirm-modal');
+        if (confirmModal && !confirmModal.classList.contains('hidden')) return;
+        // Refresh patient card/ward/EWS & recent vitals history without overwriting user's vitals input fields
+        await Promise.allSettled([
+          loadPatientProfile(currentPatientId, true),
+          loadRecentVitals(currentPatientId)
+        ]);
+      }, 5000, { immediate: false });
+    }
   }
 
   window.initClinicalVitalsWorkflow = initClinicalVitalsWorkflow;

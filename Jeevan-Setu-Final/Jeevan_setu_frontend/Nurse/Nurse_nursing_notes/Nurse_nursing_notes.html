@@ -1145,6 +1145,15 @@
 
         updateComposerButtons();
         await Promise.all([loadSummary(), loadAuthorizedPatients()]);
+
+        if (window.AutoRefreshManager) {
+          window.AutoRefreshManager.start('nurse_nursing_notes', async () => {
+            if (window.AutoRefreshManager.isUserInputActive('#composer-section')) return;
+            const tasks = [loadSummary(), loadAuthorizedPatients()];
+            if (selectedPatient) tasks.push(loadPatientNotes());
+            await Promise.allSettled(tasks);
+          }, 5000, { immediate: false });
+        }
       });
     })();
   </script>

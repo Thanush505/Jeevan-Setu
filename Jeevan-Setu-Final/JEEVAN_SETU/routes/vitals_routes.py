@@ -413,156 +413,34 @@ def submit_patient_vitals(patient_id):
     if errors:
         return jsonify({'success': False, 'errors': errors, 'error': errors[0]}), 422
 
-    # 5. Calculate individual parameter scores and total EWS
-    ews_result = ews_calculate(
-        respiratory_rate=parsed['respiratory_rate'],
-        heart_rate=parsed['heart_rate'],
-        systolic_bp=parsed['systolic_bp'],
-        temperature=parsed['temperature']
-    )
-
-    total_score = ews_result['total_score']
-
-    # 6. Determine condition and recommendation
-    decision = evaluate(total_score)
-    condition = decision['condition']
-    recommendation = decision['recommendation']
-    risk_level = get_risk_level_from_condition(condition)
-
-    # 7. Get authenticated user
+    # 5. Get authenticated user & ingest via shared authoritative transactional pipeline
+    from services.vitals_ingestion_service import ingest_patient_vitals
     user = get_current_authenticated_user()
     user_id = user.id if user else None
+    source = str(data.get('source') or 'CLINICAL').strip().upper()
 
-    # 8. Transactional save: vitals → ews_scores → recommendation → alert
     try:
-        with db.transaction() as cursor:
-            # 8a. Insert vitals record
-            cursor.execute(
-                """INSERT INTO vitals (patient_id, heart_rate, blood_pressure_sys,
-                   respiratory_rate, temperature, ews_score, recorded_by)
-                   VALUES (%s, %s, %s, %s, %s, %s, %s)""",
-                (patient_id, parsed['heart_rate'], parsed['systolic_bp'],
-                 parsed['respiratory_rate'], parsed['temperature'],
-                 total_score, user_id)
-            )
-            vital_id = cursor.lastrowid
-
-            # 8b. Insert EWS score breakdown with patient_name
-            patient_name = patient.get('name') if patient else None
-            cursor.execute(
-                """INSERT INTO ews_scores (patient_id, patient_name, vital_id, total_score, risk_level,
-                   hr_score, bp_score, rr_score, temp_score)
-                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
-                (patient_id, patient_name, vital_id, total_score, risk_level,
-                 ews_result['heart_rate_score'], ews_result['systolic_bp_score'],
-                 ews_result['respiratory_rate_score'], ews_result['temperature_score'])
-            )
-            ews_id = cursor.lastrowid
-
-            # 8c. Insert recommendation record
-            from_ward = patient.get('ward_type', 'ICU')
-            to_ward = 'HDU' if (condition == 'Stable' and from_ward == 'ICU') else from_ward
-            rec_text = recommendation if (condition != 'Stable' or from_ward == 'ICU') else f"Continue {from_ward} Care"
-            cursor.execute(
-                """INSERT INTO recommendations (patient_id, vital_id, ews_id,
-                   from_ward, to_ward, score, recommendation_text, reason, status)
-                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
-                (patient_id, vital_id, ews_id, from_ward, to_ward,
-                 total_score, rec_text,
-                 f'EWS Total: {total_score} — Condition: {condition}',
-                 'auto')
-            )
-
-            # 8d. Create emergency alert if condition is Critical (with duplicate suppression)
-            from modules.alert_engine import create_emergency_critical_alert, auto_resolve_patient_critical_alerts
-            if condition == 'Critical' or total_score >= 5:
-                create_emergency_critical_alert(
-                    patient_id=patient_id,
-                    total_score=total_score,
-                    condition=condition,
-                    recommendation=recommendation,
-                    patient_name=patient['name'],
-                    abnormal_parameters=ews_result.get('abnormal_parameters'),
-                    cursor=cursor
-                )
-            else:
-                # Patient is Stable or Moderate Risk -> auto-resolve any previous active critical alert
-                auto_resolve_patient_critical_alerts(patient_id, cursor=cursor)
-
-                alert_type = get_alert_type_from_condition(condition)
-                if alert_type:
-                    abnormal_names = ', '.join(
-                        p['name'] for p in ews_result['abnormal_parameters']
-                    ) or 'Multiple parameters'
-                    cursor.execute(
-                        """INSERT INTO alerts (patient_id, alert_type, title, message,
-                           parameter, value, threshold)
-                           VALUES (%s, %s, %s, %s, %s, %s, %s)""",
-                        (patient_id, alert_type,
-                         f'{alert_type.upper()}: EWS Alert — {patient["name"]}',
-                         f'EWS Score: {total_score} ({condition}). '
-                         f'Abnormal: {abnormal_names}. '
-                         f'Recommendation: {recommendation}.',
-                         'ews_total', total_score, 3)
-                    )
-
-            # 8e. Audit log (Valid JSON required for MySQL JSON column)
-            audit_payload = json.dumps({
-                'patient_id': patient_id,
-                'ews_score': total_score,
-                'condition': condition,
-                'recommendation': recommendation
-            })
-            cursor.execute(
-                """INSERT INTO audit_logs (user_id, action, entity_type, entity_id,
-                   new_value, ip_address, description)
-                   VALUES (%s, %s, %s, %s, %s, %s, %s)""",
-                (user_id, 'submit_vitals', 'vitals', vital_id,
-                 audit_payload,
-                 request.remote_addr,
-                 f'Vitals submitted for {patient["name"]} '
-                 f'(EWS: {total_score} — {condition})')
-            )
-
-            cursor.execute("SELECT recorded_at FROM vitals WHERE vital_id = %s", (vital_id,))
-            ts_row = cursor.fetchone()
-            recorded_at_str = str(ts_row['recorded_at']) if ts_row and ts_row.get('recorded_at') else None
-
+        result_data = ingest_patient_vitals(
+            patient=patient,
+            respiratory_rate=parsed['respiratory_rate'],
+            heart_rate=parsed['heart_rate'],
+            systolic_bp=parsed['systolic_bp'],
+            temperature=parsed['temperature'],
+            user_id=user_id,
+            ip_address=request.remote_addr,
+            source=source,
+        )
     except Exception as e:
         logger.exception("Error saving vitals transaction for patient %s: %s", patient_id, e)
-        # Transaction is automatically rolled back by db.transaction() context manager
         return jsonify({
             'success': False,
             'error': f'Failed to save vital records: {str(e)}',
         }), 500
 
-    # 9. Return complete calculated result
     return jsonify({
         'success': True,
-        'message': f'Vitals recorded. EWS: {total_score} ({condition})',
-        'data': {
-            'patient_id': patient_id,
-            'vital_id': vital_id,
-            'ews_id': ews_id,
-            'risk_level': risk_level,
-            'vitals': {
-                'respiratory_rate': parsed['respiratory_rate'],
-                'heart_rate': parsed['heart_rate'],
-                'systolic_bp': parsed['systolic_bp'],
-                'temperature': parsed['temperature']
-            },
-            'scores': {
-                'respiratory_rate': ews_result['respiratory_rate_score'],
-                'heart_rate': ews_result['heart_rate_score'],
-                'systolic_bp': ews_result['systolic_bp_score'],
-                'temperature': ews_result['temperature_score']
-            },
-            'total_score': total_score,
-            'condition': condition,
-            'recommendation': recommendation,
-            'abnormal_parameters': ews_result['abnormal_parameters'],
-            'recorded_at': recorded_at_str
-        }
+        'message': f"Vitals recorded. EWS: {result_data['total_score']} ({result_data['condition']})",
+        'data': result_data
     }), 201
 
 

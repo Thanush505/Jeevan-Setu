@@ -76,6 +76,8 @@
     el.btnSingleVerifyEws = document.getElementById('btn-single-verify-ews');
 
     el.multiPatientTableBody = document.getElementById('multi-patient-table-body');
+    el.btnStartAll = document.getElementById('btn-start-all');
+    el.startAllFeedback = document.getElementById('start-all-feedback');
     el.btnVerifyAllReadback = document.getElementById('btn-verify-all-readback');
     el.btnVerifyAllEws = document.getElementById('btn-verify-all-ews');
 
@@ -104,7 +106,7 @@
       deviceId: 'JS-ICU-SIM-001',
       samplingInterval: parseInt(el.selectInterval.value, 10),
       apiBase: '/api/v1/vitals',
-      patientApi: '/api/v1/patients',
+      patientApi: '/api/v1/developer/telemetry-simulator/patients',
       onPatientUpdate: handlePatientUpdate,
       onMetricsUpdate: handleMetricsUpdate,
       onAlert: (msg) => alert(msg)
@@ -112,7 +114,13 @@
   }
 
   function getAuthHeaders() {
-    const token = localStorage.getItem('jeevan_setu_token') || sessionStorage.getItem('jeevan_setu_token') || localStorage.getItem('token') || '';
+    const token = (
+      localStorage.getItem('jeevan_setu_token') ||
+      localStorage.getItem('auth_token') ||
+      sessionStorage.getItem('jeevan_setu_token') ||
+      localStorage.getItem('token') ||
+      ''
+    );
     const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
     if (token) headers['Authorization'] = 'Bearer ' + token;
     return headers;
@@ -174,12 +182,12 @@
   async function loadDatabasePatients() {
     try {
       el.patientListContainer.innerHTML = `
-        <div class="p-6 text-center text-slate-400 text-xs flex flex-col items-center gap-2">
+        <div class="p-6 text-center text-slate-400 text-xs flex flex-col items-center gap-2 col-span-full">
           <span class="material-symbols-outlined animate-spin text-[24px] text-cyan-400">autorenew</span>
-          <span>Loading authorized patients from database...</span>
+          <span>Loading simulator patients from database...</span>
         </div>`;
 
-      const res = await fetch('/api/v1/patients?status=admitted&scope=all&limit=100', {
+      const res = await fetch('/api/v1/developer/telemetry-simulator/patients?limit=100', {
         headers: getAuthHeaders(),
         credentials: 'same-origin'
       });
@@ -196,27 +204,50 @@
           engine.registerPatient(p, 'STABLE');
         });
 
-        // Load authoritative persistent scenario states from MySQL
+        // Load authoritative persistent scenario, progression, & running states from MySQL
         await engine.loadAuthoritativeScenarios();
 
-        renderPatientList(allPatients);
+        // Reconcile selection on page load/refresh so any active backend simulations stay visible
+        const runningPids = allPatients
+          .map(p => p.patient_id)
+          .filter(pid => {
+            const st = engine.getPatient(pid);
+            return st && st.isRunning;
+          });
 
-        // Auto-select first patient if available
-        if (allPatients.length > 0) {
-          selectPatient(allPatients[0].patient_id, false);
+        if (runningPids.length > 1) {
+          selectionMode = 'multi';
+          const multiRadio = document.querySelector('input[name="selectionMode"][value="multi"]');
+          if (multiRadio) multiRadio.checked = true;
+          selectedPatientIds.clear();
+          runningPids.forEach(pid => selectedPatientIds.add(pid));
+          const firstRunning = engine.getPatient(runningPids[0]);
+          if (firstRunning && firstRunning.samplingIntervalMs && el.selectInterval) {
+            el.selectInterval.value = String(firstRunning.samplingIntervalMs);
+            engine.samplingInterval = firstRunning.samplingIntervalMs;
+          }
+          renderPatientList(allPatients);
+          renderMultiPatientTable();
+          updateSelectionCounters();
+        } else if (runningPids.length === 1) {
+          const onlyRunning = engine.getPatient(runningPids[0]);
+          if (onlyRunning && onlyRunning.samplingIntervalMs && el.selectInterval) {
+            el.selectInterval.value = String(onlyRunning.samplingIntervalMs);
+            engine.samplingInterval = onlyRunning.samplingIntervalMs;
+          }
+          renderPatientList(allPatients);
+          selectPatient(runningPids[0], false);
+        } else {
+          renderPatientList(allPatients);
+          if (allPatients.length > 0) {
+            selectPatient(allPatients[0].patient_id, false);
+          }
         }
-      } else if (res.status === 401) {
-        el.patientListContainer.innerHTML = `
-          <div class="p-5 text-center text-amber-300/90 text-xs flex flex-col items-center gap-2">
-            <span class="material-symbols-outlined text-amber-400 text-[24px]">lock</span>
-            <span class="font-medium">Authentication Required for Clinical Patient Data</span>
-            <span class="text-slate-400 text-[11px] max-w-[220px]">To query real admitted patient records from MySQL, log in with an authorized account (Doctor, Nurse, or Admin).</span>
-            <a href="/login?next=/Developer/Telemetry_Simulator/" class="mt-2 px-3 py-1.5 bg-cyan-600/30 hover:bg-cyan-600/50 border border-cyan-500/40 rounded-lg text-cyan-300 font-semibold transition-all">Log In</a>
-          </div>`;
       } else {
+        const errJson = await res.json().catch(() => ({}));
         el.patientListContainer.innerHTML = `
-          <div class="p-4 text-center text-rose-400 text-xs">
-            Failed to load patients (HTTP ${res.status}). Ensure you are logged in.
+          <div class="p-4 text-center text-rose-400 text-xs col-span-full">
+            Failed to load simulator patients (HTTP ${res.status}${errJson.error ? ': ' + escapeHtml(errJson.error) : ''}).
           </div>`;
       }
     } catch (e) {
@@ -250,29 +281,35 @@
       const pCode = p.patient_code || `P${String(p.patient_id).padStart(3, '0')}`;
       const bed = p.bed_number || 'ICU-Bed';
       const ward = p.ward_type || p.ward_name || 'ICU';
+      const rawDoctor = (p.doctor_name || p.assigned_doctor_name || '').trim();
+      const doctorLabel = rawDoctor || 'Unassigned';
 
       row.innerHTML = `
-        <div class="flex items-center gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0 flex-1 pr-2">
           <input type="${selectionMode === 'single' ? 'radio' : 'checkbox'}" 
                  name="patientSelectGroup" 
                  value="${p.patient_id}" 
-                 class="rounded border-slate-700 text-cyan-500 focus:ring-0 cursor-pointer"
+                 class="rounded border-slate-700 text-cyan-500 focus:ring-0 cursor-pointer flex-shrink-0"
                  ${isSelected ? 'checked' : ''}>
-          <div>
-            <div class="font-bold flex items-center gap-1.5">
-              <span>${p.name}</span>
-              <span class="text-[10px] text-slate-400 font-mono">(${pCode})</span>
+          <div class="min-w-0 flex-1">
+            <div class="font-bold flex items-center gap-1.5 flex-wrap">
+              <span class="truncate">${escapeHtml(p.name)}</span>
+              <span class="text-[10px] text-slate-400 font-mono">(${escapeHtml(pCode)})</span>
             </div>
-            <div class="text-[10px] text-slate-400 flex items-center gap-2 mt-0.5">
-              <span>Bed: <strong class="text-slate-300">${bed}</strong></span>
+            <div class="text-[10px] text-slate-400 flex items-center gap-1.5 mt-0.5 flex-wrap">
+              <span>Bed: <strong class="text-slate-300">${escapeHtml(bed)}</strong></span>
               <span>•</span>
-              <span>${ward}</span>
+              <span>${escapeHtml(ward)}</span>
               <span>•</span>
-              <span>${p.age || '--'} ${p.gender ? (p.gender === 'Female' ? 'F' : 'M') : ''}</span>
+              <span>${escapeHtml(p.age || '--')} ${p.gender ? (p.gender === 'Female' ? 'F' : 'M') : ''}</span>
+            </div>
+            <div class="text-[10px] text-slate-400 flex items-center gap-1 mt-0.5 truncate" title="Assigned Doctor: ${escapeHtml(doctorLabel)}">
+              <span class="material-symbols-outlined text-[12px] text-cyan-400/80 flex-shrink-0">stethoscope</span>
+              <span class="truncate">Doctor: <strong class="${rawDoctor ? 'text-slate-200' : 'text-slate-500 italic'}">${escapeHtml(doctorLabel)}</strong></span>
             </div>
           </div>
         </div>
-        <div class="text-right">
+        <div class="text-right flex-shrink-0">
           <span class="text-[10px] px-2 py-0.5 rounded font-mono font-bold ${(p.ews_score || 0) >= 7 ? 'bg-rose-950 text-rose-300 border border-rose-800/40' :
           (p.ews_score || 0) >= 5 ? 'bg-amber-950 text-amber-300 border border-amber-800/40' :
             'bg-emerald-950 text-emerald-300 border border-emerald-800/40'
@@ -477,6 +514,43 @@
 
     // Always update table row (both single and multi mode)
     updateMultiTableRow(pState);
+    syncStartAllButtonState();
+  }
+
+  let isBatchStartInFlight = false;
+
+  function syncStartAllButtonState() {
+    if (!el.btnStartAll) return;
+    if (isBatchStartInFlight) {
+      el.btnStartAll.disabled = true;
+      return;
+    }
+    const pids = Array.from(selectedPatientIds);
+    if (pids.length === 0) {
+      el.btnStartAll.disabled = true;
+      el.btnStartAll.title = 'Select at least one patient to start simulation';
+      return;
+    }
+    const hasStopped = pids.some(pid => {
+      const pState = engine.getPatient(pid);
+      return pState && !pState.isRunning;
+    });
+    el.btnStartAll.disabled = !hasStopped;
+    el.btnStartAll.title = hasStopped
+      ? 'Start continuous telemetry simulation for all stopped patients in the matrix'
+      : 'All patients in the matrix are already running';
+  }
+
+  function showStartAllFeedback(message, tone) {
+    if (!el.startAllFeedback) return;
+    const toneClasses = {
+      success: 'bg-emerald-950/70 text-emerald-300 border-emerald-600/40',
+      info: 'bg-cyan-950/70 text-cyan-300 border-cyan-600/40',
+      warning: 'bg-amber-950/70 text-amber-300 border-amber-600/40',
+      error: 'bg-rose-950/70 text-rose-300 border-rose-600/40'
+    };
+    el.startAllFeedback.textContent = message;
+    el.startAllFeedback.className = `text-[11px] font-medium px-2.5 py-0.5 rounded border ${toneClasses[tone] || toneClasses.info}`;
   }
 
   function handleMetricsUpdate(metrics) {
@@ -507,7 +581,7 @@
     if (selectedPatientIds.size === 0) {
       el.multiPatientTableBody.innerHTML = `
         <tr>
-          <td colspan="12" class="p-6 text-center text-slate-500 text-xs">
+          <td colspan="11" class="p-6 text-center text-slate-500 text-xs">
             No patients selected. Select one or more patients from the Patient Selection panel above.
           </td>
         </tr>`;
@@ -520,6 +594,7 @@
       const tr = createMultiTableRow(pState);
       el.multiPatientTableBody.appendChild(tr);
     });
+    syncStartAllButtonState();
   }
 
   const ALL_SCENARIOS = [
@@ -597,14 +672,11 @@
       return `<span class="text-amber-300 font-medium flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">info</span> Active: ${escapeHtml(formatScenarioName(curActual))} • Click Apply to start from ${escapeHtml(formatScenarioName(pendingFrom))}</span>`;
     }
 
-    const prog = pState.scenarioEngine && pState.scenarioEngine.getTransitionProgress
-      ? pState.scenarioEngine.getTransitionProgress()
-      : null;
-
-    if (prog && prog.active && prog.step < prog.totalSteps) {
-      const fromLbl = formatScenarioName(prog.fromScenario);
-      const toLbl = formatScenarioName(prog.toScenario);
-      return `<span class="text-cyan-400 font-medium flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">trending_flat</span> Progressing: ${escapeHtml(fromLbl)} → ${escapeHtml(toLbl)} (Step ${prog.step}/${prog.totalSteps})</span>`;
+    if (pState.progressionPhase === 'PROGRESSING') {
+      const fromLbl = formatScenarioName(pState.fromScenario || curActual);
+      const toLbl = formatScenarioName(curActual);
+      const stepPart = pState.stepCount ? ` (#${pState.stepCount})` : '';
+      return `<span class="text-cyan-400 font-medium flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">trending_flat</span> Progressing: ${escapeHtml(fromLbl)} → ${escapeHtml(toLbl)}${stepPart}</span>`;
     }
 
     const ts = pState.lastTransitionStatus;
@@ -694,46 +766,24 @@
     pState.lastTransitionError = null;
 
     try {
-      // If the user explicitly selected a starting From scenario that differs from the
-      // patient's active simulation state, align the engine baseline explicitly first.
-      if (fromVal !== curActual) {
-        const alignRes = await engine.transitionPatientScenario(
-          patientId,
-          fromVal,
-          `Align starting state to ${fromVal}`,
-          {
-            immediate: true,
-            submitImmediate: false,
-            skipReschedule: true,
-            manualValues: fromVal === 'MANUAL' ? getManualValuesForTransition() : undefined
-          }
-        );
-        if (!alignRes || !alignRes.success) {
-          throw new Error((alignRes && alignRes.error) || `Failed to set starting state to ${fromVal}`);
-        }
-      }
-
-      // Apply target transition gradually (immediate: false preserves starting vitals and progresses in steps)
       const res = await engine.transitionPatientScenario(
         patientId,
         toVal,
         `Transition: ${fromVal} → ${toVal}`,
         {
-          immediate: false,
+          fromScenario: fromVal,
+          allowSourceReset: fromVal !== curActual,
           submitImmediate: true,
           manualValues: toVal === 'MANUAL' ? getManualValuesForTransition() : undefined
         }
       );
 
       if (res && res.success) {
-        const prog = pState.scenarioEngine && pState.scenarioEngine.getTransitionProgress
-          ? pState.scenarioEngine.getTransitionProgress()
-          : null;
         pState.lastTransitionError = null;
         pState.lastTransitionStatus = {
           state: 'success',
-          message: prog && prog.active
-            ? `Progressing: ${formatScenarioName(fromVal)} → ${formatScenarioName(toVal)} (Step ${prog.step}/${prog.totalSteps})`
+          message: pState.progressionPhase === 'PROGRESSING'
+            ? `Progressing: ${formatScenarioName(fromVal)} → ${formatScenarioName(toVal)} (#${pState.stepCount})`
             : `✓ Applied ${formatScenarioName(fromVal)} → ${formatScenarioName(toVal)}`
         };
       }
@@ -771,9 +821,11 @@
     const recText = hasResp ? (respOk ? (pState.lastResponse.recommendation || '--') : (pState.lastResponse.error || 'Error')) : '--';
 
     tr.innerHTML = `
-      <td class="p-3 font-bold text-white">${escapeHtml(p.name)}</td>
-      <td class="p-3 text-[11px] font-mono text-slate-400">${escapeHtml(pCode)} • ${escapeHtml(bed)}${ward ? ` (${escapeHtml(ward)})` : ''}</td>
-      <td class="p-3">
+      <td class="px-3 py-2.5">
+        <div class="font-bold text-white text-xs leading-tight">${escapeHtml(p.name)}</div>
+        <div class="text-[10px] font-mono text-slate-400 mt-0.5">${escapeHtml(pCode)} • ${escapeHtml(bed)}${ward ? ` (${escapeHtml(ward)})` : ''}</div>
+      </td>
+      <td class="px-2.5 py-2.5">
         <div class="scenario-transition-box" id="trans-box-${pState.patientId}">
           <div class="flex items-center gap-1.5 flex-nowrap">
             <!-- From: Selectable Starting Scenario Dropdown -->
@@ -825,27 +877,30 @@
           </div>
         </div>
       </td>
-      <td class="p-3 font-mono font-bold text-emerald-400 text-sm cell-hr">${pState.lastReading ? pState.lastReading.heart_rate : '--'}</td>
-      <td class="p-3 font-mono font-bold text-cyan-400 text-sm cell-rr">${pState.lastReading ? pState.lastReading.respiratory_rate : '--'}</td>
-      <td class="p-3 font-mono font-bold text-amber-400 text-sm cell-sbp">${pState.lastReading ? pState.lastReading.systolic_bp : '--'}</td>
-      <td class="p-3 font-mono font-bold text-pink-400 text-sm cell-temp">${pState.lastReading ? pState.lastReading.temperature : '--'}</td>
-      <td class="p-3">
-        <span class="cell-status text-[10px] px-2 py-0.5 rounded font-bold uppercase ${pState.isRunning
+      <td class="px-2.5 py-2.5 font-mono font-bold text-emerald-400 text-sm tabular-nums cell-hr">${pState.lastReading ? pState.lastReading.heart_rate : '--'}</td>
+      <td class="px-2.5 py-2.5 font-mono font-bold text-cyan-400 text-sm tabular-nums cell-rr">${pState.lastReading ? pState.lastReading.respiratory_rate : '--'}</td>
+      <td class="px-2.5 py-2.5 font-mono font-bold text-amber-400 text-sm tabular-nums cell-sbp">${pState.lastReading ? pState.lastReading.systolic_bp : '--'}</td>
+      <td class="px-2.5 py-2.5 font-mono font-bold text-pink-400 text-sm tabular-nums cell-temp">${pState.lastReading ? pState.lastReading.temperature : '--'}</td>
+      <td class="px-2.5 py-2.5">
+        <div class="flex items-center gap-1.5">
+          <span class="cell-status text-[10px] px-2 py-0.5 rounded font-bold uppercase ${pState.isRunning
         ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/40'
         : 'bg-slate-900 text-slate-400 border border-slate-700'
       }">
-          ${pState.isRunning ? 'Running' : 'Stopped'}
-        </span>
+            ${pState.isRunning ? 'Running' : 'Stopped'}
+          </span>
+          <span class="cell-step-count text-[10px] font-mono text-slate-400" title="Backend readings count">#${pState.stepCount || 0}</span>
+        </div>
       </td>
-      <td class="p-3 font-mono font-bold cell-ews text-slate-300">${ewsHtml}</td>
-      <td class="p-3 text-[11px] cell-rec text-slate-300 truncate max-w-[160px]" title="${escapeHtml(recText)}">${escapeHtml(recText)}</td>
-      <td class="${verifCell.cls}" title="${escapeHtml(verifCell.title)}">${escapeHtml(verifCell.text)}</td>
-      <td class="p-3 text-right space-x-1">
-        <button class="btn-row-toggle px-2 py-1 rounded text-[11px] font-bold ${pState.isRunning ? 'bg-rose-950 text-rose-300 hover:bg-rose-900 border border-rose-800/40' : 'bg-emerald-950 text-emerald-300 hover:bg-emerald-900 border border-emerald-800/40'
+      <td class="px-2.5 py-2.5 font-mono font-bold cell-ews text-slate-300">${ewsHtml}</td>
+      <td class="px-2.5 py-2.5 text-[11px] cell-rec text-slate-300 truncate max-w-[140px]" title="${escapeHtml(recText)}">${escapeHtml(recText)}</td>
+      <td class="px-2.5 py-2.5 ${verifCell.cls}" title="${escapeHtml(verifCell.title)}">${escapeHtml(verifCell.text)}</td>
+      <td class="px-3 py-2.5 text-right space-x-1">
+        <button class="btn-row-toggle px-2 py-1 rounded text-[11px] font-bold transition-colors ${pState.isRunning ? 'bg-rose-950 text-rose-300 hover:bg-rose-900 border border-rose-800/40' : 'bg-emerald-950 text-emerald-300 hover:bg-emerald-900 border border-emerald-800/40'
       }" data-patient-id="${pState.patientId}">
           ${pState.isRunning ? 'Stop' : 'Start'}
         </button>
-        <button class="btn-row-sendone px-2 py-1 rounded text-[11px] bg-slate-800 text-cyan-300 hover:bg-slate-700 border border-slate-700" data-patient-id="${pState.patientId}" title="Send One Reading">
+        <button class="btn-row-sendone px-2 py-1 rounded text-[11px] bg-slate-800 text-cyan-300 hover:bg-slate-700 border border-slate-700 transition-colors" data-patient-id="${pState.patientId}" title="Send One Reading">
           Send
         </button>
       </td>
@@ -923,11 +978,8 @@
     }
 
     const normScen = normalizeScenarioName(pState.scenario);
-    const prog = pState.scenarioEngine && pState.scenarioEngine.getTransitionProgress
-      ? pState.scenarioEngine.getTransitionProgress()
-      : null;
 
-    if (prog && !prog.active && prog.step > 0 && pState.lastTransitionStatus &&
+    if (pState.progressionPhase === 'STEADY' && pState.lastTransitionStatus &&
       pState.lastTransitionStatus.message && pState.lastTransitionStatus.message.startsWith('Progressing:')) {
       pState.lastTransitionStatus = {
         state: 'success',
@@ -987,6 +1039,10 @@
       ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/40'
       : 'bg-slate-900 text-slate-400 border border-slate-700'
       }`;
+    const stepBadge = tr.querySelector('.cell-step-count');
+    if (stepBadge) {
+      stepBadge.textContent = `#${pState.stepCount || 0}`;
+    }
 
     const ewsCell = tr.querySelector('.cell-ews');
     const recCell = tr.querySelector('.cell-rec');
@@ -1008,7 +1064,7 @@
     if (rbCell) {
       const verifCell = formatVerificationCell(pState);
       rbCell.textContent = verifCell.text;
-      rbCell.className = verifCell.cls;
+      rbCell.className = `px-2.5 py-2.5 ${verifCell.cls}`;
       rbCell.title = verifCell.title;
     }
 
@@ -1116,6 +1172,72 @@
           alert(`EWS Relationship Verification for Patient #${currentSinglePatientId}:\n\nResult: ${res.result} (${res.status})\nDetail: ${res.message}\nVital ID: ${res.vitalId} | EWS Vital ID: ${res.ewsVitalId}\nPatient Integrity: ${res.patientIdMatch ? 'PASS' : 'FAIL'}\nVital-to-EWS Match: ${res.vitalIdMatch ? 'PASS' : 'FAIL'}\nBreakdown Sum Match: ${res.breakdownMatch ? 'PASS' : 'FAIL'}\nUI Sync Match: ${res.uiSyncMatch ? 'PASS' : 'FAIL'}\nTotal Score: ${res.totalScore} (${res.riskLevel})\nRecorded At: ${res.recordedAt}`);
         } catch (err) {
           alert(`EWS Verification Error: ${err.message}`);
+        }
+      });
+    }
+
+    // Multi-Patient Batch Start All
+    if (el.btnStartAll) {
+      el.btnStartAll.addEventListener('click', async () => {
+        if (isBatchStartInFlight) return;
+        const pids = Array.from(selectedPatientIds);
+        if (pids.length === 0) {
+          showStartAllFeedback('No patients selected in the matrix.', 'warning');
+          return;
+        }
+
+        const alreadyRunning = [];
+        const eligiblePids = [];
+        pids.forEach(pid => {
+          const pState = engine.getPatient(pid);
+          if (!pState) return;
+          if (pState.isRunning) {
+            alreadyRunning.push(pid);
+          } else {
+            eligiblePids.push(pid);
+          }
+        });
+
+        if (eligiblePids.length === 0) {
+          syncStartAllButtonState();
+          showStartAllFeedback(`All ${alreadyRunning.length} selected simulation(s) are already running.`, 'info');
+          return;
+        }
+
+        isBatchStartInFlight = true;
+        el.btnStartAll.disabled = true;
+        el.btnStartAll.innerHTML = '<span class="material-symbols-outlined text-[15px] animate-spin">sync</span> Starting...';
+        showStartAllFeedback(`Starting ${eligiblePids.length} simulation(s)...`, 'info');
+
+        let startedCount = 0;
+        const failedNames = [];
+        try {
+          const results = await Promise.allSettled(
+            eligiblePids.map(async (pid) => {
+              const ok = await engine.startPatient(pid);
+              const st = engine.getPatient(pid);
+              const name = (st && st.patient && st.patient.name) || `#${pid}`;
+              if (ok) {
+                startedCount++;
+              } else {
+                const reason = (st && st._lastStartError) ? `: ${st._lastStartError}` : '';
+                failedNames.push(`${name}${reason}`);
+              }
+            })
+          );
+          void results;
+
+          const parts = [];
+          if (startedCount > 0) parts.push(`Started ${startedCount}`);
+          if (alreadyRunning.length > 0) parts.push(`${alreadyRunning.length} already running`);
+          if (failedNames.length > 0) parts.push(`${failedNames.length} failed (${failedNames.join('; ')})`);
+
+          const tone = failedNames.length > 0 ? (startedCount > 0 ? 'warning' : 'error') : 'success';
+          showStartAllFeedback(parts.join(' • ') || 'No simulations started.', tone);
+        } finally {
+          isBatchStartInFlight = false;
+          el.btnStartAll.innerHTML = '<span class="material-symbols-outlined text-[15px]">play_arrow</span> Start All';
+          syncStartAllButtonState();
         }
       });
     }
@@ -1277,9 +1399,9 @@
       window.location.href = '/login';
     });
 
-    // Cleanup on page unload
+    // Cleanup local frontend polling timers on unload without stopping persistent server simulations
     window.addEventListener('beforeunload', () => {
-      if (engine) engine.stopAll();
+      if (engine) engine.destroy();
     });
   }
 

@@ -15,25 +15,22 @@ The **ICU Telemetry Simulator** is an integrated developer and demonstration too
 
 ## 🌐 2. Direct Application URL
 
-The simulator is accessible directly in any browser at:
+The simulator is accessible directly in any browser without requiring clinician login:
 ```
-http://127.0.0.1:5000/Developer/Telemetry_Simulator/
+http://127.0.0.1:5000/Developer/Telemetry_Simulator/Telemetry_Simulator.html
 ```
 Or across local network / Wi-Fi via your host IP:
 ```
-http://<YOUR_LOCAL_IP>:5000/Developer/Telemetry_Simulator/
+http://<YOUR_LOCAL_IP>:5000/Developer/Telemetry_Simulator/Telemetry_Simulator.html
 ```
 
 ---
 
-## 🔒 3. Authorization & RBAC
+## 🔒 3. Authorization & Simulator Sandbox Scoping
 
-- **Access Level**: **Administrator / Developer** privileges only (`role: 'admin'`).
-- **Enforcement**:
-  - Direct browser visits require an authenticated admin session (Flask-Login) or valid Bearer JWT.
-  - Unauthenticated requests receive **HTTP 401 Unauthorized**.
-  - Requests from non-admin accounts (Doctors, Nurses, Attendants) receive **HTTP 403 Forbidden**.
-  - All transmitted vitals and diagnostics pass through `@permission_required` and audit logging.
+- **Direct Developer Testing Mode**: `/Developer/Telemetry_Simulator/Telemetry_Simulator.html` and its dedicated `/api/v1/developer/telemetry-simulator/*` endpoints allow unauthenticated local developer testing as well as authenticated staff (`admin`, `doctor`, `nurse`).
+- **Attendant Isolation**: Attendant QR/session tokens are explicitly blocked (`HTTP 403 Forbidden`) from all simulator endpoints (`_guard_simulator_caller` in `routes/developer_routes.py`).
+- **Strict Separation from Clinical APIs**: No-login access is strictly scoped to simulator diagnostics and state endpoints; general patient, alert, transfer, and report APIs continue to require valid authentication and RBAC.
 
 ---
 
@@ -51,57 +48,50 @@ The simulator generates **ONLY** the 4 core clinical parameters of Jeevan Setu:
 
 | Responsibility | Handled By |
 |---|---|
-| Vital Generation | **Telemetry Simulator** |
-| Parameter Sanitization & Range Validation | **Existing Backend API** (`routes/vitals_routes.py`) |
+| Vital Generation & Scenario Progression | **Telemetry Simulator + `services/simulator_service.py`** |
+| Parameter Sanitization & Range Validation | **Existing Backend API** (`routes/vitals_routes.py` / `services/vitals_ingestion_service.py`) |
 | Early Warning Score (EWS) Scoring | **Existing EWS Scoring Engine** (`modules/scoring_engine.py`) |
 | Transfer Recommendations (ICU ↔ HDU) | **Existing Decision Engine** (`modules/decision_engine.py`) |
 | Emergency Critical Alerts | **Existing Alert Engine** (`modules/alert_engine.py`) |
-| Transactional Persistence | **Existing MySQL Database** (`vitals`, `ews_scores`, `recommendations`) |
+| Transactional Persistence | **Existing MySQL Database** (`vitals`, `ews_scores`, `recommendations`, `simulator_patient_states`) |
 | Clinical Transfer Approval | **Attending Doctor Only** (Never approved by simulator) |
 
-The simulator **NEVER** computes EWS, never determines clinical risk levels, and never approves patient transfers. It acts strictly as an external data telemetry source.
+The simulator **NEVER** computes EWS locally, never determines clinical risk levels client-side, and never approves patient transfers.
 
 ---
 
-## 🔄 6. Simulation Scenarios
+## 🔄 6. Simulation Scenarios & Dual `From → To` Transitions
 
 1. **`STABLE`**: Normal adult resting vitals with subtle physiological drift (HR: 70–80 bpm, RR: 14–18 /min, SBP: 116–124 mmHg, Temp: 36.6–37.0 °C).
-2. **`GRADUAL_DETERIORATION`**: Progressive 4-phase clinical decline from normal resting vitals to high-risk physiological decompensation over continuous ticks.
-3. **`CRITICAL`**: Rapid physiological escalation (HR > 140, SBP < 65, RR > 35, Temp > 39.5 °C) designed to trigger existing Jeevan Setu Critical Universal Alerts.
-4. **`RECOVERY`**: Starts in severe decompensation and gradually stabilizes back toward resting physiological parameters over 25–35 ticks.
-5. **`MANUAL`**: Allows entering exact technical measurements with client and server-side range validation.
+2. **`MODERATE`**: Elevated physiological stress pushing EWS into moderate risk (`3–4`, *Re-evaluate*).
+3. **`CRITICAL`**: Rapid/progressive escalation into critical decompensation (`EWS >= 5`/`>= 7`), triggering Critical Universal Alerts.
+4. **`RECOVERY`**: Gradual stabilization from abnormal vitals back toward normal resting targets.
+5. **`MANUAL`**: Allows entering exact custom measurements with client and server-side clinical range validation.
+
+Every row in the **11-column Patient Monitoring Matrix** includes independent selectable **`From:`** and **`To:`** scenario dropdowns plus **`Apply`**, smoothly interpolating patient vitals step-by-step on the backend (`simulator_service.py`) with DB persistence across page reloads.
 
 ---
 
 ## 🚀 7. Operating Instructions
 
-### A. Single Patient Simulation
-1. Log in as an Administrator (`admin_js` / `Admin@123`).
-2. Open `http://127.0.0.1:5000/Developer/Telemetry_Simulator/`.
-3. Choose **Single** mode.
-4. Select a patient from the database list.
-5. Choose a Scenario (e.g. *Stable* or *Deterioration*).
-6. Click **`START SIMULATION`**. Observe real-time vital telemetry tiles, server latency, and backend-calculated EWS.
-7. Click **`STOP`** to pause transmission.
-8. Click **`SEND ONE READING`** for isolated step testing.
+### A. Patient Selection & Assigned Doctor Visibility
+1. Open `http://127.0.0.1:5000/Developer/Telemetry_Simulator/Telemetry_Simulator.html`.
+2. Switch between **Single** and **Multiple** selection modes, search by name/UHID/bed, or use **`Select All`** / **`Clear`**.
+3. Each patient card displays the patient's UHID, ward/bed, live EWS badge, and **assigned doctor** (`Unassigned` if none).
 
-### B. Concurrent Multi-Patient Simulation
-1. Switch to **Multiple** mode (or click **`Select All`**).
-2. Check multiple admitted patients from the list.
-3. Configure individual scenarios in the matrix table (e.g., Patient 1 → Stable, Patient 2 → Critical).
-4. Click **`START SELECTED PATIENTS`**.
-5. All patients transmit concurrently with isolated asynchronous timers.
-6. Click **`Stop`** on any row to pause an individual patient without interrupting others.
-7. Click **`STOP ALL`** to halt all transmissions safely.
+### B. Matrix Controls (`Start`, `Stop`, `Send`, `Start All`, `Stop All`)
+1. In the **Patient Monitoring Matrix**, configure any row's **`From` → `To`** dropdowns and click **`Apply`** to set its transition trajectory.
+2. Click **`Start`** on an individual row, or **`Start All`** to launch continuous backend-driven telemetry ticks across selected patients concurrently.
+3. Click **`Send`** on any row for an immediate single tick, **`Stop`** to pause a row, or **`Stop All`** to halt all active loops cleanly.
 
 ---
 
 ## 🔍 8. System Verification & Diagnostics
 
-- **`Verify Database Data` (Read-Back Verification)**:
-  Queries `GET /api/v1/vitals/patient/<id>/latest-status` and verifies that the database stored the exact values generated by the simulator.
-- **`Verify EWS` (Relationship Integrity)**:
-  Queries `GET /api/v1/vitals/<id>/latest` and confirms that `vitals.vital_id == ews.vital_id` and `ews.patient_id == patient_id`. Flags any relationship errors.
+- **`Verify Selected DB Data` (Read-Back Verification)**:
+  Queries `GET /api/v1/developer/telemetry-simulator/patients/<id>/readback` and confirms the persisted database record matches transmitted telemetry.
+- **`Verify Selected EWS` (Relationship Integrity)**:
+  Queries `GET /api/v1/developer/telemetry-simulator/patients/<id>/ews-verify` and confirms `vitals.vital_id == ews.vital_id` and `ews.patient_id == patient_id`.
 - **`Database Health Diagnostic`**:
   Measures round-trip MySQL query ping latency in milliseconds via `GET /api/v1/developer/telemetry-simulator/health` without exposing database credentials.
 - **`Export Test Results`**:

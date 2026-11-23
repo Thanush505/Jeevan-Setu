@@ -923,14 +923,31 @@
           }
         }
 
-        // Step-Down / ICU Decision Protocol
+        // Step-Down / ICU Decision Protocol (syncs live permitted transfer status when available)
         var trHeading = document.getElementById('attendant-transfer-heading');
         var trDesc = document.getElementById('attendant-transfer-desc');
-        if (trHeading) {
-          trHeading.textContent = condition === 'Critical' ? 'Intensive Care Protocol' : (condition === 'Moderate Risk' ? 'Clinical Observation' : 'Step-down Protocol');
-        }
-        if (trDesc) {
-          trDesc.textContent = condition === 'Critical' ? 'Dedicated ICU team assigned. Immediate clinical response active.' : (condition === 'Moderate Risk' ? 'Close vitals re-evaluation active.' : 'Preparing patient for standard HDU step-down transition.');
+        var trInfo = p.transfer_status;
+        if (trHeading && trDesc) {
+          if (trInfo && trInfo.status) {
+            var st = String(trInfo.status).toLowerCase();
+            var routeTxt = (trInfo.from_ward || p.ward_type || 'Unit') + ' → ' + (trInfo.to_ward || 'Unit');
+            if (st === 'pending') {
+              trHeading.textContent = 'Transfer Pending Approval';
+              trDesc.textContent = 'Doctor review in progress for transfer (' + routeTxt + ').';
+            } else if (st === 'approved' || st === 'completed') {
+              trHeading.textContent = 'Transfer Approved';
+              trDesc.textContent = 'Patient transfer update (' + routeTxt + ') has been authorized.';
+            } else if (st === 'rejected') {
+              trHeading.textContent = condition === 'Critical' ? 'Intensive Care Protocol' : 'Continued Care in ' + (p.ward_type || 'Current Unit');
+              trDesc.textContent = 'Clinical team is maintaining care in ' + (p.ward_type || 'current ward') + '.';
+            } else {
+              trHeading.textContent = condition === 'Critical' ? 'Intensive Care Protocol' : (condition === 'Moderate Risk' ? 'Clinical Observation' : 'Step-down Protocol');
+              trDesc.textContent = condition === 'Critical' ? 'Dedicated ICU team assigned. Immediate clinical response active.' : (condition === 'Moderate Risk' ? 'Close vitals re-evaluation active.' : 'Preparing patient for standard HDU step-down transition.');
+            }
+          } else {
+            trHeading.textContent = condition === 'Critical' ? 'Intensive Care Protocol' : (condition === 'Moderate Risk' ? 'Clinical Observation' : 'Step-down Protocol');
+            trDesc.textContent = condition === 'Critical' ? 'Dedicated ICU team assigned. Immediate clinical response active.' : (condition === 'Moderate Risk' ? 'Close vitals re-evaluation active.' : 'Preparing patient for standard HDU step-down transition.');
+          }
         }
 
         // Recent Updates Feed Synchronization
@@ -957,7 +974,7 @@
       var isAttendantRefreshInFlight = false;
       var latestCompletedFetchTime = 0;
 
-      async function refreshAttendantView() {
+      async function refreshAttendantView(isBackgroundPoll) {
         if (isAttendantRefreshInFlight) {
           return;
         }
@@ -965,7 +982,10 @@
         var fetchStartTime = Date.now();
 
         try {
-          var queryUrl = '/api/v1/attendant/patient' + (PATIENT_ID ? ('?patient_id=' + PATIENT_ID) : '');
+          var qsParts = [];
+          if (PATIENT_ID) qsParts.push('patient_id=' + PATIENT_ID);
+          if (isBackgroundPoll) qsParts.push('poll=1');
+          var queryUrl = '/api/v1/attendant/patient' + (qsParts.length ? ('?' + qsParts.join('&')) : '');
           var controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
           var timeoutId = controller ? setTimeout(function () { controller.abort(); }, 8000) : null;
           var fetchOpts = { headers: getHeaders() };
@@ -1379,8 +1399,8 @@
         }
       });
 
-      async function pollEverything() {
-        var p1 = refreshAttendantView();
+      async function pollEverything(isBackgroundPoll) {
+        var p1 = refreshAttendantView(Boolean(isBackgroundPoll));
         var p2 = (window.loadMyAssistanceRequests) ? window.loadMyAssistanceRequests() : Promise.resolve();
         await Promise.allSettled([p1, p2]);
       }
@@ -1388,10 +1408,13 @@
       // Centralized 5-second background polling & Live Sync Indicator
       if (window.AutoRefreshManager) {
         window.AutoRefreshManager.attachIndicator('#attendant-sync-indicator-wrap');
-        window.AutoRefreshManager.start('attendant_live_view', pollEverything, 5000);
+        pollEverything(false);
+        window.AutoRefreshManager.start('attendant_live_view', function () {
+          return pollEverything(true);
+        }, 5000, { immediate: false });
       } else {
-        pollEverything();
-        setInterval(pollEverything, 5000);
+        pollEverything(false);
+        setInterval(function () { pollEverything(true); }, 5000);
       }
     })();
   </script>

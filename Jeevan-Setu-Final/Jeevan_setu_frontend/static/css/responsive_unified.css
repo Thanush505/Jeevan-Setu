@@ -750,10 +750,11 @@ canvas {
 }
 
 /* ─────────────────────────────────────────────────────────────
-   10. STANDARDIZED SHARED SIDEBAR DESIGN SYSTEM (MASTER: DOCTOR)
+   10. UNIFIED CLINICAL SIDEBAR DESIGN SYSTEM (Admin, Doctor, Nurse)
+   Single source of truth preserving widths, routes, roles & collapse logic
    ───────────────────────────────────────────────────────────── */
 
-/* Unified Dark Navy Sidebar Background across Admin, Doctor & Nurse */
+/* Unified Deep Clinical Sidebar Surface */
 aside[data-purpose="sidebar"],
 aside.portal-standard-sidebar,
 aside.w-64,
@@ -761,239 +762,330 @@ aside.w-72,
 #doctor-sidebar,
 #nurse-sidebar,
 #admin-sidebar {
-  background-color: #0a1931 !important;
-  background-image: none !important;
-  color: #ffffff !important;
-  border-right: 1px solid #1e293b !important;
+  background: linear-gradient(180deg, #091529 0%, #071121 100%) !important;
+  color: #f8fafc !important;
+  border-right: 1px solid rgba(148, 163, 184, 0.14) !important;
+  box-shadow: inset -1px 0 0 rgba(2, 6, 23, 0.45), 4px 0 24px -12px rgba(2, 6, 23, 0.65);
   box-sizing: border-box !important;
   user-select: none !important;
   -webkit-user-select: none !important;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  display: flex !important;
+  flex-direction: column !important;
 }
 
-/* Standardized Sidebar Branding Header */
+body:not(.sidebar-collapsed):not(.doctor-sidebar-collapsed):not(.nurse-sidebar-collapsed) aside[data-purpose="sidebar"],
+body:not(.sidebar-collapsed):not(.doctor-sidebar-collapsed):not(.nurse-sidebar-collapsed) #doctor-sidebar,
+body:not(.sidebar-collapsed):not(.doctor-sidebar-collapsed):not(.nurse-sidebar-collapsed) #nurse-sidebar,
+body:not(.sidebar-collapsed):not(.doctor-sidebar-collapsed):not(.nurse-sidebar-collapsed) #admin-sidebar {
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+}
+
+/* Standardized Pinned Branding Header (64px height aligns with top header hairline) */
 .sidebar-brand-header,
 aside .sidebar-brand-container,
-#doctor-sidebar>div:first-child,
-#nurse-sidebar>div:first-child,
-#admin-sidebar>div:first-child {
-  padding: 1.25rem !important;
-  /* p-5 = 20px */
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+#doctor-sidebar > div:first-child,
+#nurse-sidebar > div:first-child,
+#admin-sidebar > div:first-child {
+  min-height: 4rem !important;
+  padding: 0.75rem 1rem !important;
+  background: rgba(7, 17, 33, 0.68) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
   display: flex !important;
   align-items: center !important;
-  gap: 0.75rem !important;
-  /* gap-3 = 12px */
-  background: transparent !important;
+  justify-content: space-between !important;
+  gap: 0.625rem !important;
+  flex-shrink: 0 !important;
+}
+
+aside .sidebar-logo-frame,
+#doctor-sidebar .sidebar-logo-frame,
+#nurse-sidebar .sidebar-logo-frame {
+  width: 2.375rem !important;
+  height: 2.375rem !important;
+  padding: 0.25rem !important;
+  border-radius: 0.625rem !important;
+  background-color: rgba(15, 23, 42, 0.9) !important;
+  border: 1px solid rgba(34, 211, 238, 0.24) !important;
+  box-shadow: 0 2px 8px -2px rgba(2, 6, 23, 0.6);
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   flex-shrink: 0 !important;
 }
 
 .sidebar-brand-title {
-  font-family: 'Poppins', sans-serif !important;
-  font-size: 1rem !important;
-  /* text-base = 16px */
+  font-family: 'Poppins', 'Inter', sans-serif !important;
+  font-size: 0.9375rem !important;
   font-weight: 700 !important;
-  color: #ffffff !important;
-  line-height: 1.25 !important;
-  letter-spacing: -0.025em !important;
+  color: #f8fafc !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.015em !important;
   text-transform: uppercase !important;
 }
 
 .sidebar-brand-subtitle {
   font-family: 'Inter', sans-serif !important;
-  font-size: 9px !important;
+  font-size: 0.5625rem !important;
   font-weight: 600 !important;
   color: #22d3ee !important;
-  /* text-cyan-400 */
   text-transform: uppercase !important;
-  letter-spacing: 0.05em !important;
+  letter-spacing: 0.08em !important;
   line-height: 1.2 !important;
-  margin-top: 0.125rem !important;
+  margin-top: 2px !important;
 }
 
-/* Navigation Scrollable Body */
-aside nav {
-  padding: 1rem 0.75rem !important;
-  /* px-3 py-4 */
-  background: transparent !important;
+/* Scrollable Navigation Region */
+aside[data-purpose="sidebar"] > nav,
+#doctor-sidebar > nav,
+#nurse-sidebar > nav,
+#admin-sidebar > nav {
   flex: 1 1 0% !important;
+  min-height: 0 !important;
+  padding: 0.875rem 0.625rem 1rem !important;
+  background: transparent !important;
   overflow-y: auto !important;
+  overflow-x: hidden !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: rgba(148, 163, 184, 0.25) transparent !important;
 }
 
-/* Standardized Section Headings */
+aside[data-purpose="sidebar"] > nav::-webkit-scrollbar,
+#doctor-sidebar > nav::-webkit-scrollbar,
+#nurse-sidebar > nav::-webkit-scrollbar {
+  width: 4px !important;
+}
+
+aside[data-purpose="sidebar"] > nav::-webkit-scrollbar-track,
+#doctor-sidebar > nav::-webkit-scrollbar-track,
+#nurse-sidebar > nav::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+
+aside[data-purpose="sidebar"] > nav::-webkit-scrollbar-thumb,
+#doctor-sidebar > nav::-webkit-scrollbar-thumb,
+#nurse-sidebar > nav::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25) !important;
+  border-radius: 9999px !important;
+}
+
+aside[data-purpose="sidebar"] > nav::-webkit-scrollbar-thumb:hover,
+#doctor-sidebar > nav::-webkit-scrollbar-thumb:hover,
+#nurse-sidebar > nav::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.45) !important;
+}
+
+/* Section Spacing & Typography */
+aside[data-purpose="sidebar"] > nav > div + div,
+#doctor-sidebar > nav > div + div,
+#nurse-sidebar > nav > div + div {
+  margin-top: 1.125rem !important;
+}
+
 .sidebar-section-heading,
 aside nav p.uppercase,
 aside nav h2.uppercase {
   font-family: 'Inter', sans-serif !important;
-  padding-left: 0.75rem !important;
-  padding-right: 0.75rem !important;
-  font-size: 10px !important;
-  /* text-[10px] */
+  padding: 0 0.75rem !important;
+  font-size: 0.65rem !important;
   font-weight: 700 !important;
-  color: #94a3b8 !important;
-  /* text-slate-400 */
+  color: rgba(148, 163, 184, 0.68) !important;
   text-transform: uppercase !important;
-  letter-spacing: 0.1em !important;
-  /* tracking-widest */
-  margin-bottom: 0.5rem !important;
-  /* mb-2 = 8px */
+  letter-spacing: 0.09em !important;
+  margin-bottom: 0.4rem !important;
   margin-top: 0 !important;
   line-height: 1.2 !important;
 }
 
-/* Default / Inactive Navigation Items */
+aside nav ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1875rem !important;
+  margin: 0 !important;
+}
+
+/* Uniform Navigation Item Alignment, Padding & Transitions */
 .sidebar-nav-item,
 aside nav a {
+  position: relative !important;
   display: flex !important;
   align-items: center !important;
-  padding: 0.625rem 0.75rem !important;
-  /* px-3 py-2.5 = 10px 12px */
+  gap: 0.75rem !important;
+  min-height: 2.5rem !important;
+  padding: 0.5rem 0.75rem !important;
   border-radius: 0.5rem !important;
-  /* rounded-lg = 8px */
   font-family: 'Inter', sans-serif !important;
-  font-size: 0.875rem !important;
-  /* text-sm = 14px */
-  font-weight: 500 !important;
+  font-size: 0.84375rem !important;
+  font-weight: 500;
   color: #cbd5e1 !important;
-  /* text-slate-300 */
   text-decoration: none !important;
-  border-left: 4px solid transparent !important;
-  background-color: transparent !important;
-  transition: all 0.15s ease-in-out !important;
+  border: 1px solid transparent !important;
+  border-left-width: 1px !important;
+  background-color: transparent;
+  transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+              color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+              border-color 150ms cubic-bezier(0.4, 0, 0.2, 1) !important;
   cursor: pointer !important;
-  margin-bottom: 0.25rem !important;
+  margin-bottom: 0 !important;
   line-height: 1.3 !important;
 }
 
-.sidebar-nav-item:hover,
-aside nav a:hover {
-  background-color: rgba(255, 255, 255, 0.05) !important;
-  /* hover:bg-white/5 */
-  color: #ffffff !important;
+.sidebar-nav-item > div.flex,
+aside nav a > div.flex {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.75rem !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
 }
 
-/* Navigation Item Icons */
+/* Uniform Icon Alignment */
 .sidebar-nav-item .material-symbols-outlined,
 aside nav a .material-symbols-outlined {
-  margin-right: 0.75rem !important;
-  /* mr-3 = 12px */
-  font-size: 20px !important;
-  width: 20px !important;
-  height: 20px !important;
-  line-height: 20px !important;
+  margin-right: 0 !important;
+  font-size: 1.2rem !important;
+  width: 1.25rem !important;
+  height: 1.25rem !important;
+  line-height: 1.25rem !important;
   color: #94a3b8 !important;
-  /* text-slate-400 */
   flex-shrink: 0 !important;
-  transition: color 0.15s ease-in-out !important;
-  display: inline-block !important;
-  text-align: center !important;
+  transition: color 150ms ease-in-out !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
 }
 
-.sidebar-nav-item:hover .material-symbols-outlined,
-aside nav a:hover .material-symbols-outlined {
+.sidebar-nav-item span:not(.material-symbols-outlined):not(.rounded-full),
+aside nav a span:not(.material-symbols-outlined):not(.rounded-full) {
+  min-width: 0;
+  line-height: 1.3;
+}
+
+/* Subtle Hover State */
+.sidebar-nav-item:hover:not(.sidebar-logout-link):not(.is-active):not(.bg-white\/10),
+aside nav a:hover:not(.sidebar-logout-link):not(.is-active):not(.bg-white\/10) {
+  background-color: rgba(148, 163, 184, 0.08) !important;
+  border-color: rgba(148, 163, 184, 0.1) !important;
+  color: #f8fafc !important;
+}
+
+.sidebar-nav-item:hover:not(.sidebar-logout-link) .material-symbols-outlined,
+aside nav a:hover:not(.sidebar-logout-link) .material-symbols-outlined {
   color: #22d3ee !important;
-  /* group-hover:text-cyan-400 */
 }
 
-/* MASTER ACTIVE NAVIGATION ITEM (DOCTOR BLUEPRINT) */
+/* Active Page Indicator with Cyan/Teal Accent Pill Bar */
 .sidebar-nav-item.active,
+.sidebar-nav-item.is-active,
 .sidebar-nav-item[data-active="true"],
 aside nav a.active,
+aside nav a.is-active,
 aside nav a.sidebar-active,
 aside nav a.active-nav-item,
-aside nav a.bg-white\/10 {
-  background-color: rgba(255, 255, 255, 0.10) !important;
-  /* bg-white/10 */
-  color: #22d3ee !important;
-  /* text-cyan-400 */
+aside nav a.bg-white\/10,
+aside .sidebar-settings-link.bg-white\/10,
+aside .sidebar-settings-link.active {
+  background: linear-gradient(90deg, rgba(6, 182, 212, 0.15) 0%, rgba(20, 184, 166, 0.05) 100%) !important;
+  border-color: rgba(34, 211, 238, 0.25) !important;
+  color: #67e8f9 !important;
   font-weight: 600 !important;
-  border-left: 4px solid #22d3ee !important;
-  /* border-l-4 border-cyan-400 */
-  box-shadow: none !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+}
+
+.sidebar-nav-item.active::before,
+.sidebar-nav-item.is-active::before,
+.sidebar-nav-item[data-active="true"]::before,
+aside nav a.active::before,
+aside nav a.is-active::before,
+aside nav a.sidebar-active::before,
+aside nav a.active-nav-item::before,
+aside nav a.bg-white\/10::before,
+aside .sidebar-settings-link.bg-white\/10::before,
+aside .sidebar-settings-link.active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 58%;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, #22d3ee 0%, #14b8a6 100%);
 }
 
 .sidebar-nav-item.active .material-symbols-outlined,
+.sidebar-nav-item.is-active .material-symbols-outlined,
 .sidebar-nav-item[data-active="true"] .material-symbols-outlined,
 aside nav a.active .material-symbols-outlined,
+aside nav a.is-active .material-symbols-outlined,
 aside nav a.sidebar-active .material-symbols-outlined,
 aside nav a.active-nav-item .material-symbols-outlined,
-aside nav a.bg-white\/10 .material-symbols-outlined {
+aside nav a.bg-white\/10 .material-symbols-outlined,
+aside .sidebar-settings-link.bg-white\/10 .material-symbols-outlined,
+aside .sidebar-settings-link.active .material-symbols-outlined {
   color: #22d3ee !important;
-  /* text-cyan-400 */
+  font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 20;
 }
 
-/* Explicitly override and remove solid blue pill styles */
 aside nav a.bg-blue-600,
 aside nav a.bg-blue-700,
 .active-nav-item {
   box-shadow: none !important;
 }
 
-/* Notification / Counter Badges */
+/* Notification / Counter Badges (preserve JS display:none hiding) */
 .sidebar-badge,
 .sidebar-nav-item .sidebar-badge,
 aside nav a span[id*="badge"],
 aside nav a span[id*="count"] {
   margin-left: auto !important;
-  font-size: 10px !important;
+  flex-shrink: 0 !important;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.65rem !important;
   font-weight: 700 !important;
-  padding: 0.125rem 0.5rem !important;
-  /* px-2 py-0.5 */
+  padding: 0.125rem 0.45rem !important;
   border-radius: 9999px !important;
-  line-height: 1.2 !important;
+  line-height: 1.25 !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
 
-/* Sidebar Footer & Bottom Actions Container */
+/* Sticky Sidebar Footer & Bottom Actions */
 .sidebar-footer-container,
 .sidebar-bottom-actions,
-aside>div:last-child {
-  padding: 0.75rem !important;
-  /* p-3 */
-  border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
-  background-color: rgba(8, 20, 38, 0.5) !important;
-  /* bg-[#081426]/50 */
+aside > div:last-child {
+  padding: 0.75rem 0.625rem !important;
+  border-top: 1px solid rgba(148, 163, 184, 0.12) !important;
+  background: rgba(6, 14, 28, 0.88) !important;
   margin-top: auto !important;
   display: flex !important;
   flex-direction: column !important;
   gap: 0.25rem !important;
-  /* space-y-1 */
   flex-shrink: 0 !important;
 }
 
-/* Standardized Settings Link in Footer */
 .sidebar-settings-link,
 aside .sidebar-settings-link {
   color: #cbd5e1 !important;
-  border-left: 4px solid transparent !important;
 }
 
 .sidebar-settings-link:hover,
 aside .sidebar-settings-link:hover {
-  background-color: rgba(255, 255, 255, 0.05) !important;
-  color: #ffffff !important;
+  background-color: rgba(148, 163, 184, 0.08) !important;
+  border-color: rgba(148, 163, 184, 0.1) !important;
+  color: #f8fafc !important;
 }
 
-.sidebar-settings-link.active,
-aside .sidebar-settings-link.active {
-  background-color: rgba(255, 255, 255, 0.10) !important;
-  color: #22d3ee !important;
-  border-left: 4px solid #22d3ee !important;
-}
-
-.sidebar-settings-link.active .material-symbols-outlined,
-aside .sidebar-settings-link.active .material-symbols-outlined {
-  color: #22d3ee !important;
-}
-
-/* Standardized Red Logout Link in Footer */
+/* Standardized Rose Logout Button */
 .sidebar-logout-link,
 aside a.sidebar-logout-link,
 aside a[href*="Login.html"],
 aside a[onclick*="Logout"],
 aside a[onclick*="logout"] {
-  color: #f87171 !important;
-  /* text-red-400 */
-  border-left: 4px solid transparent !important;
+  color: #fda4af !important;
+  background-color: rgba(244, 63, 94, 0.06) !important;
+  border: 1px solid rgba(244, 63, 94, 0.15) !important;
 }
 
 .sidebar-logout-link:hover,
@@ -1001,10 +1093,9 @@ aside a.sidebar-logout-link:hover,
 aside a[href*="Login.html"]:hover,
 aside a[onclick*="Logout"]:hover,
 aside a[onclick*="logout"]:hover {
-  background-color: rgba(239, 68, 68, 0.1) !important;
-  /* hover:bg-red-500/10 */
-  color: #fca5a5 !important;
-  /* hover:text-red-300 */
+  background-color: rgba(244, 63, 94, 0.14) !important;
+  border-color: rgba(244, 63, 94, 0.32) !important;
+  color: #fecdd3 !important;
 }
 
 .sidebar-logout-link .material-symbols-outlined,
@@ -1012,7 +1103,7 @@ aside a.sidebar-logout-link .material-symbols-outlined,
 aside a[href*="Login.html"] .material-symbols-outlined,
 aside a[onclick*="Logout"] .material-symbols-outlined,
 aside a[onclick*="logout"] .material-symbols-outlined {
-  color: #f87171 !important;
+  color: #fb7185 !important;
 }
 
 .sidebar-logout-link:hover .material-symbols-outlined,
@@ -1020,20 +1111,19 @@ aside a.sidebar-logout-link:hover .material-symbols-outlined,
 aside a[href*="Login.html"]:hover .material-symbols-outlined,
 aside a[onclick*="Logout"]:hover .material-symbols-outlined,
 aside a[onclick*="logout"]:hover .material-symbols-outlined {
-  color: #fca5a5 !important;
+  color: #fda4af !important;
 }
 
 /* Standardized Admin Profile Card in Footer */
 .sidebar-admin-profile-card {
-  background-color: rgba(255, 255, 255, 0.05) !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background-color: rgba(15, 23, 42, 0.78) !important;
+  border: 1px solid rgba(148, 163, 184, 0.14) !important;
   border-radius: 0.75rem !important;
-  /* rounded-xl */
-  padding: 0.625rem !important;
+  padding: 0.5625rem 0.6875rem !important;
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  margin-bottom: 0.375rem !important;
+  margin-bottom: 0.25rem !important;
 }
 
 /* ─────────────────────────────────────────────────────────────
