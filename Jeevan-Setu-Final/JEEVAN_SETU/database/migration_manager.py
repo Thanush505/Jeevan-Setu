@@ -123,6 +123,15 @@ class MigrationManager:
                         f"Postcondition verification failed for {version}: "
                         f"missing column 'chatbot_conversations.{req_col}'"
                     )
+        elif version == '015_create_admins_table':
+            cursor.execute("SHOW TABLES LIKE 'admins'")
+            if not cursor.fetchone():
+                raise RuntimeError("Postcondition verification failed for 015_create_admins_table: missing table 'admins'")
+            cursor.execute("SHOW COLUMNS FROM `admins`")
+            admin_cols = {r['Field'] for r in cursor.fetchall()}
+            for req_col in ('admin_id', 'user_id', 'username', 'password_hash', 'full_name', 'email', 'admin_level', 'is_active', 'last_login_at'):
+                if req_col not in admin_cols:
+                    raise RuntimeError(f"Postcondition verification failed for {version}: missing column 'admins.{req_col}'")
 
     def apply_migration(self, version, filename, filepath):
         """

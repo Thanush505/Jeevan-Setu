@@ -75,13 +75,59 @@ def update_medication_order(order_id):
 @medication_bp.route('/orders/<int:order_id>/assign-nurse', methods=['POST'])
 @role_required('doctor')
 def assign_nurse_to_order(order_id):
-    """Doctor: Assign or reassign an authorized nurse to a medication order."""
+    """Doctor: Assign or reassign one or more authorized nurses to a medication order."""
     user = get_current_authenticated_user()
     payload = request.get_json(silent=True) or {}
-    order, err = MedicationService.assign_nurse(order_id, payload.get('assigned_nurse_id'), user)
+    nurse_ids = payload.get('assigned_nurse_ids')
+    if nurse_ids is None and payload.get('assigned_nurse_id') is not None:
+        nurse_ids = [payload.get('assigned_nurse_id')]
+    if isinstance(nurse_ids, list):
+        order, err = MedicationService.assign_nurses(order_id, nurse_ids, user, replace=bool(payload.get('replace', True)))
+    else:
+        order, err = MedicationService.assign_nurse(order_id, payload.get('assigned_nurse_id'), user)
     if err:
         return jsonify(err[0]), err[1]
     return jsonify({'success': True, 'data': order, 'message': 'Nurse assignment updated.'}), 200
+
+
+@medication_bp.route('/orders/<int:order_id>/nurses', methods=['POST', 'PUT'])
+@role_required('doctor')
+def assign_nurses_to_order(order_id):
+    """Doctor: Assign multiple nurses to a medication order (POST adds or replaces, PUT replaces)."""
+    user = get_current_authenticated_user()
+    payload = request.get_json(silent=True) or {}
+    nurse_ids = payload.get('nurse_ids') if 'nurse_ids' in payload else payload.get('assigned_nurse_ids')
+    if nurse_ids is None and payload.get('assigned_nurse_id') is not None:
+        nurse_ids = [payload.get('assigned_nurse_id')]
+    if not isinstance(nurse_ids, list):
+        return jsonify({'success': False, 'error': 'nurse_ids must be a list of nurse IDs.'}), 400
+    replace = bool(payload.get('replace', request.method == 'PUT'))
+    order, err = MedicationService.assign_nurses(order_id, nurse_ids, user, replace=replace)
+    if err:
+        return jsonify(err[0]), err[1]
+    return jsonify({'success': True, 'data': order, 'message': 'Medication nurse assignments updated.'}), 200
+
+
+@medication_bp.route('/orders/<int:order_id>/nurses/<int:nurse_id>', methods=['DELETE'])
+@role_required('doctor')
+def remove_nurse_from_order(order_id, nurse_id):
+    """Doctor: Remove a specific nurse from a medication order."""
+    user = get_current_authenticated_user()
+    order, err = MedicationService.remove_nurse_from_order(order_id, nurse_id, user)
+    if err:
+        return jsonify(err[0]), err[1]
+    return jsonify({'success': True, 'data': order, 'message': 'Nurse removed from medication order.'}), 200
+
+
+@medication_bp.route('/patients/<int:patient_id>/eligible-nurses', methods=['GET'])
+@role_required('doctor', 'admin')
+def get_eligible_nurses_for_patient_meds(patient_id):
+    """Return active nurses currently assigned to this patient who are eligible for medication orders."""
+    user = get_current_authenticated_user()
+    nurses, err = MedicationService.get_eligible_nurses_for_patient(patient_id, user)
+    if err:
+        return jsonify(err[0]), err[1]
+    return jsonify({'success': True, 'patient_id': patient_id, 'count': len(nurses), 'data': nurses}), 200
 
 
 @medication_bp.route('/orders/<int:order_id>/pause', methods=['POST'])
@@ -157,7 +203,8 @@ def list_nurse_medication_orders():
     if pid_err:
         return jsonify(pid_err[0]), pid_err[1]
     active_only = str(request.args.get('active_only', 'true')).lower() != 'false'
-    orders, err = MedicationService.list_nurse_orders(user, patient_id=pid, active_only=active_only)
+    status_param = request.args.get('status')
+    orders, err = MedicationService.list_nurse_orders(user, patient_id=pid, active_only=active_only, status=status_param)
     if err:
         return jsonify(err[0]), err[1]
     return jsonify({'success': True, 'data': orders, 'count': len(orders)}), 200

@@ -113,8 +113,12 @@ class Notification:
             conditions.append("(n.title NOT LIKE '%[TRANSFER APPROVED]%')")
             params.append(user_id)
         elif role == 'nurse':
-            conditions.append("(n.patient_id IS NULL OR p.assigned_nurse = %s)")
-            params.append(user_id)
+            conditions.append(
+                "(n.patient_id IS NULL OR p.assigned_nurse = %s OR EXISTS ("
+                "SELECT 1 FROM patient_nurse_assignments pna WHERE pna.patient_id = n.patient_id "
+                "AND pna.nurse_id = %s AND pna.assignment_status = 'active'))"
+            )
+            params.extend([user_id, user_id])
 
         where_clause = " AND ".join(conditions)
         params.append(limit)
@@ -169,8 +173,11 @@ class Notification:
                    FROM notifications n
                    LEFT JOIN patients p ON n.patient_id = p.patient_id
                    WHERE n.user_id = %s AND n.is_read = FALSE
-                     AND (n.patient_id IS NULL OR p.assigned_nurse = %s)""",
-                (user_id, user_id), fetch=True
+                     AND (n.patient_id IS NULL OR p.assigned_nurse = %s OR EXISTS (
+                         SELECT 1 FROM patient_nurse_assignments pna
+                         WHERE pna.patient_id = n.patient_id AND pna.nurse_id = %s AND pna.assignment_status = 'active'
+                     ))""",
+                (user_id, user_id, user_id), fetch=True
             )
         else:
             res = db.execute_query(

@@ -688,6 +688,7 @@ def process_document(
         chroma_metadata: Dict[str, Union[str, int, float, bool]] = {
             "chunk_id": chunk_id,
             "document_id": document_id,
+            "document_version": document_version,
             "source": source,
             "category": category,
             "file_type": file_type,
@@ -702,6 +703,26 @@ def process_document(
             chroma_metadata["page_number"] = page_number
         if image_assets:
             chroma_metadata["image_ids"] = ",".join(a["image_id"] for a in image_assets)
+
+        # Preserve optional source provenance metadata (never fabricated)
+        raw_doc_meta = document.get("metadata") if isinstance(document.get("metadata"), dict) else {}
+        for provenance_key in (
+            "document_title",
+            "organization",
+            "guideline_organization",
+            "publication_date",
+            "section",
+            "verification_status",
+            "source_url",
+        ):
+            pval = document.get(provenance_key) or raw_doc_meta.get(provenance_key)
+            if isinstance(pval, str) and pval.strip():
+                chroma_metadata[provenance_key] = pval.strip()
+
+        # Extract nearest Markdown section heading inside chunk if no explicit section override
+        sec_heading_match = re.search(r"(?m)^#{1,3}\s+(.+)$", chunk_str)
+        if sec_heading_match:
+            chroma_metadata["chunk_section"] = sec_heading_match.group(1).strip()[:120]
 
         chunk_record: Dict[str, Any] = {
             "chunk_id": chunk_id,

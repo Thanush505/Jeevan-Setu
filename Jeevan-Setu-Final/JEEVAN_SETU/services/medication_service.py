@@ -177,8 +177,8 @@ def _authorize_nurse_for_patient(patient_id, user, require_admitted=True):
     if not patient:
         return None, ({'success': False, 'error': f'Patient #{patient_id} not found.'}, 404)
 
-    assigned_nurse = patient.get('assigned_nurse')
-    if not assigned_nurse or int(assigned_nurse) != int(uid):
+    from models.patient_nurse_assignment_model import PatientNurseAssignment
+    if not PatientNurseAssignment.is_nurse_assigned(patient_id, uid):
         AuditLog.log(
             'UNAUTHORIZED_MEDICATION_ACCESS',
             user_id=uid,
@@ -194,34 +194,75 @@ def _authorize_nurse_for_patient(patient_id, user, require_admitted=True):
     return patient, None
 
 
-def _validate_assigned_nurse(patient, requested_nurse_id):
-    """Resolve and validate the assigned nurse user for a medication order."""
-    patient_nurse = patient.get('assigned_nurse')
-    if requested_nurse_id is None or str(requested_nurse_id).strip() == '':
-        if not patient_nurse:
-            return None, None
-        target_nurse_id = int(patient_nurse)
-    else:
+def _validate_assigned_nurses(patient, requested_nurse_ids):
+    """Resolve and validate one or more active nurses assigned to this patient."""
+    from models.patient_nurse_assignment_model import PatientNurseAssignment
+
+    if requested_nurse_ids is None:
+        return [], None
+    if not isinstance(requested_nurse_ids, (list, tuple, set)):
+        requested_nurse_ids = [requested_nurse_ids] if str(requested_nurse_ids).strip() != '' else []
+
+    cleaned = []
+    seen = set()
+    for raw_id in requested_nurse_ids:
+        if raw_id is None or str(raw_id).strip() == '':
+            continue
         try:
-            target_nurse_id = int(requested_nurse_id)
+            nid = int(raw_id)
         except (TypeError, ValueError):
-            return None, ({'success': False, 'error': 'assigned_nurse_id must be a valid integer.'}, 400)
+            return None, ({'success': False, 'error': 'All assigned nurse IDs must be valid integers.'}, 400)
+        if nid not in seen:
+            seen.add(nid)
+            cleaned.append(nid)
 
+    if not cleaned:
+        return [], None
+
+    placeholders = ", ".join(["%s"] * len(cleaned))
     rows = db.execute_query(
-        "SELECT user_id, full_name, role, is_active FROM users WHERE user_id = %s LIMIT 1",
-        (target_nurse_id,),
+        f"""SELECT u.user_id, u.full_name, u.role, u.is_active,
+                   n.nurse_id AS nurse_record_id, n.availability, n.is_active AS nurse_active
+            FROM users u
+            LEFT JOIN nurses n ON (n.user_id = u.user_id OR (n.user_id IS NULL AND n.username = u.username))
+            WHERE u.user_id IN ({placeholders})""",
+        tuple(cleaned),
         fetch=True,
-    )
-    if not rows or str(rows[0].get('role', '')).lower() != 'nurse' or not rows[0].get('is_active'):
-        return None, ({'success': False, 'error': 'Assigned nurse must be an active nurse user.'}, 400)
+    ) or []
+    by_id = {int(r['user_id']): r for r in rows}
 
-    if patient_nurse and int(patient_nurse) != target_nurse_id:
-        return None, (
-            {'success': False, 'error': 'Assigned nurse must match the nurse currently assigned to this patient.'},
-            400,
-        )
+    pid = patient.get('patient_id') or patient.get('id')
+    for nid in cleaned:
+        rec = by_id.get(nid)
+        if not rec or str(rec.get('role', '')).lower() != 'nurse' or not rec.get('is_active'):
+            return None, ({'success': False, 'error': f'Assigned nurse #{nid} must be an active nurse user.'}, 400)
+        if rec.get('nurse_record_id') is not None and (
+            not rec.get('nurse_active', 1) or str(rec.get('availability') or 'active').lower() != 'active'
+        ):
+            return None, ({'success': False, 'error': f"Nurse {rec.get('full_name') or nid} is currently inactive."}, 400)
+        if not PatientNurseAssignment.is_nurse_assigned(pid, nid):
+            return None, (
+                {
+                    'success': False,
+                    'error': f"Nurse {rec.get('full_name') or nid} is not assigned to this patient. Assign them to the patient first.",
+                },
+                400,
+            )
 
-    return target_nurse_id, None
+    return cleaned, None
+
+
+def _validate_assigned_nurse(patient, requested_nurse_id):
+    """Backward-compatible single-nurse validator."""
+    if requested_nurse_id is None or str(requested_nurse_id).strip() == '':
+        p_nurse = patient.get('assigned_nurse')
+        if not p_nurse:
+            return None, None
+        requested_nurse_id = p_nurse
+    nurses, err = _validate_assigned_nurses(patient, [requested_nurse_id])
+    if err:
+        return None, err
+    return (nurses[0] if nurses else None), None
 
 
 class MedicationService:
@@ -241,9 +282,14 @@ class MedicationService:
             return None, err
 
         med_name = _clean_text(payload.get('medication_name'), 200)
+        generic_name = _clean_text(payload.get('generic_name'), 200)
         dose = _clean_text(payload.get('dose'), 100)
+        dosage_unit = _clean_text(payload.get('dosage_unit'), 50)
         route = _clean_text(payload.get('route'), 50)
         frequency = _clean_text(payload.get('frequency'), 100)
+        admin_schedule = _clean_text(payload.get('administration_schedule'), 120)
+        is_prn = 1 if payload.get('is_prn') in (True, 1, '1', 'true', 'yes') else 0
+        prn_indication = _clean_text(payload.get('prn_indication'), 255)
         instructions = _clean_text(payload.get('instructions'), 1000)
 
         if not med_name or not dose or not route or not frequency:
@@ -268,23 +314,35 @@ class MedicationService:
         if status not in ('active', 'pending'):
             return None, ({'success': False, 'error': 'New medication order status must be active or pending.'}, 400)
 
-        nurse_id, nurse_err = _validate_assigned_nurse(patient, payload.get('assigned_nurse_id'))
+        raw_nurse_ids = payload.get('assigned_nurse_ids')
+        if raw_nurse_ids is None and payload.get('assigned_nurse_id') not in (None, ''):
+            raw_nurse_ids = [payload.get('assigned_nurse_id')]
+        nurse_ids, nurse_err = _validate_assigned_nurses(patient, raw_nurse_ids)
         if nurse_err:
             return None, nurse_err
 
+        primary_nurse_id = nurse_ids[0] if nurse_ids else None
         order = MedicationOrderModel.create(
             patient_id=patient_id,
             prescribed_by=uid,
-            assigned_nurse_id=nurse_id,
+            assigned_nurse_id=primary_nurse_id,
             medication_name=med_name,
+            generic_name=generic_name,
             dose=dose,
+            dosage_unit=dosage_unit,
             route=route,
             frequency=frequency,
+            administration_schedule=admin_schedule,
             start_datetime=start_dt.strftime('%Y-%m-%d %H:%M:%S'),
             end_datetime=end_dt.strftime('%Y-%m-%d %H:%M:%S') if end_dt else None,
+            is_prn=is_prn,
+            prn_indication=prn_indication,
             instructions=instructions,
             status=status,
         )
+        if nurse_ids:
+            MedicationOrderModel.set_order_nurses(order['order_id'], nurse_ids, doctor_user_id=uid, replace=True)
+            order = MedicationOrderModel.get_by_id(order['order_id'])
 
         AuditLog.log(
             'CREATE_MEDICATION_ORDER',
@@ -295,14 +353,16 @@ class MedicationService:
             description=f"Prescribed {med_name} ({dose}, {route}, {frequency}) for Patient #{patient_id} ({patient['name']})",
         )
 
-        if status == 'active' and nurse_id:
-            _notify_dedup(
-                user_id=nurse_id,
-                title='New Medication Order',
-                message=f"New active order for {patient['name']} ({patient.get('patient_code', '')}): {med_name} {dose} {route} ({frequency}).",
-                notif_type='system',
-                patient_id=patient_id,
-            )
+        if status == 'active':
+            notify_targets = nurse_ids or ([patient.get('assigned_nurse')] if patient.get('assigned_nurse') else [])
+            for nid in notify_targets:
+                _notify_dedup(
+                    user_id=nid,
+                    title='New Medication Order Assigned',
+                    message=f"New active order for {patient['name']} ({patient.get('patient_code', '')}): {med_name} {dose} {route} ({frequency}).",
+                    notif_type='system',
+                    patient_id=patient_id,
+                )
 
         return _serialize_record(order), None
 
@@ -335,7 +395,11 @@ class MedicationService:
                              description=f"Doctor #{uid} attempted to view unauthorized order #{order_id}")
                 return None, ({'success': False, 'error': 'Access denied to this medication order.'}, 403)
         elif role == 'nurse':
-            if int(order.get('patient_assigned_nurse') or 0) != int(uid):
+            from models.patient_nurse_assignment_model import PatientNurseAssignment
+            has_patient = PatientNurseAssignment.is_nurse_assigned(order.get('patient_id'), uid)
+            has_spec = MedicationOrderModel.has_specific_nurses(order_id)
+            assigned_to_order = MedicationOrderModel.is_nurse_assigned_to_order(order_id, uid) if has_spec else True
+            if not has_patient or not assigned_to_order:
                 AuditLog.log('UNAUTHORIZED_MEDICATION_ACCESS', user_id=uid, entity_type='MedicationOrder', entity_id=order_id,
                              description=f"Nurse #{uid} attempted to view unauthorized order #{order_id}")
                 return None, ({'success': False, 'error': 'Access denied to this medication order.'}, 403)
@@ -371,6 +435,12 @@ class MedicationService:
                     return None, ({'success': False, 'error': f'{field} cannot be blank.'}, 400)
                 updates[field] = val
 
+        for opt_field, max_len in (('generic_name', 200), ('dosage_unit', 50), ('administration_schedule', 120), ('prn_indication', 255)):
+            if opt_field in payload:
+                updates[opt_field] = _clean_text(payload.get(opt_field), max_len)
+        if 'is_prn' in payload:
+            updates['is_prn'] = 1 if payload.get('is_prn') in (True, 1, '1', 'true', 'yes') else 0
+
         if 'instructions' in payload:
             updates['instructions'] = _clean_text(payload.get('instructions'), 1000)
 
@@ -389,11 +459,18 @@ class MedicationService:
                     return None, ({'success': False, 'error': 'end_datetime must be later than start_datetime.'}, 400)
                 updates['end_datetime'] = end_dt.strftime('%Y-%m-%d %H:%M:%S')
 
-        if 'assigned_nurse_id' in payload:
+        multi_nurse_ids = None
+        if 'assigned_nurse_ids' in payload:
+            multi_nurse_ids, nurse_err = _validate_assigned_nurses(patient, payload.get('assigned_nurse_ids'))
+            if nurse_err:
+                return None, nurse_err
+            updates['assigned_nurse_id'] = multi_nurse_ids[0] if multi_nurse_ids else None
+        elif 'assigned_nurse_id' in payload:
             nurse_id, nurse_err = _validate_assigned_nurse(patient, payload.get('assigned_nurse_id'))
             if nurse_err:
                 return None, nurse_err
             updates['assigned_nurse_id'] = nurse_id
+            multi_nurse_ids = [nurse_id] if nurse_id else []
 
         if 'status' in payload:
             new_status = str(payload['status']).strip().lower()
@@ -405,6 +482,9 @@ class MedicationService:
                 updates['status'] = new_status
 
         updated = MedicationOrderModel.update_fields(order_id, updates)
+        if multi_nurse_ids is not None:
+            MedicationOrderModel.set_order_nurses(order_id, multi_nurse_ids, doctor_user_id=uid, replace=True)
+            updated = MedicationOrderModel.get_by_id(order_id)
         AuditLog.log(
             'MODIFY_MEDICATION_ORDER',
             user_id=uid,
@@ -506,7 +586,7 @@ class MedicationService:
         return MedicationService.transition_order_status(order_id, 'discontinued', user, reason=reason)
 
     @staticmethod
-    def assign_nurse(order_id, nurse_user_id, user):
+    def assign_nurses(order_id, nurse_ids, user, replace=True):
         uid, _ = _user_id_and_role(user)
         order = MedicationOrderModel.get_by_id(order_id)
         if not order:
@@ -519,41 +599,93 @@ class MedicationService:
         if order['status'] in TERMINAL_ORDER_STATUSES:
             return None, ({'success': False, 'error': f"Cannot reassign a {order['status']} order."}, 400)
 
-        target_nurse, nurse_err = _validate_assigned_nurse(patient, nurse_user_id)
+        cleaned_ids, nurse_err = _validate_assigned_nurses(patient, nurse_ids)
         if nurse_err:
             return None, nurse_err
 
-        prev_nurse = order.get('assigned_nurse_id')
-        updated = MedicationOrderModel.update_fields(order_id, {'assigned_nurse_id': target_nurse})
+        prev_ids = order.get('assigned_nurse_ids') or []
+        _, added_ids, removed_ids = MedicationOrderModel.set_order_nurses(
+            order_id, cleaned_ids, doctor_user_id=uid, replace=replace
+        )
+        updated = MedicationOrderModel.get_by_id(order_id)
+
         AuditLog.log(
             'ASSIGN_MEDICATION_NURSE',
             user_id=uid,
             entity_type='MedicationOrder',
             entity_id=order_id,
-            old_value={'assigned_nurse_id': prev_nurse},
-            new_value={'assigned_nurse_id': target_nurse},
-            description=f"Assigned nurse #{target_nurse} to medication order #{order_id}",
+            old_value={'assigned_nurse_ids': prev_ids},
+            new_value={'assigned_nurse_ids': updated.get('assigned_nurse_ids', [])},
+            description=f"Updated medication order #{order_id} nurses: {updated.get('assigned_nurse_names')}",
         )
-        if prev_nurse and int(prev_nurse) != int(target_nurse):
+        for nid in added_ids:
             _notify_dedup(
-                user_id=prev_nurse,
-                title='Medication Order Reassigned',
-                message=f"Order #{order_id} ({order['medication_name']}) for {patient['name']} has been reassigned.",
+                user_id=nid,
+                title='Medication Order Assigned',
+                message=f"You are assigned to administer {order['medication_name']} ({order['dose']}) for {patient['name']}.",
                 notif_type='system',
                 patient_id=order['patient_id'],
             )
-        if target_nurse:
+        for nid in removed_ids:
             _notify_dedup(
-                user_id=target_nurse,
-                title='Medication Order Assigned',
-                message=f"You are assigned to administer {order['medication_name']} ({order['dose']}) for {patient['name']}.",
+                user_id=nid,
+                title='Medication Order Unassigned',
+                message=f"You were unassigned from {order['medication_name']} for {patient['name']}.",
                 notif_type='system',
                 patient_id=order['patient_id'],
             )
         return _serialize_record(updated), None
 
     @staticmethod
-    def list_nurse_orders(user, patient_id=None, active_only=True):
+    def remove_nurse_from_order(order_id, nurse_id, user):
+        uid, _ = _user_id_and_role(user)
+        order = MedicationOrderModel.get_by_id(order_id)
+        if not order:
+            return None, ({'success': False, 'error': f'Medication order #{order_id} not found.'}, 404)
+
+        patient, err = _authorize_prescriber_for_patient(order['patient_id'], user, require_admitted=True)
+        if err:
+            return None, err
+
+        MedicationOrderModel.remove_order_nurse(order_id, nurse_id, actor_user_id=uid)
+        updated = MedicationOrderModel.get_by_id(order_id)
+        AuditLog.log(
+            'UNASSIGN_MEDICATION_NURSE',
+            user_id=uid,
+            entity_type='MedicationOrder',
+            entity_id=order_id,
+            description=f"Removed nurse #{nurse_id} from medication order #{order_id} ({order['medication_name']})",
+        )
+        _notify_dedup(
+            user_id=int(nurse_id),
+            title='Medication Order Unassigned',
+            message=f"You were unassigned from {order['medication_name']} for {patient['name']}.",
+            notif_type='system',
+            patient_id=order['patient_id'],
+        )
+        return _serialize_record(updated), None
+
+    @staticmethod
+    def get_eligible_nurses_for_patient(patient_id, user):
+        uid, role = _user_id_and_role(user)
+        if role == 'doctor':
+            _, err = _authorize_prescriber_for_patient(patient_id, user, require_admitted=False)
+            if err:
+                return None, err
+        elif role != 'admin':
+            return None, ({'success': False, 'error': 'Unauthorized role.'}, 403)
+        from models.patient_nurse_assignment_model import PatientNurseAssignment
+        nurses = PatientNurseAssignment.get_assigned_nurses(patient_id, include_inactive=False)
+        return [_serialize_record(n) for n in nurses], None
+
+    @staticmethod
+    def assign_nurse(order_id, nurse_user_id, user):
+        if nurse_user_id is None or str(nurse_user_id).strip() == '':
+            return MedicationService.assign_nurses(order_id, [], user, replace=True)
+        return MedicationService.assign_nurses(order_id, [nurse_user_id], user, replace=True)
+
+    @staticmethod
+    def list_nurse_orders(user, patient_id=None, active_only=True, status=None):
         uid, role = _user_id_and_role(user)
         if role != 'nurse' or not uid:
             return None, ({'success': False, 'error': 'Nurse access required.'}, 403)
@@ -563,7 +695,10 @@ class MedicationService:
             if err:
                 return None, err
 
-        status_filter = 'active' if active_only else 'all'
+        if status and str(status).strip().lower() in ALLOWED_ORDER_STATUSES | {'all'}:
+            status_filter = str(status).strip().lower()
+        else:
+            status_filter = 'active' if active_only else 'all'
         orders = MedicationOrderModel.get_by_nurse(uid, patient_id=patient_id, status=status_filter)
         return [_serialize_record(o) for o in orders], None
 
@@ -703,7 +838,18 @@ class MedicationService:
         if err:
             return None, err
 
-        if order.get('assigned_nurse_id') and int(order['assigned_nurse_id']) != int(uid):
+        has_spec = MedicationOrderModel.has_specific_nurses(order_id)
+        if has_spec:
+            if not MedicationOrderModel.is_nurse_assigned_to_order(order_id, uid):
+                AuditLog.log(
+                    'UNAUTHORIZED_MEDICATION_ACCESS',
+                    user_id=uid,
+                    entity_type='MedicationOrder',
+                    entity_id=order_id,
+                    description=f"Nurse #{uid} not assigned to order #{order_id}",
+                )
+                return None, ({'success': False, 'error': 'Access denied: order is assigned to another nurse.'}, 403)
+        elif order.get('assigned_nurse_id') and int(order['assigned_nurse_id']) != int(uid):
             AuditLog.log(
                 'UNAUTHORIZED_MEDICATION_ACCESS',
                 user_id=uid,

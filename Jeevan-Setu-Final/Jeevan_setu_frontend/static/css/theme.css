@@ -1,0 +1,907 @@
+/**
+ * theme.css — Comprehensive Dark & Light Theme System for Jeevan Setu
+ * Loaded last in <head> across Admin, Doctor, Nurse, Developer, and Attendant portals.
+ */
+
+/* Smooth theme transitions enabled only after initial paint (no page-load flicker) */
+html.theme-transitions-ready body,
+html.theme-transitions-ready header,
+html.theme-transitions-ready aside,
+html.theme-transitions-ready main,
+html.theme-transitions-ready nav,
+html.theme-transitions-ready section,
+html.theme-transitions-ready .dash-card,
+html.theme-transitions-ready .dash-subcard,
+html.theme-transitions-ready .clinical-surface,
+html.theme-transitions-ready .clinical-subcard,
+html.theme-transitions-ready .clinical-kpi-card,
+html.theme-transitions-ready table,
+html.theme-transitions-ready th,
+html.theme-transitions-ready td,
+html.theme-transitions-ready input,
+html.theme-transitions-ready select,
+html.theme-transitions-ready textarea,
+html.theme-transitions-ready [data-theme-toggle] {
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* ============================================================================
+   DARK MODE EXPLICIT PARITY (Admin Portal & Sidebar Hover)
+   ============================================================================ */
+html.dark header.admin-top-header,
+html.dark .admin-top-header,
+html.dark #admin-top-header {
+  background-color: #111827 !important;
+  background-image: none !important;
+  border-bottom: 1px solid #1f2937 !important;
+  color: #f8fafc !important;
+}
+
+html.dark .admin-header-search-wrap {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+}
+
+html.dark #admin-global-search-input {
+  color: #f8fafc !important;
+}
+
+html.dark .admin-dropdown-menu,
+html.dark .admin-search-dropdown {
+  background-color: #0f172a !important;
+  border-color: #334155 !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark aside nav a.sidebar-nav-item:hover:not(.sidebar-logout-link):not(.is-active):not(.bg-white\/10),
+html.dark aside nav a:hover:not(.sidebar-logout-link):not(.is-active):not(.bg-white\/10) {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(148, 163, 184, 0.14) !important;
+  color: #f8fafc !important;
+}
+
+html.dark aside nav a.sidebar-nav-item:hover:not(.sidebar-logout-link) span:not(.material-symbols-outlined):not(.rounded-full),
+html.dark aside nav a:hover:not(.sidebar-logout-link) span:not(.material-symbols-outlined):not(.rounded-full) {
+  color: #f8fafc !important;
+}
+
+/* ============================================================================
+   CENTRALIZED THEME TOKENS (:root / html.dark / html.light)
+   ============================================================================ */
+:root,
+html.dark {
+  --js-bg-app: #070d18;
+  --js-bg-secondary: #0a1224;
+  --js-bg-surface: #0b1325;
+  --js-bg-card: #0f172a;
+  --js-bg-elevated: #131d31;
+  --js-bg-sidebar: #0a1931;
+  --js-bg-header: #0b1528;
+  --js-text-primary: #f8fafc;
+  --js-text-secondary: #cbd5e1;
+  --js-text-muted: #94a3b8;
+  --js-border-subtle: #1e293b;
+  --js-border-strong: #334155;
+  --js-input-bg: #070d18;
+  --js-input-border: #334155;
+  --js-input-placeholder: #64748b;
+  --js-hover-bg: rgba(255, 255, 255, 0.06);
+  --js-active-bg: rgba(14, 165, 233, 0.16);
+  --js-modal-bg: #0f172a;
+  --js-overlay-bg: rgba(2, 6, 23, 0.72);
+  --js-scrollbar-track: #0b1325;
+  --js-scrollbar-thumb: #334155;
+}
+
+html.light {
+  --js-bg-app: #f1f5f9;
+  --js-bg-secondary: #f8fafc;
+  --js-bg-surface: #ffffff;
+  --js-bg-card: #ffffff;
+  --js-bg-elevated: #f8fafc;
+  --js-bg-sidebar: #ffffff;
+  --js-bg-header: #ffffff;
+  --js-text-primary: #0f172a;
+  --js-text-secondary: #334155;
+  --js-text-muted: #64748b;
+  --js-border-subtle: #e2e8f0;
+  --js-border-strong: #cbd5e1;
+  --js-input-bg: #ffffff;
+  --js-input-border: #cbd5e1;
+  --js-input-placeholder: #64748b;
+  --js-hover-bg: #f1f5f9;
+  --js-active-bg: #eff6ff;
+  --js-modal-bg: #ffffff;
+  --js-overlay-bg: rgba(15, 23, 42, 0.45);
+  --js-scrollbar-track: #f1f5f9;
+  --js-scrollbar-thumb: #cbd5e1;
+}
+
+/* ============================================================================
+   LIGHT MODE THEME (html.light)
+   ============================================================================ */
+html.light,
+html.light body {
+  background-color: var(--js-bg-app) !important;
+  background-image: none !important;
+  color: var(--js-text-primary) !important;
+}
+
+html.light .admin-dash-canvas,
+html.light main,
+html.light [class*="bg-[#02"],
+html.light [class*="bg-[#07"],
+html.light [class*="bg-[#08"],
+html.light [class*="bg-[#09"],
+html.light [class*="bg-[#0a"],
+html.light [class*="bg-[#0b"],
+html.light [class*="bg-[#0d"],
+html.light [class*="bg-[#0e"],
+html.light [class*="bg-[#0f"],
+html.light [class*="bg-[#11"],
+html.light [class*="bg-slate-950"],
+html.light [class*="bg-gray-950"] {
+  background-color: var(--js-bg-app) !important;
+  background-image: none !important;
+  color: var(--js-text-primary) !important;
+}
+
+/* Light Scrollbars */
+html.light ::-webkit-scrollbar-track {
+  background: #f1f5f9 !important;
+}
+
+html.light ::-webkit-scrollbar-thumb {
+  background: #cbd5e1 !important;
+}
+
+html.light ::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8 !important;
+}
+
+html.light * {
+  scrollbar-color: #cbd5e1 #f1f5f9 !important;
+}
+
+/* ── Top Navigation Bars (Admin, Doctor, Nurse, Developer) ──────────────── */
+html.light header.portal-common-header,
+html.light header.doctor-top-header,
+html.light header.nurse-top-header,
+html.light header.admin-top-header,
+html.light .admin-top-header,
+html.light #admin-top-header,
+html.light header[class*="bg-[#"],
+html.light header {
+  background-color: #ffffff !important;
+  background-image: none !important;
+  color: #0f172a !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  box-shadow: 0 2px 10px -2px rgba(15, 23, 42, 0.08) !important;
+}
+
+html.light .portal-search-box,
+html.light .admin-header-search-wrap {
+  background-color: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+html.light .portal-search-box:focus-within,
+html.light .admin-header-search-wrap:focus-within {
+  background-color: #ffffff !important;
+  border-color: #0284c7 !important;
+}
+
+html.light #portal-global-search-input,
+html.light #admin-global-search-input {
+  color: #0f172a !important;
+  background-color: transparent !important;
+}
+
+html.light #portal-global-search-input::placeholder,
+html.light #admin-global-search-input::placeholder {
+  color: #64748b !important;
+}
+
+html.light .portal-ctrl-k-badge,
+html.light .admin-ctrl-k-badge {
+  background-color: #e2e8f0 !important;
+  border-color: #cbd5e1 !important;
+  color: #475569 !important;
+}
+
+html.light .portal-hamburger-btn,
+html.light .portal-bell-btn,
+html.light #admin-sidebar-toggle,
+html.light #admin-notifications-btn,
+html.light #admin-messages-btn,
+html.light #admin-fullscreen-btn,
+html.light [data-theme-toggle] {
+  background-color: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #334155 !important;
+}
+
+html.light .portal-hamburger-btn:hover,
+html.light .portal-bell-btn:hover,
+html.light #admin-sidebar-toggle:hover,
+html.light #admin-notifications-btn:hover,
+html.light #admin-messages-btn:hover,
+html.light #admin-fullscreen-btn:hover,
+html.light [data-theme-toggle]:hover {
+  background-color: #e2e8f0 !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html.light .portal-notif-badge,
+html.light #admin-notif-badge,
+html.light #admin-msg-badge {
+  border-color: #ffffff !important;
+}
+
+html.light header.portal-common-header #doctor-availability-container,
+html.light header.portal-common-header #nurse-availability-container {
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+}
+
+html.light .portal-profile-trigger:hover,
+html.light #admin-profile-trigger:hover {
+  background-color: #f1f5f9 !important;
+}
+
+html.light #portal-profile-container {
+  border-left-color: #e2e8f0 !important;
+}
+
+html.light .portal-profile-name-text,
+html.light #header-admin-name,
+html.light #dropdown-user-name {
+  color: #0f172a !important;
+}
+
+html.light .portal-profile-sub-text,
+html.light .portal-profile-status-label,
+html.light #header-admin-role,
+html.light #dropdown-user-email,
+html.light .admin-header-row-3 {
+  color: #475569 !important;
+  border-color: #e2e8f0 !important;
+}
+
+/* ── Header Dropdowns ───────────────────────────────────────────────────── */
+html.light .portal-search-dropdown,
+html.light .portal-notif-dropdown,
+html.light .portal-profile-dropdown,
+html.light .admin-dropdown-menu,
+html.light .admin-search-dropdown {
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: 0 20px 40px -10px rgba(15, 23, 42, 0.16) !important;
+}
+
+html.light .portal-notif-dropdown>div:first-child,
+html.light .portal-notif-dropdown>div:last-child,
+html.light .admin-dropdown-menu>div:first-child,
+html.light .admin-dropdown-menu>div:last-child {
+  background-color: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+}
+
+/* ── Sidebars (Admin, Doctor, Nurse) — High Specificity Beats responsive_unified.css ── */
+html.light aside[data-purpose="sidebar"],
+html.light #doctor-sidebar,
+html.light #nurse-sidebar,
+html.light #admin-sidebar,
+html.light aside {
+  background-color: #ffffff !important;
+  background-image: none !important;
+  color: #0f172a !important;
+  border-right: 1px solid #e2e8f0 !important;
+}
+
+/* Top brand header inside sidebar (beats #doctor-sidebar > div:first-child) */
+html.light #doctor-sidebar>div:first-child,
+html.light #nurse-sidebar>div:first-child,
+html.light #admin-sidebar>div:first-child,
+html.light aside[data-purpose="sidebar"]>div:first-child,
+html.light aside>div:first-child,
+html.light aside .sidebar-brand-header,
+html.light aside .sidebar-brand-container {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  background-image: none !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+html.light aside .sidebar-logo-frame,
+html.light #doctor-sidebar .sidebar-logo-frame,
+html.light #nurse-sidebar .sidebar-logo-frame {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08) !important;
+}
+
+html.light aside .sidebar-brand-title,
+html.light aside>div:first-child h1 {
+  color: #0f172a !important;
+}
+
+html.light aside .sidebar-brand-subtitle,
+html.light aside>div:first-child p {
+  color: #0284c7 !important;
+}
+
+html.light aside .sidebar-section-heading,
+html.light aside nav p.uppercase,
+html.light aside nav h2.uppercase {
+  color: #64748b !important;
+}
+
+/* Default inactive sidebar items (beats aside nav a { color: #cbd5e1 !important }) */
+html.light aside nav a.sidebar-nav-item,
+html.light aside nav a,
+html.light aside .sidebar-settings-link {
+  color: #334155 !important;
+}
+
+html.light aside nav a.sidebar-nav-item .material-symbols-outlined,
+html.light aside nav a .material-symbols-outlined,
+html.light aside .sidebar-settings-link .material-symbols-outlined {
+  color: #64748b !important;
+}
+
+/* Hover state (beats responsive_unified.css (0,4,2) hover white text!) */
+html.light aside nav a.sidebar-nav-item:hover:not(.sidebar-logout-link):not(.is-active):not(.bg-white\/10),
+html.light aside nav a:hover:not(.sidebar-logout-link):not(.is-active):not(.bg-white\/10),
+html.light aside .sidebar-nav-item:hover:not(.sidebar-logout-link):not(.is-active):not(.bg-white\/10),
+html.light aside .sidebar-settings-link:hover {
+  background-color: #f1f5f9 !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+html.light aside nav a.sidebar-nav-item:hover:not(.sidebar-logout-link) span:not(.material-symbols-outlined):not(.rounded-full),
+html.light aside nav a:hover:not(.sidebar-logout-link) span:not(.material-symbols-outlined):not(.rounded-full),
+html.light aside .sidebar-settings-link:hover span:not(.material-symbols-outlined):not(.rounded-full) {
+  color: #0f172a !important;
+}
+
+html.light aside nav a.sidebar-nav-item:hover:not(.sidebar-logout-link) .material-symbols-outlined,
+html.light aside nav a:hover:not(.sidebar-logout-link) .material-symbols-outlined,
+html.light aside .sidebar-settings-link:hover .material-symbols-outlined {
+  color: #0284c7 !important;
+}
+
+/* Active sidebar item */
+html.light aside nav a.sidebar-nav-item.active,
+html.light aside nav a.sidebar-nav-item.is-active,
+html.light aside nav a.sidebar-nav-item[data-active="true"],
+html.light aside nav a.active,
+html.light aside nav a.is-active,
+html.light aside nav a.bg-white\/10,
+html.light aside .sidebar-settings-link.bg-white\/10,
+html.light aside .sidebar-settings-link.active {
+  background: linear-gradient(90deg, rgba(2, 132, 199, 0.12) 0%, rgba(14, 165, 233, 0.05) 100%) !important;
+  border-color: rgba(2, 132, 199, 0.28) !important;
+  color: #0369a1 !important;
+}
+
+html.light aside nav a.sidebar-nav-item.active span:not(.material-symbols-outlined):not(.rounded-full),
+html.light aside nav a.bg-white\/10 span:not(.material-symbols-outlined):not(.rounded-full),
+html.light aside nav a.active span:not(.material-symbols-outlined):not(.rounded-full) {
+  color: #0369a1 !important;
+}
+
+html.light aside nav a.sidebar-nav-item.active .material-symbols-outlined,
+html.light aside nav a.bg-white\/10 .material-symbols-outlined,
+html.light aside nav a.active .material-symbols-outlined {
+  color: #0284c7 !important;
+}
+
+/* Sidebar footer & profile card (beats aside > div:last-child) */
+html.light #doctor-sidebar>div:last-child,
+html.light #nurse-sidebar>div:last-child,
+html.light #admin-sidebar>div:last-child,
+html.light aside[data-purpose="sidebar"]>div:last-child,
+html.light aside .sidebar-footer-container,
+html.light aside .sidebar-bottom-actions {
+  background: #f8fafc !important;
+  background-color: #f8fafc !important;
+  border-top: 1px solid #e2e8f0 !important;
+}
+
+html.light aside .sidebar-admin-profile-card {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+}
+
+html.light aside a.sidebar-logout-link,
+html.light aside a[href*="Login.html"],
+html.light aside a[onclick*="Logout"],
+html.light aside a[onclick*="logout"] {
+  color: #dc2626 !important;
+  background-color: #fef2f2 !important;
+  border-color: #fecaca !important;
+}
+
+html.light aside a.sidebar-logout-link:hover,
+html.light aside a[href*="Login.html"]:hover,
+html.light aside a[onclick*="Logout"]:hover,
+html.light aside a[onclick*="logout"]:hover {
+  color: #991b1b !important;
+  background-color: #fee2e2 !important;
+  border-color: #fca5a5 !important;
+}
+
+html.light aside a.sidebar-logout-link .material-symbols-outlined,
+html.light aside a.sidebar-logout-link:hover .material-symbols-outlined,
+html.light aside a[href*="Login.html"] .material-symbols-outlined,
+html.light aside a[onclick*="logout"] .material-symbols-outlined {
+  color: #dc2626 !important;
+}
+
+/* ── Cards, Surfaces, Panels, Nested Headers & Footers ──────────────────── */
+html.light .dash-card,
+html.light .clinical-surface,
+html.light .clinical-kpi-card,
+html.light .clinical-card,
+html.light .clinical-card-header,
+html.light .vital-input-card,
+html.light .navy-surface,
+html.light .audit-surface,
+html.light .console-surface,
+html.light .kpi-tile,
+html.light [class*="bg-slate-900"],
+html.light [class*="bg-gray-900"],
+html.light [class*="from-[#0f"],
+html.light [class*="from-[#0a"],
+html.light [class*="from-[#0b"],
+html.light [class*="from-[#0c"],
+html.light [class*="from-[#0d"],
+html.light [class*="from-slate-9"],
+html.light [class*="from-gray-9"],
+html.light section[class*="bg-[#0"],
+html.light div.dash-card,
+html.light div[class*="bg-[#0b"],
+html.light div[class*="bg-[#0a"],
+html.light div[class*="bg-[#0d"],
+html.light div[class*="bg-[#0e"],
+html.light div[class*="bg-[#0f"],
+html.light div[class*="bg-[#11"] {
+  background-color: #ffffff !important;
+  background-image: none !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+  box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.08) !important;
+}
+
+/* Nested subcards, table footers, card headers (including bg-[#13*], bg-[#0c*], bg-slate-950/40 & bg-slate-800/*) */
+html.light .dash-subcard,
+html.light .clinical-subcard,
+html.light .vital-tile,
+html.light .navy-subsurface,
+html.light .telemetry-tile,
+html.light .audit-subcard,
+html.light .console-subcard,
+html.light [class*="bg-[#0c"],
+html.light [class*="bg-[#13"],
+html.light [class*="bg-slate-850"],
+html.light [class*="bg-slate-800"],
+html.light [class*="bg-slate-700"],
+html.light [class*="bg-gray-800"],
+html.light [class*="bg-slate-950\/"],
+html.light .dash-card [class*="bg-[#0"],
+html.light .clinical-surface [class*="bg-slate-9"],
+html.light .clinical-surface [class*="bg-slate-8"],
+html.light .clinical-card [class*="bg-[#13"],
+html.light .clinical-card [class*="bg-[#0c"] {
+  background-color: #f8fafc !important;
+  background-image: none !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+  box-shadow: none !important;
+}
+
+html.light .kpi-tile:hover {
+  background-color: #f8fafc !important;
+  border-color: #0284c7 !important;
+}
+
+html.light .kpi-tile.active-kpi,
+html.light .view-pill.active {
+  background: #eff6ff !important;
+  background-color: #eff6ff !important;
+  border-color: #0284c7 !important;
+  color: #0369a1 !important;
+}
+
+html.light .telemetry-tile.abnormal {
+  background-color: #fff1f2 !important;
+  border-color: #fda4af !important;
+  color: #9f1239 !important;
+}
+
+/* Clinical Assistant (Doctor & Nurse Patient Summary AI) Light Mode */
+html.light #right-chatbot-column {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+html.light #right-chatbot-column>div:first-child,
+html.light #quick-actions-bar,
+html.light #right-chatbot-column footer {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+html.light #chat-messages {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+html.light #split-panel-divider {
+  background-color: #e2e8f0 !important;
+  border-color: #cbd5e1 !important;
+}
+
+html.light #split-panel-divider>div {
+  background-color: #94a3b8 !important;
+}
+
+html.light .chat-bubble-doctor {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+html.light #welcome-patient-picks-box {
+  background-color: #f1f5f9 !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+html.light #chat-input {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html.light #quick-chips-container .quick-chip:not(.bg-gradient-to-r) {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+
+html.light #quick-chips-container .quick-chip:not(.bg-gradient-to-r):hover {
+  background-color: #eff6ff !important;
+  border-color: #0284c7 !important;
+  color: #0369a1 !important;
+}
+
+html.light #patient-dropdown-menu {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+/* Tinted dark badges/pills/containers -> clean pastel light tints */
+html.light [class*="bg-blue-900"],
+html.light [class*="bg-blue-950"] {
+  background-color: #eff6ff !important;
+  border-color: #bfdbfe !important;
+  color: #1d4ed8 !important;
+}
+
+html.light [class*="bg-indigo-900"],
+html.light [class*="bg-indigo-950"] {
+  background-color: #eef2ff !important;
+  border-color: #c7d2fe !important;
+  color: #4338ca !important;
+}
+
+html.light [class*="bg-cyan-900"],
+html.light [class*="bg-cyan-950"] {
+  background-color: #ecfeff !important;
+  border-color: #a5f3fc !important;
+  color: #0e7490 !important;
+}
+
+html.light [class*="bg-emerald-900"],
+html.light [class*="bg-emerald-950"] {
+  background-color: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
+  color: #047857 !important;
+}
+
+html.light [class*="bg-amber-900"],
+html.light [class*="bg-amber-950"] {
+  background-color: #fffbeb !important;
+  border-color: #fde68a !important;
+  color: #b45309 !important;
+}
+
+html.light [class*="bg-rose-900"],
+html.light [class*="bg-rose-950"],
+html.light [class*="bg-red-900"],
+html.light [class*="bg-red-950"] {
+  background-color: #fff1f2 !important;
+  border-color: #fecdd3 !important;
+  color: #be123c !important;
+}
+
+html.light [class*="bg-purple-900"],
+html.light [class*="bg-purple-950"] {
+  background-color: #faf5ff !important;
+  border-color: #e9d5ff !important;
+  color: #7e22ce !important;
+}
+
+/* Developer Telemetry Simulator Light Mode */
+html.light .sim-header,
+html.light .sim-card,
+html.light .sim-panel,
+html.light .sim-patient-card,
+html.light .sim-tile {
+  background-color: #ffffff !important;
+  background-image: none !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+html.light .sim-patient-card.is-selected,
+html.light .sim-patient-card:hover {
+  background-color: #eff6ff !important;
+  border-color: #0284c7 !important;
+}
+
+/* Progress bar tracks stay clearly visible against white cards */
+html.light .rounded-full[class*="bg-slate-8"],
+html.light .rounded-full[class*="bg-slate-9"] {
+  background-color: #e2e8f0 !important;
+}
+
+/* Keep translucent gradient accent cards clean in Light Mode */
+html.light [class*="from-[#071b40]"] {
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%) !important;
+  border-color: #bfdbfe !important;
+  color: #0f172a !important;
+}
+
+/* ── Tables & Mobile Table Cards ────────────────────────────────────────── */
+html.light table {
+  color: #0f172a !important;
+}
+
+html.light thead,
+html.light thead tr,
+html.light th {
+  background-color: #f8fafc !important;
+  color: #475569 !important;
+  border-color: #e2e8f0 !important;
+}
+
+html.light tbody tr {
+  border-color: #e2e8f0 !important;
+}
+
+html.light tbody tr:hover {
+  background-color: #f1f5f9 !important;
+}
+
+html.light td {
+  color: #1e293b !important;
+  border-color: #e2e8f0 !important;
+}
+
+@media (max-width: 768px) {
+
+  html.light table.mobile-cards tbody tr,
+  html.light #admin-users-table tbody tr,
+  html.light .admin-staff-table tbody tr {
+    background: #ffffff !important;
+    border-color: #e2e8f0 !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important;
+  }
+}
+
+/* ── Forms, Inputs, Selects, Dropdown Enhancer & Modals ─────────────────── */
+html.light input:not([type="checkbox"]):not([type="radio"]):not(#portal-global-search-input):not(#admin-global-search-input),
+html.light select,
+html.light textarea,
+html.light .js-dropdown-trigger {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+html.light .js-dropdown-menu {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: 0 18px 36px -8px rgba(15, 23, 42, 0.18) !important;
+}
+
+html.light .js-dropdown-option {
+  color: #334155 !important;
+}
+
+html.light .js-dropdown-option:hover,
+html.light .js-dropdown-option.is-selected {
+  background-color: #eff6ff !important;
+  color: #0284c7 !important;
+}
+
+html.light input::placeholder,
+html.light textarea::placeholder {
+  color: #64748b !important;
+}
+
+html.light [role="dialog"]>div,
+html.light .modal-content,
+html.light .modal-box,
+html.light .js-avail-modal-card,
+html.light .js-avail-modal-header,
+html.light .js-avail-modal-footer {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* ── Typography & Border Remapping in Light Mode ────────────────────────── */
+html.light .text-white,
+html.light .text-slate-100 {
+  color: #0f172a !important;
+}
+
+html.light .text-slate-200 {
+  color: #1e293b !important;
+}
+
+html.light .text-slate-300 {
+  color: #334155 !important;
+}
+
+html.light .text-slate-400 {
+  color: #475569 !important;
+}
+
+html.light .text-cyan-200,
+html.light .text-cyan-300,
+html.light .text-cyan-400 {
+  color: #0284c7 !important;
+}
+
+html.light .text-teal-200,
+html.light .text-teal-300 {
+  color: #0f766e !important;
+}
+
+html.light .text-orange-200,
+html.light .text-orange-300 {
+  color: #c2410c !important;
+}
+
+html.light .text-blue-200,
+html.light .text-blue-300 {
+  color: #1d4ed8 !important;
+}
+
+html.light .text-indigo-200,
+html.light .text-indigo-300 {
+  color: #4338ca !important;
+}
+
+html.light .text-purple-200,
+html.light .text-purple-300 {
+  color: #7e22ce !important;
+}
+
+html.light .text-amber-200,
+html.light .text-amber-300 {
+  color: #b45309 !important;
+}
+
+html.light .text-rose-200,
+html.light .text-rose-300,
+html.light .text-red-200,
+html.light .text-red-300 {
+  color: #be123c !important;
+}
+
+html.light .text-emerald-300,
+html.light .text-emerald-400 {
+  color: #059669 !important;
+}
+
+html.light [class*="border-slate-8"],
+html.light [class*="border-slate-7"],
+html.light [class*="border-slate-6"],
+html.light [class*="border-gray-8"],
+html.light [class*="border-gray-7"],
+html.light [class*="border-cyan-9"],
+html.light [class*="border-blue-8"],
+html.light [class*="border-blue-7"],
+html.light [class*="border-indigo-7"],
+html.light [class*="border-white/1"],
+html.light [class*="border-white/5"] {
+  border-color: #e2e8f0 !important;
+}
+
+/* Preserve white text on solid colored buttons, badges, and pills */
+html.light .bg-blue-600,
+html.light .bg-blue-700,
+html.light .bg-cyan-600,
+html.light .bg-teal-600,
+html.light .bg-emerald-600,
+html.light .bg-red-600,
+html.light .bg-rose-600,
+html.light .bg-amber-600,
+html.light .bg-indigo-600,
+html.light .bg-purple-600,
+html.light .bg-gradient-to-r,
+html.light .bg-primary,
+html.light .portal-notif-badge,
+html.light #admin-notif-badge,
+html.light #admin-msg-badge,
+html.light .active-tab {
+  color: #ffffff !important;
+}
+
+html.light .bg-blue-600 *,
+html.light .bg-blue-700 *,
+html.light .bg-cyan-600 *,
+html.light .bg-teal-600 *,
+html.light .bg-emerald-600 *,
+html.light .bg-red-600 *,
+html.light .bg-rose-600 *,
+html.light .bg-indigo-600 *,
+html.light .bg-purple-600 *,
+html.light .bg-gradient-to-r *,
+html.light .bg-primary *,
+html.light .active-tab * {
+  color: #ffffff !important;
+}
+
+/* ============================================================================
+   DARK MODE SUPPORT FOR LIGHT-DEFAULT ATTENDANT MOBILE VIEW
+   ============================================================================ */
+html.dark body.bg-white,
+html.dark body[class*="max-w-\[420px\]"] {
+  background-color: #070e1b !important;
+  color: #f1f5f9 !important;
+  border-color: #1e293b !important;
+}
+
+html.dark body[class*="max-w-\[420px\]"] header {
+  background-color: #0b1528 !important;
+  border-bottom-color: #1e293b !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark body[class*="max-w-\[420px\]"] .bg-white {
+  background-color: #0b1426 !important;
+  border-color: #1e293b !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark body[class*="max-w-\[420px\]"] .bg-slate-50 {
+  background-color: #0f1b33 !important;
+  border-color: #1e293b !important;
+}
+
+html.dark body[class*="max-w-\[420px\]"] .text-gray-800,
+html.dark body[class*="max-w-\[420px\]"] .text-slate-800,
+html.dark body[class*="max-w-\[420px\]"] .text-gray-700 {
+  color: #f1f5f9 !important;
+}
+
+html.dark body[class*="max-w-\[420px\]"] .text-gray-500,
+html.dark body[class*="max-w-\[420px\]"] .text-slate-600 {
+  color: #94a3b8 !important;
+}

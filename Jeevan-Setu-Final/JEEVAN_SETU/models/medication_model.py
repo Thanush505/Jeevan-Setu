@@ -28,6 +28,168 @@ class MedicationOrderModel:
     """
 
     @staticmethod
+    def _enrich_orders(orders):
+        """Attach assigned_nurses list and assigned_nurse_names to medication order dicts."""
+        if not orders:
+            return orders
+        oids = [int(o['order_id']) for o in orders if o.get('order_id') is not None]
+        nurses_map = MedicationOrderModel.get_assigned_nurses_map(oids)
+        for o in orders:
+            oid = int(o['order_id'])
+            n_list = nurses_map.get(oid, [])
+            if not n_list and o.get('assigned_nurse_id') and o.get('assigned_nurse_name'):
+                n_list = [{
+                    'nurse_id': o['assigned_nurse_id'],
+                    'user_id': o['assigned_nurse_id'],
+                    'full_name': o['assigned_nurse_name'],
+                }]
+            o['assigned_nurses'] = n_list
+            o['assigned_nurse_ids'] = [int(n['nurse_id']) for n in n_list if n.get('nurse_id') is not None]
+            o['assigned_nurse_names'] = ", ".join(
+                n['full_name'] for n in n_list if n.get('full_name')
+            ) or o.get('assigned_nurse_name') or 'All Patient Nurses'
+        return orders
+
+    @staticmethod
+    def get_assigned_nurses(order_id, include_inactive=False):
+        """Return nurses assigned to a specific medication order."""
+        status_clause = "" if include_inactive else "AND mna.assignment_status = 'active'"
+        return db.execute_query(
+            f"""SELECT mna.assignment_id, mna.order_id, mna.nurse_id, mna.assigned_by_doctor_id,
+                       mna.assigned_at, mna.assignment_status, mna.unassigned_at, mna.unassigned_by, mna.notes,
+                       u.user_id, u.username, u.full_name, u.email,
+                       n.nurse_id AS nurse_record_id, n.ward_assignment, n.shift, n.availability
+                FROM medication_nurse_assignments mna
+                JOIN users u ON mna.nurse_id = u.user_id
+                LEFT JOIN nurses n ON (n.user_id = u.user_id OR (n.user_id IS NULL AND n.username = u.username))
+                WHERE mna.order_id = %s {status_clause}
+                ORDER BY mna.assignment_status ASC, mna.assigned_at ASC, u.full_name ASC""",
+            (int(order_id),),
+            fetch=True,
+        ) or []
+
+    @staticmethod
+    def get_assigned_nurses_map(order_ids):
+        """Bulk fetch active nurses assigned to a list of medication order IDs."""
+        oids = [int(oid) for oid in (order_ids or []) if oid is not None]
+        if not oids:
+            return {}
+        placeholders = ", ".join(["%s"] * len(oids))
+        rows = db.execute_query(
+            f"""SELECT mna.assignment_id, mna.order_id, mna.nurse_id, mna.assigned_at,
+                       u.user_id, u.username, u.full_name, u.email,
+                       n.nurse_id AS nurse_record_id, n.ward_assignment, n.shift, n.availability
+                FROM medication_nurse_assignments mna
+                JOIN users u ON mna.nurse_id = u.user_id
+                LEFT JOIN nurses n ON (n.user_id = u.user_id OR (n.user_id IS NULL AND n.username = u.username))
+                WHERE mna.order_id IN ({placeholders}) AND mna.assignment_status = 'active'
+                ORDER BY mna.assigned_at ASC, u.full_name ASC""",
+            tuple(oids),
+            fetch=True,
+        ) or []
+        out = {oid: [] for oid in oids}
+        for r in rows:
+            out.setdefault(int(r['order_id']), []).append(r)
+        return out
+
+    @staticmethod
+    def has_specific_nurses(order_id):
+        rows = db.execute_query(
+            "SELECT 1 FROM medication_nurse_assignments WHERE order_id = %s AND assignment_status = 'active' LIMIT 1",
+            (int(order_id),),
+            fetch=True,
+        )
+        return bool(rows)
+
+    @staticmethod
+    def is_nurse_assigned_to_order(order_id, nurse_user_id):
+        rows = db.execute_query(
+            """SELECT 1 FROM medication_nurse_assignments
+               WHERE order_id = %s AND nurse_id = %s AND assignment_status = 'active'
+               LIMIT 1""",
+            (int(order_id), int(nurse_user_id)),
+            fetch=True,
+        )
+        return bool(rows)
+
+    @staticmethod
+    def set_order_nurses(order_id, nurse_ids, doctor_user_id=None, replace=True, notes=None):
+        """Persist medication-specific nurse assignments in a transaction."""
+        oid = int(order_id)
+        cleaned = []
+        seen = set()
+        for nid in (nurse_ids or []):
+            n_int = int(nid)
+            if n_int not in seen:
+                seen.add(n_int)
+                cleaned.append(n_int)
+
+        added_ids = []
+        removed_ids = []
+        with db.transaction() as cursor:
+            cursor.execute(
+                "SELECT nurse_id FROM medication_nurse_assignments WHERE order_id = %s AND assignment_status = 'active'",
+                (oid,),
+            )
+            existing_rows = cursor.fetchall() or []
+            existing_ids = {int(r['nurse_id'] if isinstance(r, dict) else r[0]) for r in existing_rows}
+
+            if replace:
+                for nid in existing_ids:
+                    if nid not in seen:
+                        cursor.execute(
+                            """UPDATE medication_nurse_assignments
+                               SET assignment_status = 'inactive', unassigned_at = NOW(), unassigned_by = %s
+                               WHERE order_id = %s AND nurse_id = %s AND assignment_status = 'active'""",
+                            (doctor_user_id, oid, nid),
+                        )
+                        removed_ids.append(nid)
+
+            for nid in cleaned:
+                if nid not in existing_ids:
+                    cursor.execute(
+                        """INSERT INTO medication_nurse_assignments
+                           (order_id, nurse_id, assigned_by_doctor_id, assignment_status, notes)
+                           VALUES (%s, %s, %s, 'active', %s)""",
+                        (oid, nid, doctor_user_id, notes),
+                    )
+                    added_ids.append(nid)
+
+            cursor.execute(
+                """SELECT nurse_id FROM medication_nurse_assignments
+                   WHERE order_id = %s AND assignment_status = 'active'
+                   ORDER BY assigned_at ASC, assignment_id ASC LIMIT 1""",
+                (oid,),
+            )
+            first_row = cursor.fetchone()
+            primary_nid = first_row['nurse_id'] if isinstance(first_row, dict) else (first_row[0] if first_row else None)
+            cursor.execute("UPDATE medication_orders SET assigned_nurse_id = %s WHERE order_id = %s", (primary_nid, oid))
+
+        return MedicationOrderModel.get_assigned_nurses(oid), added_ids, removed_ids
+
+    @staticmethod
+    def remove_order_nurse(order_id, nurse_id, actor_user_id=None):
+        oid = int(order_id)
+        nid = int(nurse_id)
+        with db.transaction() as cursor:
+            cursor.execute(
+                """UPDATE medication_nurse_assignments
+                   SET assignment_status = 'inactive', unassigned_at = NOW(), unassigned_by = %s
+                   WHERE order_id = %s AND nurse_id = %s AND assignment_status = 'active'""",
+                (actor_user_id, oid, nid),
+            )
+            cursor.execute(
+                """SELECT nurse_id FROM medication_nurse_assignments
+                   WHERE order_id = %s AND assignment_status = 'active'
+                   ORDER BY assigned_at ASC, assignment_id ASC LIMIT 1""",
+                (oid,),
+            )
+            first_row = cursor.fetchone()
+            primary_nid = first_row['nurse_id'] if isinstance(first_row, dict) else (first_row[0] if first_row else None)
+            cursor.execute("UPDATE medication_orders SET assigned_nurse_id = %s WHERE order_id = %s", (primary_nid, oid))
+        return MedicationOrderModel.get_assigned_nurses(oid)
+
+    @staticmethod
     def create(
         patient_id,
         prescribed_by,
@@ -40,23 +202,34 @@ class MedicationOrderModel:
         end_datetime=None,
         instructions=None,
         status='active',
+        generic_name=None,
+        dosage_unit=None,
+        administration_schedule=None,
+        is_prn=0,
+        prn_indication=None,
     ):
         """Insert a new medication order and return the created record."""
         order_id = db.execute_query(
             """INSERT INTO medication_orders
-               (patient_id, prescribed_by, assigned_nurse_id, medication_name, dose, route,
-                frequency, start_datetime, end_datetime, instructions, status)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+               (patient_id, prescribed_by, assigned_nurse_id, medication_name, generic_name,
+                dose, dosage_unit, route, frequency, administration_schedule,
+                start_datetime, end_datetime, is_prn, prn_indication, instructions, status)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
             (
                 patient_id,
                 prescribed_by,
                 assigned_nurse_id,
                 medication_name,
+                generic_name,
                 dose,
+                dosage_unit,
                 route,
                 frequency,
+                administration_schedule,
                 start_datetime,
                 end_datetime,
+                1 if is_prn else 0,
+                prn_indication,
                 instructions,
                 status,
             ),
@@ -71,7 +244,9 @@ class MedicationOrderModel:
             (order_id,),
             fetch=True,
         )
-        return rows[0] if rows else None
+        if not rows:
+            return None
+        return MedicationOrderModel._enrich_orders(rows)[0]
 
     @staticmethod
     def get_by_patient(patient_id, status=None):
@@ -82,7 +257,8 @@ class MedicationOrderModel:
             sql += " AND mo.status = %s"
             params.append(status)
         sql += " ORDER BY mo.created_at DESC, mo.order_id DESC"
-        return db.execute_query(sql, tuple(params), fetch=True) or []
+        rows = db.execute_query(sql, tuple(params), fetch=True) or []
+        return MedicationOrderModel._enrich_orders(rows)
 
     @staticmethod
     def get_by_prescriber(prescribed_by, patient_id=None, status=None):
@@ -99,16 +275,37 @@ class MedicationOrderModel:
             sql += " AND mo.status = %s"
             params.append(status)
         sql += " ORDER BY mo.created_at DESC, mo.order_id DESC"
-        return db.execute_query(sql, tuple(params), fetch=True) or []
+        rows = db.execute_query(sql, tuple(params), fetch=True) or []
+        return MedicationOrderModel._enrich_orders(rows)
 
     @staticmethod
     def get_by_nurse(nurse_user_id, patient_id=None, status=None):
-        """Retrieve medication orders for patients assigned to the authenticated nurse."""
+        """Retrieve medication orders assigned to the authenticated nurse (or unassigned patient-level orders for their patients)."""
         sql = (
             MedicationOrderModel.ORDER_SELECT_SQL
-            + " WHERE p.assigned_nurse = %s AND (mo.assigned_nurse_id IS NULL OR mo.assigned_nurse_id = %s)"
+            + """ WHERE (
+                    EXISTS (
+                        SELECT 1 FROM medication_nurse_assignments mna
+                        WHERE mna.order_id = mo.order_id AND mna.nurse_id = %s AND mna.assignment_status = 'active'
+                    )
+                    OR mo.assigned_nurse_id = %s
+                    OR (
+                        mo.assigned_nurse_id IS NULL
+                        AND NOT EXISTS (
+                            SELECT 1 FROM medication_nurse_assignments mna2
+                            WHERE mna2.order_id = mo.order_id AND mna2.assignment_status = 'active'
+                        )
+                        AND (
+                            p.assigned_nurse = %s
+                            OR EXISTS (
+                                SELECT 1 FROM patient_nurse_assignments pna
+                                WHERE pna.patient_id = p.patient_id AND pna.nurse_id = %s AND pna.assignment_status = 'active'
+                            )
+                        )
+                    )
+                )"""
         )
-        params = [nurse_user_id, nurse_user_id]
+        params = [nurse_user_id, nurse_user_id, nurse_user_id, nurse_user_id]
         if patient_id is not None:
             sql += " AND mo.patient_id = %s"
             params.append(patient_id)
@@ -116,7 +313,8 @@ class MedicationOrderModel:
             sql += " AND mo.status = %s"
             params.append(status)
         sql += " ORDER BY FIELD(mo.status, 'active', 'paused', 'pending', 'completed', 'discontinued'), mo.start_datetime ASC"
-        return db.execute_query(sql, tuple(params), fetch=True) or []
+        rows = db.execute_query(sql, tuple(params), fetch=True) or []
+        return MedicationOrderModel._enrich_orders(rows)
 
     @staticmethod
     def get_active_orders(patient_id=None, nurse_user_id=None):
@@ -127,20 +325,46 @@ class MedicationOrderModel:
             sql += " AND mo.patient_id = %s"
             params.append(patient_id)
         if nurse_user_id is not None:
-            sql += " AND p.assigned_nurse = %s AND (mo.assigned_nurse_id IS NULL OR mo.assigned_nurse_id = %s)"
-            params.extend([nurse_user_id, nurse_user_id])
+            sql += """ AND (
+                    EXISTS (
+                        SELECT 1 FROM medication_nurse_assignments mna
+                        WHERE mna.order_id = mo.order_id AND mna.nurse_id = %s AND mna.assignment_status = 'active'
+                    )
+                    OR mo.assigned_nurse_id = %s
+                    OR (
+                        mo.assigned_nurse_id IS NULL
+                        AND NOT EXISTS (
+                            SELECT 1 FROM medication_nurse_assignments mna2
+                            WHERE mna2.order_id = mo.order_id AND mna2.assignment_status = 'active'
+                        )
+                        AND (
+                            p.assigned_nurse = %s
+                            OR EXISTS (
+                                SELECT 1 FROM patient_nurse_assignments pna
+                                WHERE pna.patient_id = p.patient_id AND pna.nurse_id = %s AND pna.assignment_status = 'active'
+                            )
+                        )
+                    )
+                )"""
+            params.extend([nurse_user_id, nurse_user_id, nurse_user_id, nurse_user_id])
         sql += " ORDER BY mo.start_datetime ASC, mo.order_id DESC"
-        return db.execute_query(sql, tuple(params), fetch=True) or []
+        rows = db.execute_query(sql, tuple(params), fetch=True) or []
+        return MedicationOrderModel._enrich_orders(rows)
 
     @staticmethod
     def update_fields(order_id, updates):
         """Update permitted columns on a medication order."""
         allowed = {
+            'generic_name',
             'dose',
+            'dosage_unit',
             'route',
             'frequency',
+            'administration_schedule',
             'start_datetime',
             'end_datetime',
+            'is_prn',
+            'prn_indication',
             'instructions',
             'assigned_nurse_id',
             'status',
@@ -261,9 +485,22 @@ class MedicationAdministrationModel:
 
     @staticmethod
     def get_by_nurse(nurse_user_id, patient_id=None, limit=100):
-        """Retrieve MAR history for patients assigned to a nurse."""
-        sql = MedicationAdministrationModel.MAR_SELECT_SQL + " WHERE p.assigned_nurse = %s"
-        params = [nurse_user_id]
+        """Retrieve MAR history for patients/orders assigned to a nurse."""
+        sql = (
+            MedicationAdministrationModel.MAR_SELECT_SQL
+            + """ WHERE (
+                    p.assigned_nurse = %s
+                    OR EXISTS (
+                        SELECT 1 FROM patient_nurse_assignments pna
+                        WHERE pna.patient_id = p.patient_id AND pna.nurse_id = %s AND pna.assignment_status = 'active'
+                    )
+                    OR EXISTS (
+                        SELECT 1 FROM medication_nurse_assignments mna
+                        WHERE mna.order_id = ma.order_id AND mna.nurse_id = %s AND mna.assignment_status = 'active'
+                    )
+                )"""
+        )
+        params = [nurse_user_id, nurse_user_id, nurse_user_id]
         if patient_id is not None:
             sql += " AND ma.patient_id = %s"
             params.append(patient_id)

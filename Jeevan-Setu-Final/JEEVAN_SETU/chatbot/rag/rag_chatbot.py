@@ -22,14 +22,24 @@ import re
 from typing import Any, Callable, Dict, List, Optional
 
 from chatbot.rag.context_builder import build_hybrid_context, build_rag_context
-from chatbot.rag.retriever import retrieve_relevant_chunks as retrieve_knowledge_chunks
+from chatbot.rag.retriever import (
+    ensure_knowledge_base_indexed,
+    retrieve_hybrid_chunks,
+    retrieve_relevant_chunks as retrieve_knowledge_chunks,
+)
 from chatbot.services.chatbot_engine import (
-    process_conversational_message,
+    ConversationMemory,
     extract_explicit_patient_mention,
+    generate_demo_medical_response,
+    process_conversational_message,
     reason_general_medical_query,
 )
 from chatbot.services.openrouter_service import (
+    UNCONFIGURED_USER_MESSAGE,
+    get_ai_connection_status,
+    get_openrouter_model,
     is_ai_configured,
+    is_demo_mode_enabled,
     query_openrouter_gemini,
 )
 from chatbot.tools.tool_executor import run_agentic_rag_workflow
@@ -80,23 +90,45 @@ def _select_chroma_tool_name(query: str, user_role: str = "doctor") -> str:
     return "search_knowledge_base"
 
 
+def _retrieve_chroma_hybrid(
+    query: str,
+    top_k: int = 3,
+    retriever_fn: Optional[Callable[..., List[Dict[str, Any]]]] = None,
+    conversation_history: Optional[List[Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """
+    Safely execute hybrid (semantic + lexical BM25) ChromaDB retrieval with
+    relevance filtering and confidence assessment before answer synthesis.
+    """
+    empty_res = {
+        "chunks": [],
+        "confidence": {"confidence_level": "none", "confidence_score": 0.0, "should_inject_context": False, "contradictions": []},
+        "query_info": {},
+    }
+    if not query or not isinstance(query, str) or not query.strip():
+        return empty_res
+    try:
+        if retriever_fn is None:
+            ensure_knowledge_base_indexed(sync_mysql=False)
+        return retrieve_hybrid_chunks(
+            query=query.strip(),
+            top_k=top_k,
+            retriever_fn=retriever_fn,
+            conversation_history=conversation_history,
+        )
+    except Exception as exc:
+        logger.debug("Hybrid ChromaDB retrieval skipped or unavailable: %s", type(exc).__name__)
+        return empty_res
+
+
 def _retrieve_chroma_chunks(
     query: str,
     top_k: int = 3,
     retriever_fn: Optional[Callable[..., List[Dict[str, Any]]]] = None,
 ) -> List[Dict[str, Any]]:
-    """Safely retrieve relevant knowledge chunks from ChromaDB without raising on empty/offline store."""
-    if not query or not isinstance(query, str) or not query.strip():
-        return []
-    try:
-        if callable(retriever_fn):
-            raw = retriever_fn(query=query.strip(), top_k=top_k)
-        else:
-            raw = retrieve_knowledge_chunks(query=query.strip(), top_k=top_k)
-        return list(raw) if isinstance(raw, list) else []
-    except Exception as exc:
-        logger.debug("ChromaDB retrieval skipped or unavailable: %s", type(exc).__name__)
-        return []
+    """Backwards-compatible wrapper returning filtered hybrid chunks."""
+    res = _retrieve_chroma_hybrid(query=query, top_k=top_k, retriever_fn=retriever_fn)
+    return list(res.get("chunks") or [])
 
 
 def _format_rag_sources(chunks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -150,8 +182,13 @@ def _format_rag_sources(chunks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             "chunk_id": chunk_id or None,
             "document_id": doc_id or None,
             "document_title": str(title),
+            "organization": ch.get("organization") or meta.get("organization") or meta.get("guideline_organization"),
+            "publication_date": ch.get("publication_date") or meta.get("publication_date"),
+            "document_version": str(ch.get("document_version") or meta.get("document_version") or "1.0"),
+            "section": ch.get("section") or meta.get("section") or meta.get("chunk_section"),
+            "source_url": ch.get("source_url") or meta.get("source_url"),
             "source_file": source_file,
-            "page_number": int(page_num) if isinstance(page_num, (int, float)) and int(page_num) > 0 else None,
+            "page_number": int(page_num) if isinstance(page_num, (int, float)) and not isinstance(page_num, bool) and int(page_num) > 0 else None,
             "category": category,
             "excerpt": excerpt,
             "relevance_score": round(float(score), 4) if isinstance(score, (int, float)) else None,
@@ -473,11 +510,20 @@ def query_rag_chatbot(
                 "architecture_indicator": "General Knowledge · Gemma 4",
             }
 
-        # 3. STRICT ISOLATION: General Chat is LLM-ONLY (No ChromaDB, No MySQL, No Tools)
+        # 3. STRICT ISOLATION: General Chat is LLM-ONLY (No ChromaDB, No MySQL, No Fake Templates)
         final_text: str = ""
         success_status = True
         intent_type = "general_ai_response"
         meta: Dict[str, Any] = {}
+        simulated_flag = False
+        demo_flag = False
+        response_source = "openrouter_ai"
+        explicit_hist = kwargs.get("conversation_history")
+        conv_hist = (
+            explicit_hist
+            if isinstance(explicit_hist, list)
+            else ConversationMemory.get_recent_turns(user_id, mode="general", patient_id=None)
+        )
 
         if is_ai_configured():
             ok, ai_resp, meta = query_openrouter_gemini(
@@ -486,38 +532,50 @@ def query_rag_chatbot(
                 user_role=user_role,
                 mode="general",
                 knowledge_context=None,  # STRICT: Never pass ChromaDB knowledge in General Chat
+                conversation_history=conv_hist,
             )
             if ok and ai_resp:
                 final_text = ai_resp
+                ConversationMemory.record_scoped_turn(
+                    user_id, clean_msg, final_text, mode="general", patient_id=None, topic="general_ai_response"
+                )
             else:
-                # Upstream error/rate-limit fallback: check embedded medical knowledge
-                med_resp = reason_general_medical_query(clean_msg, context=None)
-                if med_resp and "This is a recognized medical/clinical term" not in med_resp and "Clinical Concept:" not in med_resp:
-                    final_text = med_resp
-                    intent_type = "general_medical_concept"
-                    success_status = True
-                else:
-                    err = (meta or {}).get("error")
-                    code = (meta or {}).get("code")
-                    if code == 429 or err == "rate_limited":
-                        final_text = "The AI service is temporarily unavailable due to upstream rate limits. Please try again shortly."
-                    elif err in ("auth_error", "network_error"):
-                        final_text = ai_resp or "The AI service is temporarily unavailable. Please try again later."
-                    else:
-                        final_text = "The AI service is temporarily unavailable. Please try again later."
-                    success_status = False
-        else:
-            # Offline / unconfigured test environment: use local medical knowledge reasoning
-            med_resp = reason_general_medical_query(clean_msg, context=None)
-            if med_resp and "This is a recognized medical/clinical term" not in med_resp:
-                final_text = med_resp
-                intent_type = "general_medical_concept"
-            else:
-                final_text = (
-                    "The OpenRouter AI service is not configured. Please set OPENROUTER_PRIMARY_API_KEY "
-                    "and enable OPENROUTER_ENABLED in the backend environment."
+                # Never silently substitute a generic filler template when live AI fails!
+                final_text = ai_resp or (
+                    "The AI service is temporarily busy. Your request could not be processed right now. "
+                    "Please try again shortly."
                 )
                 success_status = False
+                intent_type = "ai_error"
+                response_source = "error"
+        elif is_demo_mode_enabled():
+            # Explicit opt-in demo mode only — clearly labeled as simulated, never masquerading as live AI
+            final_text = generate_demo_medical_response(clean_msg, context=None, conversation_history=conv_hist)
+            intent_type = "simulated_demo_response"
+            simulated_flag = True
+            demo_flag = True
+            response_source = "simulated_demo"
+            ConversationMemory.record_scoped_turn(
+                user_id, clean_msg, final_text, mode="general", patient_id=None, topic="simulated_demo"
+            )
+        else:
+            # Honest unconfigured AI provider error — zero fake answers, zero placeholder templates
+            final_text = UNCONFIGURED_USER_MESSAGE
+            success_status = False
+            intent_type = "ai_not_configured"
+            response_source = "error"
+            meta = {"error": "ai_not_configured"}
+
+        conn_status = get_ai_connection_status()
+        arch_label = (
+            "Simulated Demo Mode (Not Live AI)"
+            if demo_flag
+            else (
+                f"General Knowledge · {meta.get('actual_model') or get_openrouter_model()}"
+                if (success_status and response_source == "openrouter_ai")
+                else conn_status.get("status_label", "AI Not Configured")
+            )
+        )
 
         response = {
             "success": success_status,
@@ -528,15 +586,24 @@ def query_rag_chatbot(
             "context": None,
             "text": final_text,
             "response": final_text,
+            "error": None if success_status else final_text,
+            "error_category": None if success_status else (meta or {}).get("error", "service_unavailable"),
             "rag_sources": [],
             "mysql_sources": [],
             "tools_invoked": [],
             "intent": intent_type,
+            "response_source": response_source,
+            "simulated": simulated_flag,
+            "demo_mode": demo_flag,
+            "ai_status": conn_status.get("status"),
+            "ai_status_label": conn_status.get("status_label"),
+            "ai_verified_reachable": conn_status.get("verified_reachable", False),
             "rag_context_attached": False,
-            "architecture_indicator": "General Knowledge · Gemma 4",
-            "requested_model": meta.get("requested_model", "google/gemma-4-31b-it"),
-            "actual_model": meta.get("actual_model", "google/gemma-4-31b-it"),
+            "architecture_indicator": arch_label,
+            "requested_model": meta.get("requested_model", get_openrouter_model()) if is_ai_configured() else None,
+            "actual_model": meta.get("actual_model") if (success_status and response_source == "openrouter_ai") else None,
             "is_fallback": meta.get("is_fallback", False),
+            "fallback_reason": meta.get("fallback_reason"),
         }
 
         if ChatbotConversation is not None and clean_msg and success_status:
@@ -558,9 +625,68 @@ def query_rag_chatbot(
         return response
 
     # =========================================================================
-    # B. PATIENT CHAT MODE — Authorized MySQL + ChromaDB Protocols + Multimodal
+    # B. PATIENT CHAT MODE — Pre-Synthesis Hybrid RAG + Authorized MySQL + Multimodal
     # =========================================================================
-    # Execute core clinical conversational engine
+    clean_msg = (message or "").strip()
+    conv_hist = kwargs.get("conversation_history")
+    rag_sources: List[Dict[str, Any]] = []
+    chroma_tools: List[Dict[str, Any]] = []
+    retrieval_confidence: Dict[str, Any] = {
+        "confidence_level": "none",
+        "confidence_score": 0.0,
+        "should_inject_context": False,
+        "contradictions": [],
+    }
+    pre_rag_prompt_context: Optional[str] = None
+
+    # 1. Pre-retrieve and confidence-filter ChromaDB protocols/guidelines BEFORE LLM synthesis
+    _RAG_TRIGGER_RE = re.compile(
+        r"\b(protocol|protocols|sop|sops|guideline|guidelines|policy|criteria|step[- ]?down|"
+        r"transfer|escalat\w+|handover|sbar|ews|shock\s+index|qsofa|sepsis|aldosteron\w*|"
+        r"renin|arr\b|hypertension|spo2|oximetry)\b",
+        re.IGNORECASE,
+    )
+    should_pre_query_chroma = bool(
+        clean_msg and (_PROTOCOL_KEYWORDS_RE.search(clean_msg) or _RAG_TRIGGER_RE.search(clean_msg) or callable(retriever_fn))
+    )
+    if should_pre_query_chroma:
+        hybrid_res = _retrieve_chroma_hybrid(
+            clean_msg,
+            top_k=3,
+            retriever_fn=retriever_fn,
+            conversation_history=conv_hist if isinstance(conv_hist, list) else None,
+        )
+        retrieval_confidence = hybrid_res.get("confidence") or retrieval_confidence
+        filtered_chunks = hybrid_res.get("chunks") or []
+        if filtered_chunks and retrieval_confidence.get("should_inject_context"):
+            rag_sources = _format_rag_sources(filtered_chunks)
+            tool_name = _select_chroma_tool_name(clean_msg, user_role=user_role)
+            chroma_tools.append({
+                "tool_name": tool_name,
+                "source_type": "chroma_knowledge",
+                "status": "success",
+                "success": True,
+                "retrieval_confidence": retrieval_confidence.get("confidence_level"),
+            })
+            ctx_blocks = [
+                f"[Retrieval Confidence: {str(retrieval_confidence.get('confidence_level', 'partial')).upper()}]"
+            ]
+            if retrieval_confidence.get("contradictions"):
+                ctx_blocks.append(
+                    "SOURCE CONFLICT NOTICE: " + "; ".join(retrieval_confidence["contradictions"])
+                )
+            for idx_c, ch_item in enumerate(filtered_chunks[:3], start=1):
+                c_title = ch_item.get("document_title") or ch_item.get("source") or "Clinical Guideline"
+                c_org = f" | Org: {ch_item['organization']}" if ch_item.get("organization") else ""
+                c_ver = f" | v{ch_item.get('document_version', '1.0')}"
+                c_sec = f" | Section: {ch_item['section']}" if ch_item.get("section") else ""
+                c_pg = f" | Page: {ch_item['page_number']}" if ch_item.get("page_number") else ""
+                ctx_blocks.append(
+                    f"[Source {idx_c}: {c_title}{c_org}{c_ver}{c_sec}{c_pg}]\n{ch_item.get('content', '')}"
+                )
+            pre_rag_prompt_context = "\n\n".join(ctx_blocks)
+
+    # 2. Execute core clinical conversational engine (injecting verified RAG context into LLM when strong/partial)
     response = process_conversational_message(
         user_id=user_id,
         message=message,
@@ -570,6 +696,8 @@ def query_rag_chatbot(
         custom_notes=custom_notes,
         user_role=user_role,
         mode=mode_norm,
+        conversation_history=conv_hist,
+        knowledge_context=pre_rag_prompt_context,
     )
 
     if not isinstance(response, dict):
@@ -585,8 +713,19 @@ def query_rag_chatbot(
         }
 
     response["chat_mode"] = response.get("mode", mode_norm)
+    conn_status = get_ai_connection_status()
+    response["ai_status"] = conn_status.get("status")
+    response["ai_status_label"] = conn_status.get("status_label")
+    response["ai_verified_reachable"] = conn_status.get("verified_reachable", False)
+    response["retrieval_confidence"] = retrieval_confidence.get("confidence_level", "none")
+
+    if not response.get("success", True):
+        response.setdefault("rag_sources", [])
+        response.setdefault("mysql_sources", [])
+        response.setdefault("tools_invoked", [])
+        response["architecture_indicator"] = conn_status.get("status_label", "AI Unavailable")
+        return response
     intent_str = str(response.get("intent") or "")
-    clean_msg = (message or "").strip()
 
     effective_pid = response.get("patient_id") or active_patient_id
     patient_ctx = response.get("patient_context") or response.get("context")
@@ -595,34 +734,12 @@ def query_rag_chatbot(
         patient_ctx, query=clean_msg, intent=intent_str
     )
 
-    rag_sources = []
-    chroma_tools: List[Dict[str, Any]] = []
-
-    # Retrieve ChromaDB protocols/SOPs/guidelines when relevant to the question
-    should_query_chroma = bool(
-        clean_msg
-        and (
-            _PROTOCOL_KEYWORDS_RE.search(clean_msg)
-            or callable(retriever_fn)
-            or intent_str in ("general_medical_concept", "ai_general_query", "transfer_decision", "ews_query")
-        )
-    )
-    if should_query_chroma:
-        chunks = _retrieve_chroma_chunks(clean_msg, top_k=3, retriever_fn=retriever_fn)
-        rag_sources = _format_rag_sources(chunks)
-        if rag_sources:
-            tool_name = _select_chroma_tool_name(clean_msg, user_role=user_role)
-            chroma_tools.append({
-                "tool_name": tool_name,
-                "source_type": "chroma_knowledge",
-                "status": "success",
-                "success": True,
-            })
-            if _PROTOCOL_KEYWORDS_RE.search(clean_msg):
-                kb_section = _format_knowledge_synthesis_section(rag_sources, patient_context=patient_ctx)
-                if kb_section and "Approved Hospital Knowledge" not in str(response.get("text", "")):
-                    response["text"] = str(response.get("text") or "") + kb_section
-                    response["response"] = response["text"]
+    # Append deterministic protocol reference summary only when deterministic EHR synthesizer ran (non-LLM path) and user explicitly requested protocol comparison
+    if rag_sources and _PROTOCOL_KEYWORDS_RE.search(clean_msg) and response.get("response_source") != "openrouter_ai":
+        kb_section = _format_knowledge_synthesis_section(rag_sources, patient_context=patient_ctx)
+        if kb_section and "Approved Hospital Knowledge" not in str(response.get("text", "")):
+            response["text"] = str(response.get("text") or "") + kb_section
+            response["response"] = response["text"]
 
     # Check if clinician asked about patient-specific medical images / OCR
     patient_images_list: List[Dict[str, Any]] = []
@@ -664,6 +781,15 @@ def query_rag_chatbot(
     response["tools_invoked"] = all_tools
     response["patient_images"] = patient_images_list
     response["rag_context_attached"] = bool(rag_sources or mysql_sources)
-    response["architecture_indicator"] = "ChromaDB Knowledge + Gemma 4"
+    if response.get("simulated"):
+        response["architecture_indicator"] = "Simulated Demo Mode (Not Live AI)"
+    elif response.get("response_source") == "openrouter_ai":
+        response["architecture_indicator"] = f"ChromaDB + {response.get('actual_model') or get_openrouter_model()}"
+    else:
+        response["architecture_indicator"] = (
+            "Verified EHR + ChromaDB (AI Connected)"
+            if conn_status.get("verified_reachable")
+            else f"Verified EHR + ChromaDB ({conn_status.get('status_label', 'AI Not Configured')})"
+        )
 
     return response

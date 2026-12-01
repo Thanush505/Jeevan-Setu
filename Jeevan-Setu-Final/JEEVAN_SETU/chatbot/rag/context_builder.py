@@ -842,15 +842,25 @@ def _deduplicate_and_sanitize_chunks(
             or "1.0"
         ).strip()
 
+        # Never fabricate page numbers for unpaginated Markdown/TXT/DOCX documents
         raw_page = (
             raw_chunk.get("page_number")
             if raw_chunk.get("page_number") is not None
-            else meta.get("page_number", 1)
+            else meta.get("page_number")
         )
-        try:
-            page_number = max(1, int(raw_page))
-        except (ValueError, TypeError):
-            page_number = 1
+        page_number: Optional[int] = None
+        if raw_page is not None and not isinstance(raw_page, bool):
+            try:
+                parsed_p = int(raw_page)
+                if parsed_p >= 1:
+                    page_number = parsed_p
+            except (ValueError, TypeError):
+                page_number = None
+
+        document_title = raw_chunk.get("document_title") or meta.get("document_title")
+        organization = raw_chunk.get("organization") or meta.get("organization") or meta.get("guideline_organization")
+        publication_date = raw_chunk.get("publication_date") or meta.get("publication_date")
+        section = raw_chunk.get("section") or meta.get("section") or meta.get("chunk_section")
 
         image_assets = raw_chunk.get("image_assets")
         if image_assets is None:
@@ -871,6 +881,10 @@ def _deduplicate_and_sanitize_chunks(
         normalized_chunk = {
             "chunk_id": chunk_id,
             "document_id": document_id,
+            "document_title": document_title,
+            "organization": organization,
+            "publication_date": publication_date,
+            "section": section,
             "image_id": image_id,
             "source": source,
             "category": category,
@@ -1111,21 +1125,35 @@ def _format_patient_history_blocks(patient_context: Dict[str, Any]) -> List[Tupl
 
 
 def _format_chunk_block(chunk: Dict[str, Any], index: int) -> str:
-    """Format a single ChromaDB chunk with full source provenance."""
+    """Format a single ChromaDB chunk with full, non-fabricated source provenance."""
     doc_id = chunk.get("document_id", "UNKNOWN_DOC")
     source = chunk.get("source", "unknown_source")
+    title = chunk.get("document_title")
+    org = chunk.get("organization")
+    pub_date = chunk.get("publication_date")
+    sec = chunk.get("section")
     cat = chunk.get("category", "general")
-    page = chunk.get("page_number", 1)
+    page = chunk.get("page_number")
     ver = chunk.get("document_version", "1.0")
     cid = chunk.get("chunk_id", f"chunk_{index}")
     score = chunk.get("relevance_score", 0.0)
     content = chunk.get("content", "")
 
-    header = (
-        f"[Reference #{index} | doc_id={doc_id} | source={source} | "
-        f"category={cat} | page={page} | version={ver} | chunk_id={cid} | "
-        f"relevance={score:.4f}]"
-    )
+    meta_parts = [f"Reference #{index}", f"doc_id={doc_id}", f"source={source}"]
+    if title:
+        meta_parts.append(f"title={title}")
+    if org:
+        meta_parts.append(f"org={org}")
+    if pub_date:
+        meta_parts.append(f"date={pub_date}")
+    if sec:
+        meta_parts.append(f"section={sec}")
+    meta_parts.append(f"category={cat}")
+    if page is not None:
+        meta_parts.append(f"page={page}")
+    meta_parts.extend([f"version={ver}", f"chunk_id={cid}", f"relevance={score:.4f}"])
+
+    header = "[" + " | ".join(meta_parts) + "]"
     return f"{header}\n{content}"
 
 

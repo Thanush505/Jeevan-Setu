@@ -1,119 +1,392 @@
 <!DOCTYPE html>
-
-<html class="" lang="en">
+<html class="light" lang="en">
 
 <head>
   <link rel="icon" type="image/png" href="/assets/jeevan_setu_logo.png">
   <meta charset="utf-8" />
-  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport" />
   <title>Jeevan Setu - Patient Update</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@500;600;700&display=swap"
+    rel="stylesheet">
   <link
     href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
     rel="stylesheet">
   <script src="/static/js/i18n/translations.js"></script>
   <script src="/static/js/i18n/language_manager.js"></script>
   <script src="/auto_refresh_manager.js"></script>
+  <script src="/static/js/theme_manager.js"></script>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <script>tailwind.config = { theme: { extend: { colors: { primary: "#004ac6", primaryLight: "#eff6ff", secondary: "#006591", warning: "#f59e0b", danger: "#ef4444", surface: "#f9f9ff", textMain: "#0f172a", textMuted: "#64748b", "on-primary-fixed-variant": "#003ea8", "surface-tint": "#0053db", tertiary: "#46566c", "on-secondary-fixed": "#001e2f", "on-primary-container": "#eeefff", "primary-fixed": "#dbe1ff", "inverse-primary": "#b4c5ff", outline: "#737686", "tertiary-fixed-dim": "#b7c8e1", "outline-variant": "#c3c6d7", "on-error": "#ffffff", "on-error-container": "#93000a", "on-tertiary-fixed": "#0b1c30", "on-primary": "#ffffff", "on-background": "#111c2d", background: "#f9f9ff", "on-tertiary-fixed-variant": "#38485d", "tertiary-container": "#5e6e85", "secondary-container": "#39b8fd", "primary-container": "#2563eb", "on-secondary-fixed-variant": "#004c6e", "on-tertiary-container": "#e9f0ff", "surface-variant": "#d8e3fb", "surface-container-highest": "#d8e3fb", "on-primary-fixed": "#00174b", "on-secondary": "#ffffff", "on-secondary-container": "#004666", "surface-container-lowest": "#ffffff", "surface-bright": "#f9f9ff", error: "#ba1a1a", "inverse-on-surface": "#ecf1ff", "surface-container-low": "#f0f3ff", "surface-container": "#e7eeff", "on-surface-variant": "#434655", "surface-container-high": "#dee8ff", "secondary-fixed-dim": "#89ceff", "error-container": "#ffdad6", "primary-fixed-dim": "#b4c5ff", "on-tertiary": "#ffffff", "surface-dim": "#cfdaf2", "secondary-fixed": "#c9e6ff", "inverse-surface": "#263143", "on-surface": "#111c2d", "tertiary-fixed": "#d3e4fe" }, fontFamily: { sans: ["Inter", "sans-serif"], "body-sm": ["Inter"], "body-md": ["Inter"], "headline-md": ["Poppins"], "headline-lg-mobile": ["Poppins"], "label-md": ["Inter"], "label-sm": ["Inter"], "body-lg": ["Inter"], "headline-lg": ["Poppins"], display: ["Poppins"], "headline-sm": ["Poppins"] }, borderRadius: { DEFAULT: "0.25rem", lg: "0.5rem", xl: "0.75rem", full: "9999px" }, fontSize: { "body-sm": ["14px", { lineHeight: "20px", fontWeight: "400" }], "body-md": ["16px", { lineHeight: "24px", fontWeight: "400" }], "headline-md": ["24px", { lineHeight: "32px", fontWeight: "500" }], "headline-lg-mobile": ["28px", { lineHeight: "36px", fontWeight: "600" }], "label-md": ["14px", { lineHeight: "16px", letterSpacing: "0.01em", fontWeight: "600" }], "label-sm": ["12px", { lineHeight: "16px", fontWeight: "600" }], "body-lg": ["18px", { lineHeight: "28px", fontWeight: "400" }], "headline-lg": ["32px", { lineHeight: "40px", fontWeight: "600" }], display: ["48px", { lineHeight: "1.2", letterSpacing: "-0.02em", fontWeight: "600" }], "headline-sm": ["20px", { lineHeight: "28px", fontWeight: "500" }] }, spacing: { "margin-mobile": "16px", "margin-desktop": "32px", sm: "8px", lg: "24px", xs: "4px", md: "16px", gutter: "16px", xl: "32px", base: "4px" } } } };</script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            primary: "#0b57d0",
+            primaryLight: "#eff6ff",
+            secondary: "#0284c7",
+            warning: "#f59e0b",
+            danger: "#ef4444",
+            surface: "#f8fafc",
+            textMain: "#0f172a",
+            textMuted: "#64748b"
+          },
+          fontFamily: {
+            sans: ["Inter", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+            display: ["Poppins", "Inter", "sans-serif"]
+          },
+          borderRadius: {
+            card: "1.125rem"
+          }
+        }
+      }
+    };
+  </script>
   <style data-purpose="custom-styles">
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    :root {
+      --att-bg: #f1f5f9;
+      --att-surface: #ffffff;
+      --att-surface-subtle: #f8fafc;
+      --att-border: #e2e8f0;
+      --att-text: #0f172a;
+      --att-text-muted: #475569;
+      --att-header-bg: rgba(255, 255, 255, 0.9);
+      --att-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 14px -4px rgba(15, 23, 42, 0.05);
+    }
+
+    html.dark {
+      --att-bg: #0b1220;
+      --att-surface: #111c2e;
+      --att-surface-subtle: #162338;
+      --att-border: #1e2d45;
+      --att-text: #f1f5f9;
+      --att-text-muted: #94a3b8;
+      --att-header-bg: rgba(11, 18, 32, 0.9);
+      --att-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    }
+
+    html,
+    body {
+      overflow-x: hidden;
+      background-color: var(--att-bg);
+      color: var(--att-text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
 
     body {
-      font-family: 'Inter', sans-serif;
-      background-color: #ffffff;
-      -webkit-font-smoothing: antialiased;
-      /* Simulating mobile device constraint for presentation */
-      max-width: 420px;
-      margin: 0 auto;
-      border: 1px solid #e2e8f0;
-      min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
     }
 
-    /* Hide scrollbar for a cleaner mobile look */
-    ::-webkit-scrollbar {
-      display: none;
+    .att-header {
+      background-color: var(--att-header-bg);
+      border-bottom: 1px solid var(--att-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
     }
 
-    .shadow-card {
-      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px 0 rgba(0, 0, 0, 0.03);
+    .att-card {
+      background-color: var(--att-surface);
+      border: 1px solid var(--att-border);
+      box-shadow: var(--att-shadow);
+      border-radius: 1.125rem;
     }
 
-    .shadow-soft {
-      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    .att-subcard {
+      background-color: var(--att-surface-subtle);
+      border: 1px solid var(--att-border);
+    }
+
+    .att-hero {
+      background: linear-gradient(135deg, #0b57d0 0%, #0369a1 58%, #0e7490 100%);
+      box-shadow: 0 12px 28px -10px rgba(11, 87, 208, 0.45);
+    }
+
+    html.dark .att-hero {
+      background: linear-gradient(135deg, #1d4ed8 0%, #0c4a6e 60%, #155e75 100%);
+      box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.55);
+    }
+
+    .att-hero-pattern {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+
+    /* Dark mode semantic contrast adjustments */
+    html.dark .att-title {
+      color: #f8fafc !important;
+    }
+
+    html.dark .att-section-title {
+      color: #e2e8f0 !important;
+    }
+
+    html.dark .att-muted {
+      color: #94a3b8 !important;
+    }
+
+    html.dark .att-divider {
+      border-color: #1e2d45 !important;
+    }
+
+    html.dark .att-timeline-rail::before {
+      background-color: #1e2d45 !important;
+    }
+
+    html.dark .att-node-bg {
+      background-color: #111c2e !important;
+    }
+
+    html.dark .att-ring-bg {
+      --tw-ring-color: #111c2e !important;
+    }
+
+    html.dark .att-input {
+      background-color: #0b1220 !important;
+      border-color: #273955 !important;
+      color: #f1f5f9 !important;
+    }
+
+    html.dark .att-input::placeholder {
+      color: #64748b !important;
+    }
+
+    html.dark .att-vital-val {
+      color: #f8fafc !important;
+    }
+
+    html.dark .att-vital-card {
+      background-color: #111c2e !important;
+      border-color: #1e2d45 !important;
+    }
+
+    html.dark .att-lang-pill {
+      background-color: #162338 !important;
+      border-color: #273955 !important;
+      color: #e2e8f0 !important;
+    }
+
+    html.dark .att-icon-btn {
+      color: #93c5fd !important;
+      background-color: #162338 !important;
+      border-color: #273955 !important;
+    }
+
+    html.dark .att-icon-btn:hover {
+      background-color: #1e2d45 !important;
+    }
+
+    html.dark .att-req-card {
+      background-color: #162338 !important;
+      border-color: #273955 !important;
+    }
+
+    html.dark .att-req-title {
+      color: #f1f5f9 !important;
+    }
+
+    html.dark .att-req-cat {
+      color: #93c5fd !important;
+    }
+
+    html.dark .att-req-desc {
+      color: #cbd5e1 !important;
+    }
+
+    html.dark .att-notice-amber {
+      background-color: rgba(120, 53, 15, 0.28) !important;
+      border-color: rgba(245, 158, 11, 0.35) !important;
+      color: #fde68a !important;
+    }
+
+    html.dark .att-notice-amber strong {
+      color: #fcd34d !important;
+    }
+
+    html.dark #attendant-banner-box {
+      background-color: #162338 !important;
+      border-color: #273955 !important;
+    }
+
+    html.dark #attendant-status-heading {
+      color: #f8fafc !important;
+    }
+
+    html.dark #attendant-status-desc {
+      color: #cbd5e1 !important;
+    }
+
+    html.dark #assigned-nurse-name {
+      color: #f8fafc !important;
+    }
+
+    html.dark #assigned-nurse-ward {
+      color: #94a3b8 !important;
+    }
+
+    html.dark #assigned-nurse-phone-row {
+      color: #cbd5e1 !important;
+    }
+
+    html.dark #assigned-nurse-phone-val {
+      color: #34d399 !important;
+    }
+
+    html.dark #assigned-nurse-none-msg {
+      background-color: #162338 !important;
+      border-color: #273955 !important;
+      color: #cbd5e1 !important;
+    }
+
+    html.dark #assigned-nurse-no-phone-msg {
+      background-color: rgba(120, 53, 15, 0.28) !important;
+      border-color: rgba(245, 158, 11, 0.35) !important;
+      color: #fde68a !important;
+    }
+
+    .att-safe-bottom {
+      padding-bottom: calc(2.25rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    html.dark #patient-card-request-btn {
+      background: linear-gradient(180deg, rgba(37, 99, 235, 0.34) 0%, rgba(29, 78, 216, 0.28) 100%) !important;
+      border-color: rgba(59, 130, 246, 0.55) !important;
+      color: #eff6ff !important;
+      box-shadow: inset 0 1px 0 rgba(147, 197, 253, 0.18);
+    }
+
+    html.dark #patient-card-request-btn:hover {
+      background: linear-gradient(180deg, rgba(37, 99, 235, 0.48) 0%, rgba(29, 78, 216, 0.42) 100%) !important;
+    }
+
+    html.dark #btn-attendant-logout {
+      background-color: rgba(244, 63, 94, 0.14) !important;
+      border-color: rgba(244, 63, 94, 0.38) !important;
+      color: #fda4af !important;
+    }
+
+    html.dark #btn-attendant-logout:hover {
+      background-color: rgba(244, 63, 94, 0.24) !important;
+      color: #ffffff !important;
+    }
+
+    html.dark #attendant-patient-name {
+      color: #f8fafc !important;
+    }
+
+    html.dark #attendant-patient-unit {
+      color: #60a5fa !important;
+    }
+
+    html.dark #attendant-ews-score {
+      color: #f8fafc !important;
+    }
+
+    html.dark #attendant-ews-label {
+      color: #93c5fd !important;
+    }
+
+    html.dark #attendant-transfer-heading {
+      color: #f1f5f9 !important;
+    }
+
+    html.dark #attendant-transfer-desc {
+      color: #7dd3fc !important;
+    }
+
+    html.dark .att-update-title {
+      color: #f1f5f9 !important;
+    }
+
+    html.dark .att-unauth-card {
+      background-color: #111c2e !important;
+      border-color: #273955 !important;
+    }
+
+    html.dark .att-unauth-card h2 {
+      color: #f8fafc !important;
+    }
+
+    html.dark .att-unauth-card p {
+      color: #94a3b8 !important;
     }
 
     /* Prevent @tailwindcss/forms double arrow and long option stretching on language select */
     #attendant-language-select {
       background-image: none !important;
       padding-right: 0.125rem !important;
-      max-width: 52px;
+      max-width: 58px;
       text-overflow: ellipsis;
     }
 
-    /* Keep live indicator compact inside 420px container so JEEVAN SETU title & controls always fit cleanly */
+    /* Keep live indicator compact on narrow screens */
     #attendant-sync-indicator [data-sync-text] {
       display: none !important;
     }
 
     #attendant-sync-indicator {
-      padding: 0.375rem !important;
+      padding: 0.4rem !important;
     }
-  </style>
-  <style>
-    body {
-      min-height: max(884px, 100dvh);
+
+    @media (min-width: 640px) {
+      #attendant-sync-indicator [data-sync-text] {
+        display: inline !important;
+      }
+
+      #attendant-sync-indicator {
+        padding: 0.3rem 0.65rem !important;
+      }
     }
   </style>
 </head>
 
-<body class="text-textMain relative pb-20">
+<body class="relative pb-10">
   <!-- BEGIN: Top Bar & Header -->
-  <header class="pt-6 sm:pt-10 pb-3.5 px-3.5 sm:px-5 bg-white sticky top-0 z-10 border-b border-slate-100">
-    <div class="flex items-center justify-between gap-2">
-      <!-- Hamburger Menu / Back Button -->
-      <button class="p-1.5 -ml-1 text-primary hover:bg-slate-50 rounded-lg transition-colors shrink-0" aria-label="Menu"
-        data-i18n-title="common.return_to_login">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"
-          xmlns="http://www.w3.org/2000/svg">
-          <path d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" stroke-linecap="round" stroke-linejoin="round"></path>
-        </svg>
-      </button>
+  <header class="att-header sticky top-0 z-30">
+    <div class="max-w-3xl mx-auto px-3.5 sm:px-6 py-3 flex items-center justify-between gap-2">
       <!-- Logo & Title -->
-      <div class="flex items-center gap-2 flex-1 min-w-0">
-        <div class="w-8 h-8 rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0">
+      <div class="flex items-center gap-2.5 flex-1 min-w-0">
+        <div
+          class="w-9 h-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center overflow-hidden shrink-0 p-1 shadow-xs">
           <img src="/assets/jeevan_setu_logo.png"
             onerror="this.onerror=null; this.src='../../assets/jeevan_setu_logo.png';" alt="Jeevan Setu Logo"
             class="w-full h-full object-contain">
         </div>
         <div class="min-w-0">
-          <h1 class="text-primary font-bold text-sm leading-tight uppercase truncate" data-i18n="common.app_title">
-            Jeevan Setu</h1>
-          <p class="text-[9px] text-textMuted uppercase tracking-wide truncate" data-i18n="common.icu_support">ICU to
-            HDU Transfer Support</p>
+          <h1
+            class="att-title font-display text-primary font-bold text-sm sm:text-base leading-tight tracking-tight uppercase truncate"
+            data-i18n="common.app_title">Jeevan Setu</h1>
+          <p class="att-muted text-[10px] text-slate-500 font-medium tracking-wide truncate"
+            data-i18n="common.icu_support">ICU to HDU Transfer Support</p>
         </div>
       </div>
-      <!-- Right Controls: Sync Indicator + Language Selector + Notifications -->
-      <div class="flex items-center gap-1.5 shrink-0 -mr-1">
+
+      <!-- Right Controls: Sync Indicator + Language Selector + Theme + Notifications -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <!-- Live Data Freshness & Sync Indicator -->
         <div id="attendant-sync-indicator-wrap" class="flex items-center">
           <div id="attendant-sync-indicator"
-            class="js-sync-indicator inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 cursor-pointer select-none transition-all shadow-xs hover:bg-emerald-500/20"
+            class="js-sync-indicator inline-flex items-center gap-1.5 rounded-full text-[11px] font-semibold bg-emerald-500/12 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 cursor-pointer select-none transition-all hover:bg-emerald-500/20"
             title="Data automatically refreshing every 5s • Click to sync now">
-            <span data-sync-dot class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span data-sync-dot class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             <span data-sync-text id="attendant-sync-text">Live</span>
           </div>
         </div>
+
         <!-- Language Selector Dropdown -->
         <div class="relative inline-flex items-center">
           <div
-            class="flex items-center gap-1 px-2 py-1 rounded-full border border-blue-200 bg-blue-50/90 text-blue-900 shadow-xs focus-within:ring-2 focus-within:ring-primary/40">
+            class="att-lang-pill flex items-center gap-1 px-2 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 focus-within:ring-2 focus-within:ring-primary/30 transition-colors">
             <span
-              class="material-symbols-outlined text-[14px] text-primary shrink-0 select-none pointer-events-none">language</span>
+              class="material-symbols-outlined text-[15px] text-primary shrink-0 select-none pointer-events-none">language</span>
             <select id="attendant-language-select" aria-label="Select Language"
               data-i18n-aria-label="common.select_language"
-              class="attendant-language-select bg-transparent text-[10px] font-bold text-inherit border-none outline-none focus:ring-0 p-0 pr-0.5 cursor-pointer appearance-none">
+              class="attendant-language-select bg-transparent text-[11px] font-semibold text-inherit border-none outline-none focus:ring-0 p-0 pr-0.5 cursor-pointer appearance-none">
               <option value="en" class="bg-white text-slate-900">English</option>
               <option value="kn" class="bg-white text-slate-900">ಕನ್ನಡ (Kannada)</option>
               <option value="hi" class="bg-white text-slate-900">हिन्दी (Hindi)</option>
@@ -122,54 +395,78 @@
               <option value="ml" class="bg-white text-slate-900">മലയാളം (Malayalam)</option>
             </select>
             <span
-              class="material-symbols-outlined text-[13px] text-primary shrink-0 select-none pointer-events-none -ml-0.5">expand_more</span>
+              class="material-symbols-outlined text-[14px] text-primary shrink-0 select-none pointer-events-none -ml-0.5">expand_more</span>
           </div>
         </div>
+
+        <!-- Theme Toggle (Icon-only) -->
+        <button id="attendant-theme-toggle" type="button" data-theme-toggle
+          class="att-icon-btn w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 text-primary hover:bg-blue-50 transition-colors flex items-center justify-center cursor-pointer"
+          aria-label="Switch to Dark Mode" title="Switch to Dark Mode">
+          <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
+          </svg>
+        </button>
+
         <!-- Notifications -->
-        <button class="p-1.5 text-primary relative hover:bg-slate-50 rounded-lg transition-colors"
-          aria-label="Notifications" data-i18n-title="updates.title">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"
+        <button
+          class="att-icon-btn w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 text-primary relative hover:bg-blue-50 transition-colors flex items-center justify-center cursor-pointer"
+          aria-label="Notifications" data-i18n-title="updates.title"
+          onclick="document.getElementById('recent-updates-section')?.scrollIntoView({behavior:'smooth', block:'start'})">
+          <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"
             xmlns="http://www.w3.org/2000/svg">
             <path
               d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"
               stroke-linecap="round" stroke-linejoin="round"></path>
           </svg>
           <span
-            class="absolute top-1 right-1 flex h-3 w-3 items-center justify-center rounded-full bg-red-500 text-[7px] font-bold text-white border-2 border-white">3</span>
+            class="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[9px] font-bold text-white ring-2 ring-white dark:ring-slate-900">3</span>
         </button>
       </div>
     </div>
   </header>
   <!-- END: Top Bar & Header -->
-  <main class="flex-1 px-5 pb-6 space-y-6">
+
+  <main class="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-8 space-y-5">
     <!-- BEGIN: Greeting Banner -->
-    <section class="bg-primaryLight rounded-card p-4 relative overflow-hidden flex items-center justify-between">
-      <div class="z-10 w-2/3">
-        <h2 id="attendant-greeting-name" class="text-xl font-bold text-primary mb-1"
-          data-i18n="dashboard.greeting_default">Hello, Attendant 👋</h2>
-        <p class="text-sm text-textMain mb-3" data-i18n="dashboard.subtitle">Here's your patient's<br />current update.
-        </p>
-        <p class="text-xs font-medium text-textMain"><span data-i18n="dashboard.patient_uhid_label">Patient ID:</span>
-          <span id="attendant-patient-uhid" class="text-blue-600 font-semibold font-mono">--</span>
-        </p>
-      </div>
-      <!-- Illustration Placeholder - using shapes as instructed not to invent URLs -->
-      <div class="w-1/3 h-24 relative opacity-80">
-        <div class="absolute inset-0 flex items-center justify-center">
-          <!-- Simulated Illustration -->
-          <div class="w-16 h-16 bg-blue-200 rounded-full flex items-center justify-center relative">
-            <div class="w-12 h-16 bg-blue-300 rounded-t-full absolute bottom-0 right-2"></div>
-            <div class="w-8 h-10 bg-green-200 rounded-t-full absolute bottom-0 -left-2"></div>
-            <div class="w-20 h-4 bg-gray-200 rounded absolute bottom-0 left-1/2 transform -translate-x-1/2"></div>
+    <section class="att-hero rounded-2xl p-5 sm:p-6 relative overflow-hidden text-white">
+      <div class="att-hero-pattern absolute inset-0 pointer-events-none"></div>
+      <div class="absolute -right-8 -top-10 w-36 h-36 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+      <div class="relative z-10 flex items-center justify-between gap-4">
+        <div class="min-w-0 flex-1 space-y-2">
+          <div
+            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-[10px] font-semibold uppercase tracking-wider">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse"></span>
+            <span>Live Care Portal</span>
           </div>
+          <h2 id="attendant-greeting-name"
+            class="font-display text-xl sm:text-2xl font-bold leading-snug tracking-tight"
+            data-i18n="dashboard.greeting_default">Hello, Attendant 👋</h2>
+          <p class="text-xs sm:text-sm text-blue-100 leading-relaxed" data-i18n="dashboard.subtitle">Here's your
+            patient's current update.</p>
+          <div class="pt-1">
+            <span
+              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/15 border border-white/20 text-xs font-medium text-white backdrop-blur-xs">
+              <span class="text-blue-100" data-i18n="dashboard.patient_uhid_label">Patient ID:</span>
+              <span id="attendant-patient-uhid" class="font-bold font-mono tracking-wide text-white">--</span>
+            </span>
+          </div>
+        </div>
+        <div
+          class="hidden xs:flex sm:flex w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/15 border border-white/20 backdrop-blur-sm items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[36px] sm:text-[42px] text-white/95">monitor_heart</span>
         </div>
       </div>
     </section>
     <!-- END: Greeting Banner -->
+
     <!-- BEGIN: Patient Profile Card -->
-    <section class="bg-white border border-gray-100 rounded-card p-4 shadow-sm flex items-center gap-4">
-      <div class="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
-        <svg class="w-10 h-10 text-blue-500" fill="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+    <section id="attendant-patient-summary-card" class="att-card p-4 sm:p-5 flex items-start gap-3.5 sm:gap-4">
+      <div
+        class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-blue-500/20 to-cyan-500/15 border border-blue-400/30 flex items-center justify-center shrink-0">
+        <svg class="w-8 h-8 sm:w-9 sm:h-9 text-blue-500 dark:text-blue-400" fill="currentColor" viewbox="0 0 24 24"
+          xmlns="http://www.w3.org/2000/svg">
           <path clip-rule="evenodd"
             d="M7.5 6a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM3.751 20.105a8.25 8.25 0 0116.498 0 .75.75 0 01-.437.695A18.683 18.683 0 0112 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 01-.437-.695z"
             fill-rule="evenodd"></path>
@@ -177,39 +474,43 @@
       </div>
       <div class="flex-1 min-w-0">
         <div class="flex flex-wrap justify-between items-start gap-1.5 mb-1">
-          <h3 id="attendant-patient-name" class="text-lg font-bold text-primary leading-snug break-words">Loading...
-          </h3>
+          <h3 id="attendant-patient-name"
+            class="font-display text-lg font-bold text-slate-900 leading-snug break-words">Loading...</h3>
           <span id="attendant-condition-badge"
-            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 border border-slate-200 text-slate-500 shrink-0">
-            <svg id="attendant-condition-dot" class="h-2 w-2 fill-current" viewbox="0 0 2 2">
-              <circle cx="1" cy="1" r="1"></circle>
-            </svg>
+            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 border border-slate-200 text-slate-600 shrink-0">
+            <span id="attendant-condition-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
             <span id="attendant-condition-text">Loading...</span>
           </span>
         </div>
-        <p id="attendant-patient-age-gender" class="text-sm text-textMuted mb-0.5">Age: -- <span class="mx-1">|</span>
-          --</p>
-        <p id="attendant-patient-admitted" class="text-xs text-textMuted mb-1">Admitted on: --</p>
-        <div class="flex justify-between items-center mt-2 pt-2 border-t border-gray-100/80">
-          <div>
-            <p class="text-[10px] text-textMuted uppercase font-semibold tracking-wider"
+        <p id="attendant-patient-age-gender" class="att-muted text-xs sm:text-sm text-slate-600 font-medium mb-0.5">Age:
+          -- <span class="mx-1">|</span> --</p>
+        <p id="attendant-patient-admitted" class="att-muted text-xs text-slate-500 mb-1">Admitted on: --</p>
+
+        <div
+          class="att-divider flex flex-wrap justify-between items-center gap-2.5 mt-2.5 pt-2.5 border-t border-slate-100">
+          <div class="min-w-0">
+            <p class="att-muted text-[10px] text-slate-500 uppercase font-bold tracking-wider"
               data-i18n="dashboard.current_unit">Current Unit</p>
-            <p class="text-xs font-bold text-primary"><span id="attendant-patient-unit">--</span></p>
+            <p class="text-xs sm:text-sm font-bold text-primary mt-0.5"><span id="attendant-patient-unit">--</span></p>
           </div>
-          <!-- EWS Score in place of View Details -->
+
+          <!-- EWS Score -->
           <div id="attendant-ews-badge"
-            class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-3 min-h-[48px] transition-colors">
+            class="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-3 min-h-[48px] transition-colors">
             <div class="flex flex-col items-end text-right justify-center">
-              <span class="text-[10px] font-bold text-blue-800 tracking-wider uppercase"
+              <span id="attendant-ews-label" class="text-[10px] font-bold text-blue-800 tracking-wider uppercase"
                 data-i18n="dashboard.ews_score">EWS Score</span>
-              <span id="attendant-ews-condition" class="text-[11px] font-bold text-secondary leading-tight">--</span>
+              <span id="attendant-ews-condition"
+                class="text-[11px] font-bold text-sky-500 dark:text-sky-400 leading-tight">--</span>
             </div>
-            <span id="attendant-ews-score" class="text-3xl font-black text-primary leading-none">--</span>
+            <span id="attendant-ews-score"
+              class="text-3xl font-black font-display text-primary leading-none tabular-nums">--</span>
           </div>
         </div>
+
         <button onclick="focusAssistanceForm()" id="patient-card-request-btn"
-          class="mt-2.5 w-full py-2 px-3 bg-blue-50 hover:bg-blue-100 active:scale-98 text-blue-700 font-bold text-xs rounded-xl border border-blue-200 flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer">
-          <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          class="mt-3 w-full min-h-[42px] py-2 px-3 bg-blue-50 hover:bg-blue-100 active:scale-[0.99] text-blue-700 font-bold text-xs sm:text-sm rounded-xl border border-blue-200 flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"></path>
           </svg>
           <span data-i18n="dashboard.request_assistance">Request Assistance</span>
@@ -217,372 +518,352 @@
       </div>
     </section>
     <!-- END: Patient Profile Card -->
+
     <!-- BEGIN: Current Status Grid -->
-    <section>
-      <div class="flex justify-between items-center mb-3">
-        <h3 class="text-base font-bold text-primary" data-i18n="vitals.current_status">Current Status</h3>
-        <div class="flex items-center gap-1.5 text-xs font-semibold text-secondary">
+    <section class="space-y-3">
+      <div class="flex items-center justify-between gap-2 px-0.5">
+        <h3 class="att-section-title font-display text-base font-bold text-slate-900 flex items-center gap-2"
+          data-i18n="vitals.current_status">
+          Current Status
+        </h3>
+        <div
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-xs font-semibold">
           <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          <span id="attendant-vitals-timestamp" class="text-[11px] font-semibold text-slate-600">Live</span>
+          <span id="attendant-vitals-timestamp"
+            class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">Live</span>
         </div>
       </div>
-      <div class="grid grid-cols-2 gap-3 mb-3">
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <!-- 1. Heart Rate -->
-        <div class="bg-green-50/50 border border-green-100 rounded-xl p-3 flex flex-col items-center text-center">
-          <h4 class="text-xs font-semibold text-green-700 mb-1" data-i18n="vitals.heart_rate">Heart Rate</h4>
-          <div class="flex items-baseline gap-1 mb-2">
-            <span id="attendant-hr-val" class="text-3xl font-bold text-gray-800 leading-none">--</span>
-            <span class="text-[10px] text-gray-500 font-medium" data-i18n="vitals.bpm">bpm</span>
+        <div class="att-vital-card att-card p-3.5 flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute top-0 left-0 right-0 h-1 bg-emerald-500"></div>
+          <div class="flex items-center justify-between gap-1 mb-2.5 pt-0.5">
+            <h4 class="text-xs font-semibold text-emerald-700 dark:text-emerald-300 truncate"
+              data-i18n="vitals.heart_rate">Heart Rate</h4>
+            <span
+              class="w-7 h-7 rounded-lg bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[17px]">favorite</span>
+            </span>
           </div>
-          <svg class="w-6 h-6 text-green-600 mt-auto" fill="currentColor" viewbox="0 0 24 24"
-            xmlns="http://www.w3.org/2000/svg">
-            <path
-              d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z">
-            </path>
-          </svg>
+          <div class="flex items-baseline gap-1">
+            <span id="attendant-hr-val"
+              class="att-vital-val text-3xl font-extrabold text-slate-900 leading-none tabular-nums">--</span>
+            <span class="att-muted text-[11px] text-slate-500 font-semibold" data-i18n="vitals.bpm">bpm</span>
+          </div>
         </div>
+
         <!-- 2. Blood Pressure -->
-        <div class="bg-orange-50/50 border border-orange-100 rounded-xl p-3 flex flex-col items-center text-center">
-          <h4 class="text-xs font-semibold text-gray-700 mb-1" data-i18n="vitals.blood_pressure">Blood Pressure</h4>
-          <div class="flex items-baseline gap-1 mb-2">
-            <span id="attendant-bp-val" class="text-3xl font-bold text-gray-800 leading-none">--</span>
-            <span class="text-[10px] text-gray-500 font-medium" data-i18n="vitals.mmhg">mmHg</span>
+        <div class="att-vital-card att-card p-3.5 flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute top-0 left-0 right-0 h-1 bg-amber-500"></div>
+          <div class="flex items-center justify-between gap-1 mb-2.5 pt-0.5">
+            <h4 class="text-xs font-semibold text-amber-700 dark:text-amber-300 truncate"
+              data-i18n="vitals.blood_pressure">Blood Pressure</h4>
+            <span
+              class="w-7 h-7 rounded-lg bg-amber-500/12 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[17px]">bloodtype</span>
+            </span>
           </div>
-          <div class="mt-auto relative w-5 h-6 flex items-center justify-center">
-            <svg class="w-6 h-6 text-orange-500" fill="currentColor" viewbox="0 0 24 24">
-              <path d="M12 2C7.58172 2 4 5.58172 4 10C4 16 12 22 12 22C12 22 20 16 20 10C20 5.58172 16.4183 2 12 2Z">
-              </path>
-            </svg>
-            <span class="absolute text-[8px] font-bold text-white bottom-1">BP</span>
+          <div class="flex items-baseline gap-1 flex-wrap">
+            <span id="attendant-bp-val"
+              class="att-vital-val text-2xl sm:text-3xl font-extrabold text-slate-900 leading-none tabular-nums">--</span>
+            <span class="att-muted text-[11px] text-slate-500 font-semibold" data-i18n="vitals.mmhg">mmHg</span>
           </div>
         </div>
+
         <!-- 3. Temperature -->
-        <div class="bg-purple-50/50 border border-purple-100 rounded-xl p-3 flex flex-col items-center text-center">
-          <h4 class="text-xs font-semibold text-purple-700 mb-1" data-i18n="vitals.temperature">Temperature</h4>
-          <div class="flex items-baseline gap-1 mb-2">
-            <span id="attendant-temp-val" class="text-3xl font-bold text-gray-800 leading-none">--</span>
-            <span class="text-[10px] text-gray-500 font-medium" data-i18n="vitals.deg_c">°C</span>
+        <div class="att-vital-card att-card p-3.5 flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute top-0 left-0 right-0 h-1 bg-purple-500"></div>
+          <div class="flex items-center justify-between gap-1 mb-2.5 pt-0.5">
+            <h4 class="text-xs font-semibold text-purple-700 dark:text-purple-300 truncate"
+              data-i18n="vitals.temperature">Temperature</h4>
+            <span
+              class="w-7 h-7 rounded-lg bg-purple-500/12 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[17px]">device_thermostat</span>
+            </span>
           </div>
-          <svg class="w-6 h-6 text-purple-500 mt-auto" fill="currentColor" viewbox="0 0 24 24"
-            xmlns="http://www.w3.org/2000/svg">
-            <path
-              d="M15.006 14.5c.34-.637.534-1.37.534-2.146V5a3.5 3.5 0 10-7 0v7.354c0 .776.195 1.51.534 2.146.438.824.966 1.705 1.488 2.502.138.21.272.417.402.618a3.5 3.5 0 003.11 1.62c.983 0 1.94-.403 2.62-1.118a3.504 3.504 0 00.91-2.482c0-.528-.152-1.04-.42-1.487l-.004-.006-.403-.618c-.522-.797-1.05-1.678-1.488-2.502zM12 3a2 2 0 012 2v7.354a5.023 5.023 0 01-1.05 3.197L12.5 16.25a.75.75 0 01-1 0l-.45-.699a5.023 5.023 0 01-1.05-3.197V5a2 2 0 012-2z">
-            </path>
-            <path d="M12 15a1 1 0 100-2 1 1 0 000 2z"></path>
-            <path d="M12 11.5a.75.75 0 01-.75-.75V7a.75.75 0 011.5 0v3.75a.75.75 0 01-.75.75z"></path>
-          </svg>
+          <div class="flex items-baseline gap-1">
+            <span id="attendant-temp-val"
+              class="att-vital-val text-3xl font-extrabold text-slate-900 leading-none tabular-nums">--</span>
+            <span class="att-muted text-[11px] text-slate-500 font-semibold" data-i18n="vitals.deg_c">°C</span>
+          </div>
         </div>
+
         <!-- 4. Respiratory Rate -->
-        <div class="bg-cyan-50/50 border border-cyan-100 rounded-xl p-3 flex flex-col items-center text-center">
-          <h4 class="text-xs font-semibold text-cyan-800 mb-1" data-i18n="vitals.respiratory_rate">Respiratory Rate</h4>
-          <div class="flex items-baseline gap-1 mb-2">
-            <span id="attendant-rr-val" class="text-3xl font-bold text-gray-800 leading-none">--</span>
-            <span class="text-[10px] text-gray-500 font-medium" data-i18n="vitals.breaths_min">/min</span>
+        <div class="att-vital-card att-card p-3.5 flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute top-0 left-0 right-0 h-1 bg-cyan-500"></div>
+          <div class="flex items-center justify-between gap-1 mb-2.5 pt-0.5">
+            <h4 class="text-xs font-semibold text-cyan-700 dark:text-cyan-300 truncate"
+              data-i18n="vitals.respiratory_rate">Respiratory Rate</h4>
+            <span
+              class="w-7 h-7 rounded-lg bg-cyan-500/12 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[17px]">pulmonology</span>
+            </span>
           </div>
-          <svg class="w-6 h-6 text-cyan-600 mt-auto" fill="none" stroke="currentColor" stroke-width="1.8"
-            viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12 3v13m0 0l-3-3m3 3l3-3M5 10a7 7 0 0114 0c0 4.97-3.134 9-7 9s-7-4.03-7-9z" stroke-linecap="round"
-              stroke-linejoin="round"></path>
-            <path d="M9 13.5c1 .5 2 .5 3 0s2-.5 3 0" stroke-linecap="round" stroke-linejoin="round"></path>
-          </svg>
+          <div class="flex items-baseline gap-1">
+            <span id="attendant-rr-val"
+              class="att-vital-val text-3xl font-extrabold text-slate-900 leading-none tabular-nums">--</span>
+            <span class="att-muted text-[11px] text-slate-500 font-semibold" data-i18n="vitals.breaths_min">/min</span>
+          </div>
         </div>
       </div>
-      </div>
+
       <!-- Status Banner -->
       <div id="attendant-banner-box"
-        class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center gap-3 transition-colors">
+        class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex items-start gap-3.5 transition-colors">
         <div id="attendant-banner-icon-wrap"
-          class="w-8 h-8 rounded-full bg-secondary flex items-center justify-center flex-shrink-0 text-white transition-colors">
-          <svg class="w-5 h-5" fill="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-            <path clip-rule="evenodd"
-              d="M12.516 2.17a.75.75 0 00-1.032 0 11.209 11.209 0 01-7.877 3.08.75.75 0 00-.722.515A12.74 12.74 0 002.25 9.75c0 5.942 4.064 10.933 9.563 12.348a.749.749 0 00.374 0c5.499-1.415 9.563-6.406 9.563-12.348 0-1.39-.223-2.73-.635-3.985a.75.75 0 00-.722-.516l-.143.001c-2.996 0-5.717-1.17-7.734-3.08zm3.094 8.016a.75.75 0 10-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 00-1.06 1.06l2.25 2.25a.75.75 0 001.14-.094l3.75-5.25z"
-              fill-rule="evenodd"></path>
-          </svg>
+          class="w-9 h-9 rounded-xl bg-secondary flex items-center justify-center shrink-0 text-white shadow-xs transition-colors">
+          <span class="material-symbols-outlined text-[20px]">verified_user</span>
         </div>
-        <div>
-          <h4 id="attendant-status-heading" class="text-sm font-bold text-slate-800">Loading Patient Status...</h4>
-          <p id="attendant-status-desc" class="text-xs text-textMuted leading-relaxed">Retrieving latest vital
+        <div class="min-w-0 flex-1">
+          <h4 id="attendant-status-heading" class="text-sm font-bold text-slate-900">Loading Patient Status...</h4>
+          <p id="attendant-status-desc" class="text-xs text-slate-600 leading-relaxed mt-0.5">Retrieving latest vital
             parameters from clinical monitoring system...</p>
         </div>
       </div>
-      </div>
     </section>
     <!-- END: Current Status Grid -->
+
     <!-- BEGIN: Transfer Status -->
-    <section>
-      <h3 class="text-base font-bold text-primary mb-3" data-i18n="transfer.title">Transfer Status</h3>
-      <div class="border border-gray-100 rounded-xl p-4 shadow-sm bg-white">
-        <!-- Timeline Visual -->
-        <div class="flex items-center justify-between mb-2 relative">
-          <!-- Connector Line Background -->
+    <section class="att-card p-4 sm:p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="att-section-title font-display text-base font-bold text-slate-900" data-i18n="transfer.title">
+          Transfer Status</h3>
+        <span class="material-symbols-outlined text-[20px] text-secondary">swap_horiz</span>
+      </div>
+
+      <!-- Timeline Visual -->
+      <div class="flex items-center justify-between relative px-2 py-1">
+        <!-- Connector Line Background -->
+        <div class="absolute top-5 left-10 right-10 h-1 bg-slate-200 dark:bg-slate-700 rounded-full z-0"></div>
+        <!-- Active Line -->
+        <div class="absolute top-5 left-10 w-1/2 h-1 bg-gradient-to-r from-emerald-500 to-secondary rounded-full z-0">
+        </div>
+
+        <!-- ICU Node -->
+        <div class="att-node-bg flex flex-col items-center z-10 bg-white px-1.5">
           <div
-            class="absolute top-1/2 left-8 right-8 h-1 -translate-y-1/2 bg-gray-200 border-t border-dashed border-gray-300 z-0">
+            class="w-10 h-10 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-1.5 border border-emerald-200 dark:border-emerald-500/40">
+            <span class="material-symbols-outlined text-[20px]">local_hospital</span>
           </div>
-          <!-- Active Line -->
-          <div class="absolute top-1/2 left-8 w-1/2 h-1 -translate-y-1/2 bg-secondary z-0"></div>
-          <!-- ICU Node -->
-          <div class="flex flex-col items-center z-10 bg-white px-1">
-            <div
-              class="w-10 h-10 rounded-full bg-green-50 text-secondary flex items-center justify-center mb-1 border border-green-100">
-              <svg class="w-6 h-6" fill="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                <path d="M11.25 3v1.5H9.75v3h3V6h-1.5V3h-1.5z"></path>
-                <path clip-rule="evenodd"
-                  d="M3 4.5A1.5 1.5 0 014.5 3h1.5a.75.75 0 010 1.5H4.5v12h15V4.5h-1.5a.75.75 0 010-1.5h1.5A1.5 1.5 0 0121 4.5v15a1.5 1.5 0 01-1.5 1.5H4.5A1.5 1.5 0 013 19.5v-15zm4.5 6a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm-1.5 1.5a3 3 0 013-3h6a3 3 0 013 3v4.5a.75.75 0 01-.75.75H6.75a.75.75 0 01-.75-.75V12z"
-                  fill-rule="evenodd"></path>
-              </svg>
-            </div>
-            <span class="text-[10px] font-bold text-secondary" data-i18n="transfer.icu">ICU</span>
-          </div>
-          <!-- Checkmark Node -->
-          <div class="z-10 bg-white px-1 -ml-4">
-            <div class="w-5 h-5 rounded-full bg-secondary text-white flex items-center justify-center">
-              <svg class="w-3.5 h-3.5" fill="currentColor" viewbox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-                <path clip-rule="evenodd"
-                  d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z"
-                  fill-rule="evenodd"></path>
-              </svg>
-            </div>
-          </div>
-          <!-- Evaluation Node -->
-          <div class="flex flex-col items-center z-10 bg-white px-1">
-            <div
-              class="w-6 h-6 rounded-full bg-warning text-white flex items-center justify-center mb-1 ring-4 ring-white">
-              <svg class="w-4 h-4" fill="currentColor" viewbox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-                <path clip-rule="evenodd"
-                  d="M10 18a8 8 0 100-16 8 8 0 000 16zm.75-13a.75.75 0 00-1.5 0v5c0 .414.336.75.75.75h4a.75.75 0 000-1.5h-3.25V5z"
-                  fill-rule="evenodd"></path>
-              </svg>
-            </div>
-          </div>
-          <!-- HDU Node -->
-          <div class="flex flex-col items-center z-10 bg-white px-1">
-            <div
-              class="w-10 h-10 rounded-full bg-gray-50 text-gray-400 flex items-center justify-center mb-1 border border-gray-200">
-              <svg class="w-6 h-6" fill="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                <path d="M11.25 3v1.5H9.75v3h3V6h-1.5V3h-1.5z"></path>
-                <path clip-rule="evenodd"
-                  d="M3 4.5A1.5 1.5 0 014.5 3h1.5a.75.75 0 010 1.5H4.5v12h15V4.5h-1.5a.75.75 0 010-1.5h1.5A1.5 1.5 0 0121 4.5v15a1.5 1.5 0 01-1.5 1.5H4.5A1.5 1.5 0 013 19.5v-15zm4.5 6a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm-1.5 1.5a3 3 0 013-3h6a3 3 0 013 3v4.5a.75.75 0 01-.75.75H6.75a.75.75 0 01-.75-.75V12z"
-                  fill-rule="evenodd"></path>
-              </svg>
-            </div>
-            <span class="text-[10px] font-medium text-gray-500" data-i18n="transfer.hdu">HDU</span>
+          <span class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300" data-i18n="transfer.icu">ICU</span>
+        </div>
+
+        <!-- Checkmark Node -->
+        <div class="att-node-bg z-10 bg-white px-1 -mt-5">
+          <div class="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-xs">
+            <span class="material-symbols-outlined text-[15px]">check</span>
           </div>
         </div>
-        <div class="text-center mt-2">
-          <h4 id="attendant-transfer-heading" class="text-xs font-bold text-textMain mb-0.5">Under Evaluation</h4>
-          <p id="attendant-transfer-desc" class="text-[11px] text-secondary font-medium">Monitoring clinical
-            stability...</p>
+
+        <!-- Evaluation Node -->
+        <div class="att-node-bg flex flex-col items-center z-10 bg-white px-1 -mt-5">
+          <div
+            class="att-ring-bg w-7 h-7 rounded-full bg-amber-500 text-white flex items-center justify-center ring-4 ring-white shadow-xs">
+            <span class="material-symbols-outlined text-[16px]">schedule</span>
+          </div>
         </div>
+
+        <!-- HDU Node -->
+        <div class="att-node-bg flex flex-col items-center z-10 bg-white px-1.5">
+          <div
+            class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mb-1.5 border border-slate-200 dark:border-slate-700">
+            <span class="material-symbols-outlined text-[20px]">ward</span>
+          </div>
+          <span class="att-muted text-[11px] font-semibold text-slate-500" data-i18n="transfer.hdu">HDU</span>
+        </div>
+      </div>
+
+      <div class="att-subcard rounded-xl p-3 text-center">
+        <h4 id="attendant-transfer-heading" class="text-xs sm:text-sm font-bold text-slate-900 mb-0.5">Under Evaluation
+        </h4>
+        <p id="attendant-transfer-desc" class="text-xs text-secondary font-medium">Monitoring clinical stability...</p>
       </div>
     </section>
     <!-- END: Transfer Status -->
+
     <!-- BEGIN: Recent Updates -->
-    <section>
-      <div class="flex justify-between items-center mb-4">
-        <h3 class="text-base font-bold text-primary" data-i18n="updates.title">Recent Updates</h3>
-        <a class="text-xs font-semibold text-blue-600 hover:underline" href="#" data-i18n="updates.view_all">View
-          All</a>
+    <section id="recent-updates-section" class="att-card p-4 sm:p-5 space-y-4">
+      <div class="att-divider flex justify-between items-center pb-3 border-b border-slate-100">
+        <h3 class="att-section-title font-display text-base font-bold text-slate-900" data-i18n="updates.title">Recent
+          Updates</h3>
+        <a class="text-xs font-semibold text-primary hover:underline" href="#recent-updates-section"
+          data-i18n="updates.view_all">View All</a>
       </div>
+
       <div
-        class="space-y-4 pl-2 relative before:absolute before:inset-y-0 before:left-5 before:w-0.5 before:bg-gray-100">
+        class="att-timeline-rail space-y-4 pl-1 relative before:absolute before:inset-y-2 before:left-4 before:w-0.5 before:bg-slate-200">
         <!-- Update Item 1 -->
-        <div class="relative flex gap-4">
+        <div class="relative flex gap-3.5">
           <div
-            class="w-7 h-7 rounded-full bg-secondary flex items-center justify-center text-white ring-4 ring-white z-10 flex-shrink-0">
-            <svg class="w-4 h-4" fill="currentColor" viewbox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-              <path clip-rule="evenodd"
-                d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z"
-                fill-rule="evenodd"></path>
-            </svg>
+            class="att-ring-bg w-7 h-7 rounded-full bg-emerald-500 flex items-center justify-center text-white ring-4 ring-white z-10 shrink-0">
+            <span class="material-symbols-outlined text-[15px]">check</span>
           </div>
-          <div class="flex-1 pb-1">
-            <div class="flex justify-between items-start mb-0.5">
-              <h4 class="text-sm font-semibold text-textMain" data-i18n="updates.vitals_recorded">Vitals recorded</h4>
-              <span class="text-[10px] text-textMuted" id="attendant-updates-vitals-time">Just now</span>
+          <div class="flex-1 min-w-0 pb-1">
+            <div class="flex justify-between items-start gap-2 mb-0.5">
+              <h4 class="att-update-title text-sm font-semibold text-slate-900" data-i18n="updates.vitals_recorded">
+                Vitals recorded</h4>
+              <span class="att-muted text-[11px] text-slate-500 font-mono shrink-0"
+                id="attendant-updates-vitals-time">Just now</span>
             </div>
-            <p class="text-xs text-textMuted" data-i18n="updates.vitals_desc">Heart Rate, BP, SpO₂, Temp updated</p>
+            <p class="att-muted text-xs text-slate-500" data-i18n="updates.vitals_desc">Heart Rate, BP, SpO₂, Temp
+              updated</p>
           </div>
         </div>
+
         <!-- Update Item 2 -->
-        <div class="relative flex gap-4">
+        <div class="relative flex gap-3.5">
           <div
-            class="w-7 h-7 rounded-full bg-orange-100 flex items-center justify-center text-orange-500 ring-4 ring-white z-10 flex-shrink-0">
-            <svg class="w-4 h-4" fill="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-              <path
-                d="M9 3v2.25H6.75V3h-1.5v2.25H3V6.75h2.25v1.5H3v1.5h2.25v1.5H3v1.5h2.25v1.5H3v1.5h2.25V18h1.5v-2.25h1.5V18h1.5v-2.25h1.5V18h1.5v-2.25h1.5V18h1.5v-2.25H21v-1.5h-2.25v-1.5H21v-1.5h-2.25v-1.5H21v-1.5h-2.25V6.75H21V5.25h-2.25V3h-1.5v2.25h-1.5V3h-1.5v2.25h-1.5V3H9zm1.5 8.25h-1.5v-1.5h1.5v1.5zm0 3h-1.5v-1.5h1.5v1.5zm3-3h-1.5v-1.5h1.5v1.5zm0 3h-1.5v-1.5h1.5v1.5zm3-3h-1.5v-1.5h1.5v1.5zm0 3h-1.5v-1.5h1.5v1.5z">
-              </path>
-            </svg>
+            class="att-ring-bg w-7 h-7 rounded-full bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-600 dark:text-amber-400 ring-4 ring-white z-10 shrink-0">
+            <span class="material-symbols-outlined text-[15px]">calculate</span>
           </div>
-          <div class="flex-1 pb-1">
-            <div class="flex justify-between items-start mb-0.5">
-              <h4 class="text-sm font-semibold text-textMain" data-i18n="updates.ews_calculated">EWS Score calculated
-              </h4>
-              <span class="text-[10px] text-textMuted" id="attendant-updates-ews-time">Just now</span>
+          <div class="flex-1 min-w-0 pb-1">
+            <div class="flex justify-between items-start gap-2 mb-0.5">
+              <h4 class="att-update-title text-sm font-semibold text-slate-900" data-i18n="updates.ews_calculated">EWS
+                Score calculated</h4>
+              <span class="att-muted text-[11px] text-slate-500 font-mono shrink-0" id="attendant-updates-ews-time">Just
+                now</span>
             </div>
-            <p class="text-xs text-textMuted font-medium" id="attendant-updates-ews-desc">Score: --</p>
+            <p class="att-muted text-xs text-slate-600 font-medium" id="attendant-updates-ews-desc">Score: --</p>
           </div>
         </div>
+
         <!-- Update Item 3 -->
-        <div class="relative flex gap-4">
+        <div class="relative flex gap-3.5">
           <div
-            class="w-7 h-7 rounded-full bg-blue-600 flex items-center justify-center text-white ring-4 ring-white z-10 flex-shrink-0"
+            class="att-ring-bg w-7 h-7 rounded-full bg-primary flex items-center justify-center text-white ring-4 ring-white z-10 shrink-0"
             id="attendant-updates-status-icon">
-            <svg class="w-4 h-4" fill="currentColor" viewbox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-              <path clip-rule="evenodd"
-                d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a.75.75 0 000 1.5h.253a.25.25 0 01.244.304l-.459 2.066A1.75 1.75 0 0010.747 15H11a.75.75 0 000-1.5h-.253a.25.25 0 01-.244-.304l.459-2.066A1.75 1.75 0 009.253 9H9z"
-                fill-rule="evenodd"></path>
-            </svg>
+            <span class="material-symbols-outlined text-[15px]">info</span>
           </div>
-          <div class="flex-1">
-            <div class="flex justify-between items-start mb-0.5">
-              <h4 class="text-sm font-semibold text-textMain" id="attendant-updates-status-heading">Current Status</h4>
-              <span class="text-[10px] text-textMuted" id="attendant-updates-status-time">Live</span>
+          <div class="flex-1 min-w-0">
+            <div class="flex justify-between items-start gap-2 mb-0.5">
+              <h4 class="att-update-title text-sm font-semibold text-slate-900" id="attendant-updates-status-heading">
+                Current Status</h4>
+              <span class="att-muted text-[11px] text-slate-500 font-mono shrink-0"
+                id="attendant-updates-status-time">Live</span>
             </div>
-            <p class="text-xs text-textMuted" id="attendant-updates-status-desc">Continuous monitoring active</p>
+            <p class="att-muted text-xs text-slate-500" id="attendant-updates-status-desc">Continuous monitoring active
+            </p>
           </div>
         </div>
       </div>
     </section>
     <!-- END: Recent Updates -->
+
     <!-- BEGIN: Assigned Nurse & Calling Card -->
-    <section id="assigned-nurse-section" class="bg-white border border-gray-100 rounded-card p-4 shadow-sm space-y-3">
-      <div class="flex items-center justify-between border-b border-gray-100 pb-2.5">
+    <section id="assigned-nurse-section" class="att-card p-4 sm:p-5 space-y-3.5">
+      <div class="att-divider flex items-center justify-between border-b border-slate-100 pb-3">
         <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round"
-                d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z">
-              </path>
-            </svg>
+          <div
+            class="w-9 h-9 rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]">call</span>
           </div>
           <div>
-            <h3 class="text-sm font-bold text-primary" data-i18n="nurse_call.card_title">Assigned Care Nurse</h3>
-            <p class="text-[11px] text-textMuted" data-i18n="nurse_call.duty_nurse">Bedside Duty Nurse</p>
+            <h3 class="att-section-title font-display text-sm sm:text-base font-bold text-slate-900"
+              data-i18n="nurse_call.card_title">Assigned Care Nurse</h3>
+            <p class="att-muted text-[11px] text-slate-500" data-i18n="nurse_call.duty_nurse">Bedside Duty Nurse</p>
           </div>
         </div>
         <span id="assigned-nurse-ward-badge"
-          class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-100">ICU</span>
+          class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-500/12 text-blue-700 dark:text-blue-300 border border-blue-500/25">ICU</span>
       </div>
 
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-        <div class="space-y-0.5">
-          <h4 id="assigned-nurse-name" class="text-sm font-bold text-slate-900">Loading Nurse Info...</h4>
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-0.5">
+        <div class="space-y-1 min-w-0">
+          <h4 id="assigned-nurse-name" class="text-sm sm:text-base font-bold text-slate-900">Loading Nurse Info...</h4>
           <p id="assigned-nurse-ward" class="text-xs text-slate-500">Retrieving assigned bedside station...</p>
           <div id="assigned-nurse-phone-row"
             class="hidden text-xs text-slate-600 font-medium items-center gap-1.5 pt-0.5">
-            <span class="text-slate-400" data-i18n="nurse_call.phone_label">Contact Number:</span>
+            <span class="att-muted text-slate-500" data-i18n="nurse_call.phone_label">Contact Number:</span>
             <span id="assigned-nurse-phone-val" class="font-bold text-emerald-700 font-mono">--</span>
           </div>
         </div>
 
         <!-- Active Native Dialer Button (When Phone Registered) -->
         <a id="assigned-nurse-call-btn" href="#"
-          class="hidden inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs shadow-sm transition-all cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round"
-              d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z">
-            </path>
-          </svg>
+          class="hidden min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-xs sm:text-sm shadow-sm transition-all cursor-pointer shrink-0">
+          <span class="material-symbols-outlined text-[18px]">call</span>
           <span data-i18n="nurse_call.call_btn">Call Assigned Nurse</span>
         </a>
       </div>
 
       <!-- Status Message: No Nurse Assigned -->
       <div id="assigned-nurse-none-msg"
-        class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 flex items-center gap-2">
-        <svg class="w-4 h-4 text-slate-500 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2"
-          viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round"
-            d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"></path>
-        </svg>
+        class="hidden p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 flex items-center gap-2.5">
+        <span class="material-symbols-outlined text-[18px] text-slate-500 shrink-0">info</span>
         <span data-i18n="nurse_call.no_nurse">No nurse is currently assigned to this patient.</span>
       </div>
 
       <!-- Status Message: Nurse Assigned But No Phone Registered -->
       <div id="assigned-nurse-no-phone-msg"
-        class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center gap-2">
-        <svg class="w-4 h-4 text-amber-600 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2"
-          viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round"
-            d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"></path>
-        </svg>
+        class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center gap-2.5">
+        <span class="material-symbols-outlined text-[18px] text-amber-600 shrink-0">warning</span>
         <span data-i18n="nurse_call.no_phone">The assigned nurse has not registered a contact number yet.</span>
       </div>
     </section>
     <!-- END: Assigned Nurse & Calling Card -->
 
     <!-- BEGIN: Request Assistance Form Section -->
-    <section id="request-assistance-section"
-      class="bg-white border border-gray-100 rounded-card p-4 shadow-sm space-y-4">
-      <div class="flex items-center justify-between border-b border-gray-100 pb-2.5">
+    <section id="request-assistance-section" class="att-card p-4 sm:p-5 space-y-4">
+      <div class="att-divider flex items-center justify-between border-b border-slate-100 pb-3">
         <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"></path>
-            </svg>
+          <div class="w-9 h-9 rounded-xl bg-blue-500/12 text-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]">add_circle</span>
           </div>
           <div>
-            <h3 class="text-sm font-bold text-primary" data-i18n="assistance.form_title">Request Patient Assistance</h3>
-            <p class="text-[11px] text-textMuted" data-i18n="dashboard.notify_nurse_desc">Notify assigned bedside nurse
-              directly</p>
+            <h3 class="att-section-title font-display text-sm sm:text-base font-bold text-slate-900"
+              data-i18n="assistance.form_title">Request Patient Assistance</h3>
+            <p class="att-muted text-[11px] text-slate-500" data-i18n="dashboard.notify_nurse_desc">Notify assigned
+              bedside nurse directly</p>
           </div>
         </div>
       </div>
 
-      <form id="assistance-request-form" onsubmit="submitAssistanceRequestForm(event)" class="space-y-3.5">
+      <form id="assistance-request-form" onsubmit="submitAssistanceRequestForm(event)" class="space-y-4">
         <!-- Category Selector (6 Categories) -->
         <div>
-          <label for="assistance-category-select" class="block text-xs font-bold text-slate-700 mb-1.5"
-            data-i18n="assistance.category_label">Assistance Category <span class="text-red-500">*</span></label>
-          <div class="relative">
-            <select id="assistance-category-select" required
-              class="w-full pl-3 pr-8 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all cursor-pointer">
-              <option value="Nurse Assistance" data-i18n="assistance.cat_nurse">Nurse Assistance</option>
-              <option value="Medical Assistance" data-i18n="assistance.cat_medical">Medical Assistance</option>
-              <option value="Patient Comfort" data-i18n="assistance.cat_comfort">Patient Comfort</option>
-              <option value="Food and Water" data-i18n="assistance.cat_food_water">Food and Water</option>
-              <option value="Mobility Assistance" data-i18n="assistance.cat_mobility">Mobility Assistance</option>
-              <option value="Other" data-i18n="assistance.cat_other">Other</option>
-            </select>
-          </div>
+          <label for="assistance-category-select" class="att-title block text-xs font-bold text-slate-700 mb-1.5"
+            data-i18n="assistance.category_label">Assistance Category <span class="text-rose-500">*</span></label>
+          <select id="assistance-category-select" required
+            class="att-input w-full min-h-[44px] pl-3.5 pr-9 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500/25 focus:border-primary transition-all cursor-pointer">
+            <option value="Nurse Assistance" data-i18n="assistance.cat_nurse">Nurse Assistance</option>
+            <option value="Medical Assistance" data-i18n="assistance.cat_medical">Medical Assistance</option>
+            <option value="Patient Comfort" data-i18n="assistance.cat_comfort">Patient Comfort</option>
+            <option value="Food and Water" data-i18n="assistance.cat_food_water">Food and Water</option>
+            <option value="Mobility Assistance" data-i18n="assistance.cat_mobility">Mobility Assistance</option>
+            <option value="Other" data-i18n="assistance.cat_other">Other</option>
+          </select>
         </div>
 
         <!-- Optional Description Field (max 500 chars) -->
         <div>
           <div class="flex items-center justify-between mb-1.5">
-            <label for="assistance-description-input" class="block text-xs font-bold text-slate-700"
+            <label for="assistance-description-input" class="att-title block text-xs font-bold text-slate-700"
               data-i18n="assistance.desc_label">Additional Notes (Optional)</label>
-            <span id="assistance-char-counter" class="text-[10px] text-slate-400 font-medium">0 / 500</span>
+            <span id="assistance-char-counter" class="att-muted text-[11px] text-slate-500 font-mono">0 / 500</span>
           </div>
           <textarea id="assistance-description-input" maxlength="500" rows="3" oninput="updateAssistanceCharCount()"
-            class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all resize-none"
+            class="att-input w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500/25 focus:border-primary transition-all resize-none"
             placeholder="Describe what the patient needs (max 500 characters)..."
             data-i18n-placeholder="assistance.desc_placeholder"></textarea>
         </div>
 
         <!-- Submit Button -->
         <button type="submit" id="submit-assistance-btn"
-          class="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 active:scale-98 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round"
-              d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"></path>
-          </svg>
+          class="w-full min-h-[46px] py-2.5 px-4 bg-primary hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]">send</span>
           <span data-i18n="assistance.submit_btn">Submit Request</span>
         </button>
       </form>
 
       <!-- Direct Feedback Toast/Alert Box -->
-      <div id="direct-assistance-feedback" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
+      <div id="direct-assistance-feedback" class="hidden p-3.5 rounded-xl text-xs font-semibold"></div>
 
       <!-- Mandatory Non-Emergency Notice (Prominently Retained in UI) -->
-      <div class="bg-amber-50/90 border border-amber-200/80 rounded-xl p-3 flex items-start gap-2.5 text-amber-900">
-        <svg class="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2"
-          viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round"
-            d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z">
-          </path>
-        </svg>
-        <div class="text-[11px] leading-relaxed">
+      <div
+        class="att-notice-amber bg-amber-50 border border-amber-200/90 rounded-xl p-3.5 flex items-start gap-2.5 text-amber-900">
+        <span class="material-symbols-outlined text-[19px] text-amber-600 shrink-0 mt-0.5">warning</span>
+        <div class="text-xs leading-relaxed">
           <strong class="font-bold text-amber-800 uppercase tracking-wider block text-[10px] mb-0.5"
             data-i18n="assistance.non_emergency_title">Non-Emergency Procedure</strong>
           <span data-i18n="assistance.non_emergency_desc">For emergencies or immediate danger, contact hospital staff
@@ -594,54 +875,64 @@
     <!-- END: Request Assistance Form Section -->
 
     <!-- BEGIN: My Assistance Requests Section -->
-    <section id="my-assistance-requests-section"
-      class="mt-3 bg-white border border-gray-100 rounded-card p-4 shadow-sm">
-      <div class="flex items-center justify-between mb-3 border-b border-gray-100 pb-2.5">
+    <section id="my-assistance-requests-section" class="att-card p-4 sm:p-5 space-y-3.5">
+      <div class="att-divider flex items-center justify-between border-b border-slate-100 pb-3">
         <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
-          <h3 class="text-sm font-bold text-primary" data-i18n="assistance.my_requests">My Assistance Requests</h3>
+          <span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
+          <h3 class="att-section-title font-display text-sm sm:text-base font-bold text-slate-900"
+            data-i18n="assistance.my_requests">My Assistance Requests</h3>
           <span id="requests-count-badge"
-            class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold">0</span>
+            class="px-2.5 py-0.5 rounded-full bg-blue-500/12 text-blue-700 dark:text-blue-300 text-[11px] font-bold">0</span>
         </div>
         <button type="button" onclick="loadMyAssistanceRequests()" id="refresh-requests-btn"
-          class="text-slate-500 hover:text-blue-600 text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round"
-              d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99">
-            </path>
-          </svg>
+          class="att-muted hover:text-primary text-xs font-semibold inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer">
+          <span class="material-symbols-outlined text-[16px]">refresh</span>
           <span data-i18n="common.refresh">Refresh</span>
         </button>
       </div>
-      <div id="assistance-requests-list" class="space-y-2.5">
-        <div class="text-center py-4 text-xs text-textMuted" data-i18n="assistance.loading">
+      <div id="assistance-requests-list" class="space-y-3">
+        <div class="att-muted text-center py-6 text-xs text-slate-500" data-i18n="assistance.loading">
           Loading your assistance requests...
         </div>
       </div>
     </section>
     <!-- END: My Assistance Requests Section -->
 
+    <!-- BEGIN: Bottom Logout Section -->
+    <section class="pt-2 att-safe-bottom">
+      <button id="btn-attendant-logout" type="button" onclick="window.handleAttendantLogout()"
+        class="w-full min-h-[48px] py-3 px-4 rounded-2xl border border-rose-200 bg-rose-50 hover:bg-rose-100 active:scale-[0.99] text-rose-700 font-bold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs">
+        <span class="material-symbols-outlined text-[20px]">logout</span>
+        <span data-i18n="common.logout">Logout</span>
+      </button>
+    </section>
+    <!-- END: Bottom Logout Section -->
   </main>
 
   <script>
     (function () {
-      // Wire hamburger/menu to go back to attendant login
-      var btns = document.querySelectorAll('button, a');
-      for (var i = 0; i < btns.length; i++) {
-        var svg = btns[i].querySelector('svg path');
-        if (svg) {
-          var d = svg.getAttribute('d') || '';
-          if (d.indexOf('M4 6h16') !== -1 || d.indexOf('M3.75 6.75') !== -1 || d.indexOf('M3 12') !== -1) {
-            btns[i].addEventListener('click', function () {
-              var promptMsg = window.t ? window.t('common.return_to_login') : 'Return to login?';
-              if (confirm(promptMsg)) {
-                window.location.href = '../attendant_access.html';
-              }
-            });
-            break;
+      // Attendant Logout Handler (uses existing logout API & clears attendant session)
+      window.handleAttendantLogout = async function () {
+        var promptMsg = window.t ? window.t('common.return_to_login') : 'Sign out and return to Attendant Access?';
+        if (!confirm(promptMsg)) return;
+        try {
+          if (window.AutoRefreshManager && typeof window.AutoRefreshManager.stop === 'function') {
+            window.AutoRefreshManager.stop('attendant_live_view');
           }
-        }
-      }
+          await fetch('/api/v1/auth/logout', {
+            method: 'POST',
+            headers: getHeaders(),
+            credentials: 'same-origin'
+          }).catch(function () { });
+        } catch (e) { }
+        try {
+          ['jeevan_setu_attendant_token', 'jeevan_setu_token', 'jeevan_setu_attendant_patient_id', 'jeevan_setu_attendant_name', 'jeevan_setu_attendant_session'].forEach(function (k) {
+            sessionStorage.removeItem(k);
+            localStorage.removeItem(k);
+          });
+        } catch (e) { }
+        window.location.href = '../attendant_access.html';
+      };
 
       // Authoritative Attendant Live View Integration
       var urlParams = new URLSearchParams(window.location.search);
@@ -661,6 +952,13 @@
           localStorage.setItem('jeevan_setu_attendant_token', urlToken);
           sessionStorage.setItem('jeevan_setu_token', urlToken);
           localStorage.setItem('jeevan_setu_token', urlToken);
+          // Scrub any token from URL address bar and history (JS-SEC-017)
+          urlParams.delete('token');
+          urlParams.delete('session_token');
+          urlParams.delete('auth_token');
+          var cleanQs = urlParams.toString();
+          var cleanUrl = window.location.pathname + (cleanQs ? ('?' + cleanQs) : '');
+          window.history.replaceState({}, document.title, cleanUrl);
         } catch (e) { }
       }
 
@@ -703,19 +1001,20 @@
         var scanBtn = window.t ? window.t('auth.scan_qr_btn') : 'Scan Patient QR Code';
         if (mainEl) {
           mainEl.innerHTML = `
-        <div class="max-w-md mx-auto my-12 p-6 bg-white rounded-2xl border border-red-100 shadow-xl text-center space-y-4">
-          <div class="w-16 h-16 rounded-2xl bg-red-50 text-red-500 border border-red-100 flex items-center justify-center mx-auto text-3xl">
-            🔒
+        <div class="att-unauth-card max-w-md mx-auto my-10 p-6 bg-white rounded-2xl border border-slate-200 shadow-lg text-center space-y-4">
+          <div class="w-16 h-16 rounded-2xl bg-rose-500/12 text-rose-500 border border-rose-500/25 flex items-center justify-center mx-auto">
+            <span class="material-symbols-outlined text-[32px]">lock</span>
           </div>
           <div>
-            <h2 class="text-lg font-bold text-slate-900">${accessTitle}</h2>
-            <p class="text-xs text-slate-500 mt-1.5 leading-relaxed font-medium">
+            <h2 class="font-display text-lg font-bold text-slate-900">${accessTitle}</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1.5 leading-relaxed font-medium">
               ${accessDesc}
             </p>
           </div>
           <div class="pt-2">
-            <a href="/Attendant/attendant_access.html" class="inline-flex items-center justify-center w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md transition-all">
-              ${scanBtn}
+            <a href="/Attendant/attendant_access.html" class="inline-flex items-center justify-center gap-2 w-full min-h-[46px] py-3 px-4 bg-primary hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-sm transition-all">
+              <span class="material-symbols-outlined text-[18px]">qr_code_scanner</span>
+              <span>${scanBtn}</span>
             </a>
           </div>
         </div>
@@ -727,15 +1026,18 @@
         var main = document.querySelector('main');
         if (main) {
           main.innerHTML = `
-        <div class="p-6 text-center space-y-4">
-          <div class="w-16 h-16 mx-auto bg-amber-50 text-amber-500 rounded-full flex items-center justify-center">
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"></path></svg>
+        <div class="att-unauth-card max-w-md mx-auto my-10 p-6 bg-white rounded-2xl border border-slate-200 shadow-lg text-center space-y-4">
+          <div class="w-16 h-16 mx-auto bg-amber-500/12 text-amber-500 border border-amber-500/25 rounded-2xl flex items-center justify-center">
+            <span class="material-symbols-outlined text-[32px]">person_search</span>
           </div>
-          <h2 class="text-lg font-bold text-gray-900">Patient Not Found</h2>
-          <p class="text-sm text-gray-600">Could not locate records for Patient #${pid || ''}. Please verify the QR code or patient assignment.</p>
+          <div>
+            <h2 class="font-display text-lg font-bold text-slate-900">Patient Not Found</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1.5 leading-relaxed">Could not locate records for Patient #${pid || ''}. Please verify the QR code or patient assignment.</p>
+          </div>
           <div class="pt-2">
-            <a href="/Attendant/attendant_access.html" class="inline-flex items-center justify-center py-2.5 px-5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md transition-all">
-              Scan Patient QR Code
+            <a href="/Attendant/attendant_access.html" class="inline-flex items-center justify-center gap-2 w-full min-h-[46px] py-3 px-5 bg-primary hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-sm transition-all">
+              <span class="material-symbols-outlined text-[18px]">qr_code_scanner</span>
+              <span>Scan Patient QR Code</span>
             </a>
           </div>
         </div>
@@ -749,10 +1051,10 @@
             bg: 'bg-emerald-50',
             border: 'border-emerald-200',
             text: 'text-emerald-800',
-            badgeBg: 'bg-emerald-500/10',
-            badgeBorder: 'border-emerald-500/20',
-            badgeText: 'text-emerald-400',
-            dotClass: 'bg-emerald-400'
+            badgeBg: 'bg-emerald-500/12',
+            badgeBorder: 'border-emerald-500/30',
+            badgeText: 'text-emerald-700 dark:text-emerald-300',
+            dotClass: 'bg-emerald-500'
           };
         }
         if (condition === 'Moderate Risk') {
@@ -760,20 +1062,20 @@
             bg: 'bg-amber-50',
             border: 'border-amber-200',
             text: 'text-amber-800',
-            badgeBg: 'bg-amber-500/10',
-            badgeBorder: 'border-amber-500/20',
-            badgeText: 'text-amber-400',
-            dotClass: 'bg-amber-400'
+            badgeBg: 'bg-amber-500/12',
+            badgeBorder: 'border-amber-500/30',
+            badgeText: 'text-amber-800 dark:text-amber-300',
+            dotClass: 'bg-amber-500'
           };
         }
         return {
           bg: 'bg-red-50',
           border: 'border-red-200',
           text: 'text-red-800',
-          badgeBg: 'bg-red-500/15',
-          badgeBorder: 'border-red-500/30',
-          badgeText: 'text-red-400',
-          dotClass: 'bg-red-500'
+          badgeBg: 'bg-rose-500/15',
+          badgeBorder: 'border-rose-500/35',
+          badgeText: 'text-rose-700 dark:text-rose-300',
+          dotClass: 'bg-rose-500'
         };
       }
 
@@ -860,7 +1162,7 @@
           ewsCondEl.setAttribute('data-i18n', condKey);
           ewsCondEl.textContent = '( ' + translatedCondition + ' )';
         }
-        if (ewsBadgeEl) ewsBadgeEl.className = 'px-3.5 py-2.5 rounded-xl border flex items-center gap-3 min-h-[48px] ' + colors.badgeBg + ' ' + colors.badgeBorder;
+        if (ewsBadgeEl) ewsBadgeEl.className = 'px-3.5 py-2 rounded-xl border flex items-center gap-3 min-h-[48px] transition-colors ' + colors.badgeBg + ' ' + colors.badgeBorder;
 
         // Vitals metrics (4 physiological parameters)
         var vitals = p.latest_vitals;
@@ -1313,18 +1615,18 @@
           var timeText = r.time_since_submission || justNowText;
 
           html += `
-        <div class="p-3 bg-slate-50/80 hover:bg-slate-50 border border-slate-200/80 rounded-xl transition-all space-y-1.5">
+        <div class="att-req-card p-3.5 bg-slate-50/90 hover:bg-slate-50 border border-slate-200 rounded-xl transition-all space-y-2">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5">
-              <span class="text-xs font-bold text-slate-900">${refPrefix}${r.request_id}</span>
-              <span class="text-[10px] text-slate-400 font-medium">• ${escapeHtml(timeText)}</span>
+              <span class="att-req-title text-xs font-bold text-slate-900">${refPrefix}${r.request_id}</span>
+              <span class="att-muted text-[11px] text-slate-500 font-medium">• ${escapeHtml(timeText)}</span>
             </div>
             <div>${getStatusBadge(r.status)}</div>
           </div>
-          <div class="text-xs font-semibold text-blue-900">
+          <div class="att-req-cat text-xs sm:text-sm font-semibold text-blue-900">
             ${escapeHtml(r.category)}
           </div>
-          ${r.description ? `<p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(r.description)}</p>` : ''}
+          ${r.description ? `<p class="att-req-desc text-xs text-slate-600 leading-relaxed">${escapeHtml(r.description)}</p>` : ''}
           ${staffNoteHtml}
           ${isCancellable ? `<div class="pt-1.5 flex justify-end">${cancelBtnHtml}</div>` : ''}
         </div>
@@ -1407,7 +1709,7 @@
 
       // Centralized 5-second background polling & Live Sync Indicator
       if (window.AutoRefreshManager) {
-        window.AutoRefreshManager.attachIndicator('#attendant-sync-indicator-wrap');
+        windoAuthManager.attachIndicator('#attendant-sync-indicator-wrap');
         pollEverything(false);
         window.AutoRefreshManager.start('attendant_live_view', function () {
           return pollEverything(true);

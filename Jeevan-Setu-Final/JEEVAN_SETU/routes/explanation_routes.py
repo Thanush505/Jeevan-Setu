@@ -16,7 +16,12 @@ from models.decision_model import Decision
 from models.recommendation_model import Recommendation
 from modules.explanation_engine import generate_explanation, format_text_explanation
 from modules.decision_engine import evaluate_decision
-from utils.decorators import permission_required, role_required
+from utils.decorators import (
+    permission_required,
+    role_required,
+    get_current_authenticated_user,
+    authorize_patient_access,
+)
 
 explanation_bp = Blueprint('explanation', __name__)
 
@@ -33,6 +38,11 @@ def explanation_panel(patient_id):
         if request.accept_mimetypes.best == 'application/json' or request.is_json:
             return jsonify({'success': False, 'error': f'Patient #{patient_id} not found'}), 404
         return render_template('Doctor/Doctor_ews_trends/Doctor_ews_trends.html', patient_id=patient_id, explanations=[])
+
+    user = get_current_authenticated_user()
+    is_auth, err_msg = authorize_patient_access(patient, user, allow_command_center=True)
+    if not is_auth:
+        return jsonify({'success': False, 'error': err_msg}), 403
 
     explanations = Explanation.get_by_patient(patient_id)
 
@@ -66,6 +76,13 @@ def get_decision_explanation(decision_id):
     decision = Decision.get_by_id(decision_id)
     if not decision:
         return jsonify({'success': False, 'error': f'Decision #{decision_id} not found'}), 404
+
+    user = get_current_authenticated_user()
+    dec_pid = decision.get('patient_id')
+    dec_patient = Patient.get_by_id(dec_pid) if dec_pid else None
+    is_auth, err_msg = authorize_patient_access(dec_patient, user, allow_command_center=True)
+    if not is_auth:
+        return jsonify({'success': False, 'error': err_msg}), 403
 
     explanations = Explanation.get_by_decision(decision_id)
     
@@ -106,6 +123,11 @@ def get_patient_explanations(patient_id):
     if not patient:
         return jsonify({'success': False, 'error': f'Patient #{patient_id} not found'}), 404
 
+    user = get_current_authenticated_user()
+    is_auth, err_msg = authorize_patient_access(patient, user, allow_command_center=True)
+    if not is_auth:
+        return jsonify({'success': False, 'error': err_msg}), 403
+
     limit = request.args.get('limit', 50, type=int)
     explanations = Explanation.get_by_patient(patient_id, limit=limit)
 
@@ -130,6 +152,11 @@ def get_recommendation_explanation(recommendation_id):
         return jsonify({'success': False, 'error': f'Recommendation #{recommendation_id} not found'}), 404
 
     patient_id = rec.get('patient_id')
+    user = get_current_authenticated_user()
+    patient = Patient.get_by_id(patient_id) if patient_id else None
+    is_auth, err_msg = authorize_patient_access(patient, user, allow_command_center=True)
+    if not is_auth:
+        return jsonify({'success': False, 'error': err_msg}), 403
     vitals = Vitals.get_by_id(rec.get('vital_id')) if rec.get('vital_id') else Vitals.get_latest(patient_id)
 
     exp_info = generate_explanation(
@@ -174,13 +201,18 @@ def generate_custom_explanation():
     recommendation = data.get('recommendation')
     reason = data.get('reason')
 
-    if patient_id and not vitals_data:
+    if patient_id:
         patient = Patient.get_by_id(patient_id)
         if not patient:
             return jsonify({'success': False, 'error': f'Patient #{patient_id} not found'}), 404
-        vitals_data = Vitals.get_latest(patient_id)
+        user = get_current_authenticated_user()
+        is_auth, err_msg = authorize_patient_access(patient, user, allow_command_center=True)
+        if not is_auth:
+            return jsonify({'success': False, 'error': err_msg}), 403
         if not vitals_data:
-            return jsonify({'success': False, 'error': f'No vitals recorded for patient #{patient_id}'}), 404
+            vitals_data = Vitals.get_latest(patient_id)
+            if not vitals_data:
+                return jsonify({'success': False, 'error': f'No vitals recorded for patient #{patient_id}'}), 404
 
     if not recommendation and vitals_data:
         # Evaluate decision rules

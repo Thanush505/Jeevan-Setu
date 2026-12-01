@@ -8,11 +8,29 @@ import time
 import hashlib
 from datetime import datetime, timezone, timedelta
 import jwt
+from flask import current_app, has_app_context
 from config import get_config
 from database.db import db
-from models.user_model import User, hash_pw, verify_pw
+from models.user_model import User, hash_pw, verify_pw, verify_and_upgrade_pw
 from models.audit_log_model import AuditLog
 from utils.validators import validate_password_strength
+
+# Precomputed dummy hash to equalize login timing when username/email does not exist (JS-SEC-016)
+_DUMMY_PW_HASH = hash_pw("JeevanSetu_Dummy_Timing_Equalizer_#2026!")
+
+
+def _get_jwt_settings():
+    """Retrieve active JWT secret, algorithm, and expiration respecting Flask app.config overrides."""
+    cfg = get_config()
+    if has_app_context():
+        secret = current_app.config.get('JWT_SECRET_KEY') or getattr(cfg, 'JWT_SECRET_KEY', '')
+        alg = current_app.config.get('JWT_ALGORITHM') or getattr(cfg, 'JWT_ALGORITHM', 'HS256')
+        exp = int(current_app.config.get('JWT_ACCESS_TOKEN_EXPIRES') or getattr(cfg, 'JWT_ACCESS_TOKEN_EXPIRES', 86400))
+    else:
+        secret = getattr(cfg, 'JWT_SECRET_KEY', '')
+        alg = getattr(cfg, 'JWT_ALGORITHM', 'HS256')
+        exp = int(getattr(cfg, 'JWT_ACCESS_TOKEN_EXPIRES', 86400))
+    return secret, alg, exp
 
 
 class AuthService:
@@ -21,8 +39,8 @@ class AuthService:
     @staticmethod
     def generate_access_token(user, expires_in_seconds=None):
         """Generate a signed JWT access token for a user."""
-        config = get_config()
-        expires_in = expires_in_seconds or config.JWT_ACCESS_TOKEN_EXPIRES
+        jwt_secret, jwt_alg, default_expires = _get_jwt_settings()
+        expires_in = expires_in_seconds or default_expires
         now = datetime.now(timezone.utc)
         jti = uuid.uuid4().hex
 
@@ -42,8 +60,8 @@ class AuthService:
 
         token = jwt.encode(
             payload,
-            config.JWT_SECRET_KEY,
-            algorithm=config.JWT_ALGORITHM
+            jwt_secret,
+            algorithm=jwt_alg
         )
 
         return {
@@ -60,12 +78,12 @@ class AuthService:
         Validate and decode a JWT access token.
         Checks signature, expiration, and checks against the token blacklist.
         """
-        config = get_config()
+        jwt_secret, jwt_alg, _ = _get_jwt_settings()
         try:
             payload = jwt.decode(
                 token,
-                config.JWT_SECRET_KEY,
-                algorithms=[config.JWT_ALGORITHM]
+                jwt_secret,
+                algorithms=[jwt_alg]
             )
 
             # Check if token JTI is blacklisted
@@ -73,7 +91,7 @@ class AuthService:
             if jti and AuthService.is_token_blacklisted(jti):
                 return None, 'Token has been revoked/logged out'
 
-            # Check if user had a password-reset cutoff invalidating prior tokens
+            # Check if user had a password-change/reset cutoff invalidating prior tokens
             sub = payload.get('sub')
             iat_ms = payload.get('iat_ms')
             if iat_ms is None and payload.get('iat') is not None:
@@ -82,7 +100,7 @@ class AuthService:
                 except (TypeError, ValueError):
                     iat_ms = None
             if sub is not None and iat_ms is not None and AuthService.is_token_invalidated_by_password_reset(sub, iat_ms):
-                return None, 'Token invalidated after password reset. Please log in again.'
+                return None, 'Token invalidated after password change or reset. Please log in again.'
 
             return payload, None
         except jwt.ExpiredSignatureError:
@@ -136,39 +154,77 @@ class AuthService:
     def authenticate_credentials(username_or_email, password):
         """
         Authenticate user with username or email and password.
+        Enforces constant-message anti-enumeration (JS-SEC-016) and transparent
+        legacy SHA-256 hash migration (JS-SEC-013).
         Returns: (user_obj, error_message)
         """
         if not username_or_email or not password:
             return None, 'Username/Email and password are required'
 
-        # Look up by username first, then by email
-        user_row = User.get_by_username(username_or_email)
-        if not user_row and username_or_email in ('dr_sharma', 'arjun_mehta', 'dr.mehta'):
-            user_row = User.get_by_username('dr_mehta')
+        identifier = username_or_email.strip()
+        user_row = User.get_by_username(identifier)
         if not user_row:
-            user_row = User.get_by_email(username_or_email)
+            user_row = User.get_by_email(identifier)
 
         if not user_row:
-            return None, 'Invalid credentials'
+            # Verify against dummy hash to prevent timing-based user enumeration
+            verify_pw(password, _DUMMY_PW_HASH)
+            return None, 'Invalid username or password'
 
-        # Check account active status
+        verified, _ = verify_and_upgrade_pw(
+            password,
+            user_row.get('password_hash', ''),
+            user_id=user_row.get('user_id')
+        )
+        if not verified:
+            return None, 'Invalid username or password'
+
+        # Check account active status only after password check, returning uniform error to client
         if not user_row.get('is_active', True):
-            return None, 'Account has been deactivated. Please contact an administrator.'
+            return None, 'Invalid username or password'
 
-        # Verify password hash
-        if not verify_pw(password, user_row.get('password_hash', '')):
-            return None, 'Invalid credentials'
+        role_val = (user_row.get('role') or '').strip().lower()
+        if user_row.get('role_id') == 1 or role_val in ('admin', 'administrator', 'system_admin', 'superadmin'):
+            role_val = 'admin'
+            User.record_admin_login(user_row['user_id'])
 
         user_obj = User(
             user_row['user_id'], user_row['username'], user_row['full_name'],
-            user_row['email'], user_row['role'], user_row.get('department'),
-            user_row.get('is_active', True), user_row.get('role_id')
+            user_row['email'], role_val, user_row.get('department'),
+            user_row.get('is_active', True), user_row.get('role_id'),
+            user_row.get('contact_number'),
+            user_row.get('availability')
         )
         return user_obj, None
 
     @staticmethod
+    def revoke_user_tokens(user_id):
+        """
+        Invalidate all JWT access tokens issued for user_id at or before this timestamp.
+        Uses the existing token_blacklist table (zero schema migration required).
+        """
+        try:
+            uid = int(user_id)
+        except (TypeError, ValueError):
+            return False
+
+        _, _, exp_seconds = _get_jwt_settings()
+        cutoff_ms = int(time.time() * 1000)
+        revocation_jti = f"PW_RESET_BEFORE:{uid}:{cutoff_ms}:{secrets.token_hex(4)}"
+        revocation_expires = datetime.now() + timedelta(seconds=exp_seconds + 60)
+        try:
+            db.execute_query(
+                """INSERT INTO token_blacklist (token_jti, token_type, user_id, expires_at)
+                   VALUES (%s, 'access', %s, %s)""",
+                (revocation_jti, uid, revocation_expires)
+            )
+            return True
+        except Exception:
+            return False
+
+    @staticmethod
     def is_token_invalidated_by_password_reset(user_id, token_iat_ms):
-        """Return True if user reset their password strictly after this token was issued."""
+        """Return True if user changed or reset their password at or after this token was issued."""
         try:
             uid = int(user_id)
         except (TypeError, ValueError):
@@ -186,7 +242,7 @@ class AuthService:
                 if len(parts) >= 3:
                     try:
                         cutoff_ms = int(parts[2])
-                        if int(token_iat_ms) < cutoff_ms:
+                        if int(token_iat_ms) <= cutoff_ms:
                             return True
                     except (TypeError, ValueError):
                         continue
@@ -331,6 +387,10 @@ class AuthService:
             )
             cursor.execute(
                 "UPDATE nurses SET password_hash = %s WHERE user_id = %s",
+                (pw_hash, user_id)
+            )
+            cursor.execute(
+                "UPDATE admins SET password_hash = %s WHERE user_id = %s",
                 (pw_hash, user_id)
             )
 

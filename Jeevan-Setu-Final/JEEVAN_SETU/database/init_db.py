@@ -90,16 +90,30 @@ def insert_default_data(cursor, conn):
                 (name, display, desc)
             )
 
-    # 2. Seed Default Admin
-    cursor.execute("SELECT COUNT(*) FROM users WHERE username = 'admin'")
+    # 2. Seed Initial Admin only if no admin account exists yet (idempotent, env-driven when provided)
+    cursor.execute("SELECT COUNT(*) FROM users WHERE role = 'admin' OR role_id = 1")
     if cursor.fetchone()[0] == 0:
-        pw_hash = hash_pw('admin123')
+        init_admin_user = (os.getenv('INITIAL_ADMIN_USERNAME') or 'admin_js').strip()
+        init_admin_email = (os.getenv('INITIAL_ADMIN_EMAIL') or 'admin@jeevansetu.in').strip()
+        init_admin_name = (os.getenv('INITIAL_ADMIN_NAME') or 'System Administrator').strip()
+        init_admin_pw = os.getenv('INITIAL_ADMIN_PASSWORD') or ''
+        if not init_admin_pw:
+            import secrets
+            init_admin_pw = secrets.token_urlsafe(16)
+            print(f"[INFO] Generated one-time initial admin password for '{init_admin_user}' (set INITIAL_ADMIN_PASSWORD in .env to specify one).")
+        pw_hash = hash_pw(init_admin_pw)
         cursor.execute(
-            """INSERT INTO users (username, password_hash, full_name, email, role, department)
-               VALUES (%s, %s, %s, %s, %s, %s)""",
-            ('admin', pw_hash, 'System Administrator', 'admin@jeevansetu.com', 'admin', 'Administration')
+            """INSERT INTO users (username, password_hash, full_name, email, role, role_id, department)
+               VALUES (%s, %s, %s, %s, 'admin', 1, 'Administration')""",
+            (init_admin_user, pw_hash, init_admin_name, init_admin_email)
         )
-        print("[OK] Default admin user created (username: admin, password: admin123)")
+        new_admin_uid = cursor.lastrowid
+        cursor.execute(
+            """INSERT IGNORE INTO admins (user_id, username, password_hash, full_name, email, admin_level, department, is_active)
+               VALUES (%s, %s, %s, %s, %s, 'super_admin', 'Administration', 1)""",
+            (new_admin_uid, init_admin_user, pw_hash, init_admin_name, init_admin_email)
+        )
+        print(f"[OK] Initial admin user created (username: {init_admin_user})")
 
     # 3. Seed Default Doctor
     cursor.execute("SELECT COUNT(*) FROM users WHERE username = 'doctor'")

@@ -1,30 +1,26 @@
 """
-services/simulator_service.py — Authoritative Backend Telemetry Simulator Service.
+services/simulator_service.py — Isolated Synthetic Sandbox Backend Telemetry Simulator Service.
 
-Provides:
-- Per-patient persistent scenario & progression state stored in MySQL
-  (`simulator_patient_states`, `simulator_scenario_transitions`, `system_settings`)
-- Thread-safe per-patient locking (`RLock`) to prevent concurrent race conditions
-  or duplicate transmissions
-- Continuous gradual vital sign progression without any fixed step cap
-- Single-worker-per-patient background simulation loop (Start / Stop / Step)
-- Direct delegation to the authoritative vitals/EWS/decision pipeline
-  (`services/vitals_ingestion_service.py`)
+Security & Isolation Guarantees (JS-SEC-001):
+- Operates strictly on an in-memory SYNTHETIC SANDBOX patient dataset (`patient_id` 90001–90006,
+  UHIDs `SIM-2026-00001`..`00006`, `is_synthetic=True`).
+- NEVER queries real clinical `patients` rows and NEVER writes to live `vitals`, `ews_scores`,
+  `recommendations`, `alerts`, `notifications`, or `system_settings` tables.
+- Computes local EWS scores and clinical decisions strictly in-memory using the pure functions
+  from `services.ews_service` and `services.decision_service`.
+- Thread-safe per-patient locking (`RLock`) and continuous worker loops run exclusively on
+  sandbox records.
 """
 
-import json
+import copy
 import logging
 import random
 import threading
 import time
 import uuid
 
-from database.db import db
-from models.audit_log_model import AuditLog
-from models.patient_model import Patient
-from models.vitals_model import Vitals
-from services.decision_service import evaluate
-from services.vitals_ingestion_service import ingest_patient_vitals
+from services.decision_service import evaluate, get_risk_level_from_condition
+from services.ews_service import calculate_ews
 
 logger = logging.getLogger(__name__)
 
@@ -70,8 +66,96 @@ PHYS_SAFETY_BOUNDS = {
     'temp': (34.0, 42.0),
 }
 
+SYNTHETIC_PATIENTS = (
+    {
+        'patient_id': 90001,
+        'name': 'Synthetic ICU Case Alpha',
+        'patient_code': 'SIM-2026-00001',
+        'bed_number': 'SIM-ICU-01',
+        'ward_type': 'ICU',
+        'ward_name': 'Sandbox ICU',
+        'age': 54,
+        'gender': 'Male',
+        'assigned_doctor': None,
+        'doctor_name': 'Dr. Sim Intensivist (Sandbox)',
+        'is_synthetic': True,
+        'initial_scenario': 'STABLE',
+    },
+    {
+        'patient_id': 90002,
+        'name': 'Synthetic ICU Case Beta',
+        'patient_code': 'SIM-2026-00002',
+        'bed_number': 'SIM-ICU-02',
+        'ward_type': 'ICU',
+        'ward_name': 'Sandbox ICU',
+        'age': 63,
+        'gender': 'Female',
+        'assigned_doctor': None,
+        'doctor_name': 'Dr. Sim Pulmonologist (Sandbox)',
+        'is_synthetic': True,
+        'initial_scenario': 'MODERATE',
+    },
+    {
+        'patient_id': 90003,
+        'name': 'Synthetic ICU Case Gamma',
+        'patient_code': 'SIM-2026-00003',
+        'bed_number': 'SIM-ICU-03',
+        'ward_type': 'ICU',
+        'ward_name': 'Sandbox ICU',
+        'age': 47,
+        'gender': 'Male',
+        'assigned_doctor': None,
+        'doctor_name': 'Dr. Sim Intensivist (Sandbox)',
+        'is_synthetic': True,
+        'initial_scenario': 'CRITICAL',
+    },
+    {
+        'patient_id': 90004,
+        'name': 'Synthetic HDU Case Delta',
+        'patient_code': 'SIM-2026-00004',
+        'bed_number': 'SIM-HDU-01',
+        'ward_type': 'HDU',
+        'ward_name': 'Sandbox HDU',
+        'age': 39,
+        'gender': 'Female',
+        'assigned_doctor': None,
+        'doctor_name': 'Dr. Sim Cardiologist (Sandbox)',
+        'is_synthetic': True,
+        'initial_scenario': 'STABLE',
+    },
+    {
+        'patient_id': 90005,
+        'name': 'Synthetic HDU Case Epsilon',
+        'patient_code': 'SIM-2026-00005',
+        'bed_number': 'SIM-HDU-02',
+        'ward_type': 'HDU',
+        'ward_name': 'Sandbox HDU',
+        'age': 71,
+        'gender': 'Male',
+        'assigned_doctor': None,
+        'doctor_name': 'Dr. Sim Pulmonologist (Sandbox)',
+        'is_synthetic': True,
+        'initial_scenario': 'RECOVERY',
+    },
+    {
+        'patient_id': 90006,
+        'name': 'Synthetic ICU Case Zeta',
+        'patient_code': 'SIM-2026-00006',
+        'bed_number': 'SIM-ICU-04',
+        'ward_type': 'ICU',
+        'ward_name': 'Sandbox ICU',
+        'age': 58,
+        'gender': 'Other',
+        'assigned_doctor': None,
+        'doctor_name': 'Unassigned',
+        'is_synthetic': True,
+        'initial_scenario': 'STABLE',
+    },
+)
+
 
 def normalize_scenario(name):
+    """Normalize supported telemetry simulation scenario labels."""
     if not name:
         return 'STABLE'
     s = str(name).strip().upper()
@@ -84,20 +168,86 @@ def _clamp(val, low, high):
     return max(low, min(high, val))
 
 
-def _setting_key(patient_id):
-    return f'sim_p_{int(patient_id)}'
-
-
 class TelemetrySimulatorService:
-    """Thread-safe singleton simulator managing per-patient states and workers."""
+    """Thread-safe singleton simulator managing isolated synthetic patients and in-memory telemetry."""
 
     def __init__(self):
         self._global_lock = threading.Lock()
         self._patient_locks = {}
         self._workers = {}
         self._active_tokens = {}
-        self._runtime_cache = {}
         self._manual_targets = {}
+        self._vital_seq = 900000
+        self._ews_seq = 950000
+        self._trans_seq = 800000
+        self._sandbox_patients = {}
+        self._sandbox_states = {}
+        self._sandbox_transitions = {}
+        self._init_sandbox()
+
+    def _init_sandbox(self):
+        """Initialize the in-memory synthetic patients without touching any clinical DB table."""
+        now_ts = time.strftime('%Y-%m-%d %H:%M:%S')
+        for template in SYNTHETIC_PATIENTS:
+            pid = int(template['patient_id'])
+            scen = normalize_scenario(template.get('initial_scenario', 'STABLE'))
+            tgt = SCENARIO_PROFILES.get(scen, SCENARIO_PROFILES['STABLE'])['target']
+
+            patient_rec = copy.deepcopy(template)
+            self._sandbox_patients[pid] = patient_rec
+            self._sandbox_transitions[pid] = []
+
+            self._vital_seq += 1
+            self._ews_seq += 1
+            vid = self._vital_seq
+            eid = self._ews_seq
+            ews_res = calculate_ews(tgt['rr'], tgt['hr'], tgt['sbp'], tgt['temp'])
+            total_score = int(ews_res['total_score'])
+            dec = evaluate(total_score)
+            risk_level = get_risk_level_from_condition(dec['condition'])
+
+            self._sandbox_states[pid] = {
+                'current_scenario': scen,
+                'previous_scenario': None,
+                'from_scenario': scen,
+                'transition_status': 'ACTIVE',
+                'last_transition_time': None,
+                'run': 0,
+                'ms': 5000,
+                'prog': 0,
+                'hr': tgt['hr'],
+                'rr': tgt['rr'],
+                'sbp': tgt['sbp'],
+                't': tgt['temp'],
+                'k': 0,
+                'latest_vital': {
+                    'vital_id': vid,
+                    'patient_id': pid,
+                    'heart_rate': tgt['hr'],
+                    'respiratory_rate': tgt['rr'],
+                    'systolic_bp': tgt['sbp'],
+                    'blood_pressure_sys': tgt['sbp'],
+                    'temperature': tgt['temp'],
+                    'ews_score': total_score,
+                    'recorded_at': now_ts,
+                    'source': 'SYNTHETIC_SANDBOX',
+                },
+                'latest_ews': {
+                    'ews_id': eid,
+                    'patient_id': pid,
+                    'vital_id': vid,
+                    'hr_score': int(ews_res['heart_rate_score']),
+                    'bp_score': int(ews_res['systolic_bp_score']),
+                    'rr_score': int(ews_res['respiratory_rate_score']),
+                    'temp_score': int(ews_res['temperature_score']),
+                    'total_score': total_score,
+                    'risk_level': risk_level,
+                    'calculated_at': now_ts,
+                },
+                'condition': dec['condition'],
+                'recommendation': dec['recommendation'],
+                'history': [],
+            }
 
     def _get_lock(self, patient_id):
         pid = int(patient_id)
@@ -106,100 +256,95 @@ class TelemetrySimulatorService:
                 self._patient_locks[pid] = threading.RLock()
             return self._patient_locks[pid]
 
-    def _load_persisted_runtime(self, patient_id):
-        pid = int(patient_id)
-        row = db.execute_query(
-            "SELECT setting_value FROM system_settings WHERE setting_key = %s",
-            (_setting_key(pid),),
-            fetch='one',
-        )
-        if row and row.get('setting_value'):
-            try:
-                data = json.loads(row['setting_value'])
-                if isinstance(data, dict):
-                    return data
-            except Exception:
-                pass
-        return None
+    def get_sandbox_patient(self, patient_id):
+        """Return a shallow copy of the synthetic patient record or None."""
+        try:
+            pid = int(patient_id)
+        except (ValueError, TypeError):
+            return None
+        rec = self._sandbox_patients.get(pid)
+        return dict(rec) if rec else None
 
-    def _save_persisted_runtime(self, patient_id, state):
-        pid = int(patient_id)
-        payload = {
-            'run': 1 if state.get('run') else 0,
-            'ms': max(500, int(state.get('ms') or 5000)),
-            'prog': 1 if state.get('prog') else 0,
-            'from': normalize_scenario(state.get('from') or 'STABLE'),
-            'hr': round(float(state.get('hr', 74.0)), 1),
-            'rr': round(float(state.get('rr', 16.0)), 1),
-            'sbp': round(float(state.get('sbp', 120.0)), 1),
-            't': round(float(state.get('t', 36.8)), 1),
-            'k': int(state.get('k', 0)),
-        }
-        val_str = json.dumps(payload, separators=(',', ':'))
-        if len(val_str) > 250:
-            # Keep compact inside VARCHAR(255)
-            val_str = json.dumps({
-                'run': payload['run'],
-                'ms': payload['ms'],
-                'prog': payload['prog'],
-                'from': payload['from'][:12],
-                'hr': payload['hr'],
-                'rr': payload['rr'],
-                'sbp': payload['sbp'],
-                't': payload['t'],
-                'k': payload['k'],
-            }, separators=(',', ':'))
+    def list_sandbox_patients(self, limit=100):
+        """List all synthetic sandbox patients enriched with current in-memory vitals/EWS."""
+        items = []
+        synthetic_pids = [
+            pid for pid in sorted(self._sandbox_patients.keys())
+            if self._sandbox_patients[pid].get('is_synthetic', True)
+        ]
+        for pid in synthetic_pids[:max(1, min(int(limit or 100), 200))]:
+            p = dict(self._sandbox_patients[pid])
+            with self._get_lock(pid):
+                st = self._sandbox_states[pid]
+                lat_v = dict(st['latest_vital'])
+                lat_e = dict(st['latest_ews'])
+                p.update({
+                    'ews_score': lat_e['total_score'],
+                    'condition': st['condition'],
+                    'recommendation': st['recommendation'],
+                    'vital_id': lat_v['vital_id'],
+                    'latest_vitals': {
+                        'heart_rate': lat_v['heart_rate'],
+                        'respiratory_rate': lat_v['respiratory_rate'],
+                        'systolic_bp': lat_v['systolic_bp'],
+                        'temperature': lat_v['temperature'],
+                        'recorded_at': lat_v['recorded_at'],
+                    },
+                    'is_synthetic': True,
+                    'sandbox_mode': True,
+                })
+            items.append(p)
+        return items
 
-        db.execute_query(
-            """INSERT INTO system_settings (setting_key, setting_value, updated_by_name)
-               VALUES (%s, %s, 'Telemetry Simulator')
-               ON DUPLICATE KEY UPDATE
-               setting_value = VALUES(setting_value),
-               updated_by_name = 'Telemetry Simulator'""",
-            (_setting_key(pid), val_str),
-        )
-        self._runtime_cache[pid] = dict(payload)
-        return payload
+    def get_readback_snapshot(self, patient_id):
+        """Return synthetic read-back snapshot matching simulator_engine.js contract."""
+        state = self.get_patient_full_state(patient_id)
+        if not state:
+            return None
+        with self._get_lock(int(patient_id)):
+            st = self._sandbox_states[int(patient_id)]
+            lat_e = st.get('latest_ews') or {}
+            return {
+                'patient_id': state['patient_id'],
+                'latest_vitals': state.get('latest_vitals'),
+                'vital_id': state.get('vital_id'),
+                'ews_id': state.get('ews_id'),
+                'ews_vital_id': lat_e.get('vital_id'),
+                'total_score': state.get('total_score'),
+                'condition': state.get('condition'),
+                'recommendation': state.get('recommendation'),
+                'recorded_at': state.get('recorded_at'),
+                'is_synthetic': bool(state.get('is_synthetic', False)),
+            }
 
-    def _get_or_init_runtime(self, patient_id, db_scenario=None):
-        pid = int(patient_id)
+    def get_ews_verify_snapshot(self, patient_id):
+        """Return in-memory vitals + EWS relationship verification snapshot."""
+        try:
+            pid = int(patient_id)
+        except (ValueError, TypeError):
+            return None
+        patient = self._ensure_patient_registered(pid)
+        if not patient:
+            return None
         with self._get_lock(pid):
-            if db_scenario is None:
-                st_row = db.execute_query(
-                    "SELECT current_scenario, previous_scenario FROM simulator_patient_states WHERE patient_id = %s",
-                    (pid,),
-                    fetch='one',
-                )
-                db_scenario = normalize_scenario(st_row['current_scenario']) if st_row else 'STABLE'
-            else:
-                db_scenario = normalize_scenario(db_scenario)
+            st = self._sandbox_states[pid]
+            return {
+                'vitals': dict(st['latest_vital']) if st.get('latest_vital') else None,
+                'ews': dict(st['latest_ews']) if st.get('latest_ews') else None,
+                'is_synthetic': bool(patient.get('is_synthetic', False)),
+            }
 
-            rt = self._load_persisted_runtime(pid)
-            if rt is None:
-                latest = Vitals.get_latest(pid)
-                if latest and latest.get('heart_rate') is not None:
-                    hr = float(latest['heart_rate'])
-                    rr = float(latest.get('respiratory_rate') or 16.0)
-                    sbp = float(latest.get('blood_pressure_sys') or 120.0)
-                    temp = float(latest.get('temperature') or 36.8)
-                else:
-                    tgt = SCENARIO_PROFILES.get(db_scenario, SCENARIO_PROFILES['STABLE'])['target']
-                    hr, rr, sbp, temp = tgt['hr'], tgt['rr'], tgt['sbp'], tgt['temp']
-                rt = {
-                    'run': 0,
-                    'ms': 5000,
-                    'prog': 0,
-                    'from': db_scenario,
-                    'hr': round(hr, 1),
-                    'rr': round(rr, 1),
-                    'sbp': round(sbp, 1),
-                    't': round(temp, 1),
-                    'k': 0,
-                }
-                self._save_persisted_runtime(pid, rt)
-            else:
-                self._runtime_cache[pid] = dict(rt)
-            return dict(rt), db_scenario
+    def get_patient_transitions(self, patient_id, limit=50):
+        """Return in-memory transition history for a patient."""
+        try:
+            pid = int(patient_id)
+        except (ValueError, TypeError):
+            return []
+        if not self._ensure_patient_registered(pid):
+            return None
+        with self._get_lock(pid):
+            rows = list(self._sandbox_transitions.get(pid, []))
+        return rows[:max(1, min(int(limit or 50), 200))]
 
     def _get_target_for(self, patient_id, scenario):
         scen = normalize_scenario(scenario)
@@ -223,7 +368,6 @@ class TelemetrySimulatorService:
         }
 
         is_progressing = bool(rt.get('prog'))
-        # Check if still meaningfully away from target scenario profile
         diffs = {
             'hr': target['hr'] - cur['hr'],
             'rr': target['rr'] - cur['rr'],
@@ -236,7 +380,6 @@ class TelemetrySimulatorService:
 
         new_vals = {}
         if is_progressing or far_from_target:
-            # Smooth continuous step-rate progression toward target without premature target-range clamping
             for k in ('hr', 'rr', 'sbp', 'temp'):
                 d = diffs[k]
                 max_delta = steps[k]
@@ -251,7 +394,6 @@ class TelemetrySimulatorService:
 
             still_progressing = any(abs(target[k] - new_vals[k]) > tolerances[k] for k in ('hr', 'rr', 'sbp', 'temp'))
         else:
-            # Steady realistic fluctuation inside target scenario profile indefinitely
             for k in ('hr', 'rr', 'sbp', 'temp'):
                 d = target[k] - cur[k]
                 pull = d * 0.25
@@ -268,210 +410,147 @@ class TelemetrySimulatorService:
         rt['k'] = int(rt.get('k', 0)) + 1
         return new_vals, rt
 
+    def sync_db_patients(self, db_patients):
+        """
+        Register or refresh real database patient identities in the simulator's in-memory
+        registry so telemetry simulation runs on real patient IDs without ever writing
+        simulated vitals to live clinical database tables.
+        """
+        synced = []
+        for p in (db_patients or []):
+            try:
+                pid = int(p.get('patient_id'))
+            except (TypeError, ValueError):
+                continue
+            p_rec = {
+                'patient_id': pid,
+                'patient_code': p.get('patient_code') or f'UHID-2026-{pid:05d}',
+                'name': p.get('name') or f'Patient #{pid}',
+                'age': p.get('age'),
+                'gender': p.get('gender'),
+                'ward_type': p.get('ward_type') or 'ICU',
+                'bed_number': p.get('bed_number') or 'Unassigned',
+                'doctor_name': p.get('doctor_name') or 'Unassigned',
+                'ews_score': int(p.get('ews_score') or 0),
+                'status': p.get('status') or 'admitted',
+                'is_synthetic': False,
+                'simulation_only': True,
+            }
+            self._sandbox_patients[pid] = p_rec
+            if pid not in self._sandbox_states:
+                self._sandbox_states[pid] = {
+                    'patient_id': pid,
+                    'current_scenario': 'STABLE',
+                    'previous_scenario': None,
+                    'from_scenario': 'STABLE',
+                    'transition_status': 'ACTIVE',
+                    'last_transition_time': None,
+                    'run': False,
+                    'ms': 5000,
+                    'prog': False,
+                    'k': 0,
+                    'hr': 76.0,
+                    'rr': 16.0,
+                    'sbp': 118.0,
+                    't': 36.8,
+                    'latest_vital': None,
+                    'latest_ews': None,
+                    'condition': 'Stable',
+                    'recommendation': 'Continue Routine Monitoring',
+                }
+            synced.append(dict(p_rec))
+        return synced
+
+    def _ensure_patient_registered(self, pid):
+        """Return registered patient metadata, lazily loading real DB patient (<90000) if needed."""
+        if pid in self._sandbox_patients:
+            return self._sandbox_patients[pid]
+        if pid < 90000:
+            try:
+                from models.patient_model import Patient
+                row = Patient.get_by_id(pid)
+                if row:
+                    self.sync_db_patients([row])
+                    return self._sandbox_patients.get(pid)
+            except Exception:
+                pass
+        return None
+
     def get_patient_full_state(self, patient_id):
-        pid = int(patient_id)
-        patient = Patient.get_by_id(pid)
+        try:
+            pid = int(patient_id)
+        except (ValueError, TypeError):
+            return None
+        patient = self._ensure_patient_registered(pid)
         if not patient:
             return None
 
         with self._get_lock(pid):
-            st_row = db.execute_query(
-                """SELECT current_scenario, previous_scenario, transition_status, last_transition_time
-                   FROM simulator_patient_states WHERE patient_id = %s""",
-                (pid,),
-                fetch='one',
-            )
-            curr_scen = normalize_scenario(st_row['current_scenario']) if st_row else 'STABLE'
-            prev_scen = normalize_scenario(st_row['previous_scenario']) if (st_row and st_row.get('previous_scenario')) else None
-            rt, _ = self._get_or_init_runtime(pid, curr_scen)
-
+            st = self._sandbox_states[pid]
             worker = self._workers.get(pid)
             worker_alive = bool(worker and worker['thread'].is_alive())
-            is_running = bool(rt.get('run')) and worker_alive
-
-            # Query latest vitals + EWS synchronously from DB
-            latest = Vitals.get_latest(pid)
-            latest_vitals = None
-            total_score = None
-            condition = None
-            recommendation = None
-            vital_id = None
-            ews_id = None
-            recorded_at = None
-
-            if latest:
-                vital_id = latest.get('vital_id')
-                recorded_at = str(latest['recorded_at']) if latest.get('recorded_at') else None
-                latest_vitals = {
-                    'heart_rate': latest.get('heart_rate'),
-                    'respiratory_rate': latest.get('respiratory_rate'),
-                    'systolic_bp': latest.get('blood_pressure_sys'),
-                    'temperature': latest.get('temperature'),
-                }
-                ews_row = db.execute_query(
-                    "SELECT ews_id, total_score FROM ews_scores WHERE vital_id = %s ORDER BY ews_id DESC LIMIT 1",
-                    (vital_id,),
-                    fetch='one',
-                )
-                ews_id = ews_row.get('ews_id') if ews_row else None
-                total_score = ews_row['total_score'] if ews_row else latest.get('ews_score', 0)
-                dec = evaluate(total_score or 0)
-                condition = dec['condition']
-                recommendation = dec['recommendation']
+            lat_v = st.get('latest_vital') or {}
+            lat_e = st.get('latest_ews') or {}
 
             return {
                 'patient_id': pid,
                 'name': patient.get('name'),
                 'patient_code': patient.get('patient_code'),
                 'bed_number': patient.get('bed_number'),
-                'current_scenario': curr_scen,
-                'previous_scenario': prev_scen,
-                'from_scenario': rt.get('from') or prev_scen or curr_scen,
-                'transition_status': st_row.get('transition_status', 'ACTIVE') if st_row else 'ACTIVE',
-                'last_transition_time': str(st_row['last_transition_time']) if (st_row and st_row.get('last_transition_time')) else None,
-                'is_running': bool(rt.get('run')),
+                'doctor_name': patient.get('doctor_name'),
+                'is_synthetic': bool(patient.get('is_synthetic', False)),
+                'sandbox_mode': True,
+                'current_scenario': st['current_scenario'],
+                'previous_scenario': st.get('previous_scenario'),
+                'from_scenario': st.get('from_scenario') or st.get('previous_scenario') or st['current_scenario'],
+                'transition_status': st.get('transition_status', 'ACTIVE'),
+                'last_transition_time': st.get('last_transition_time'),
+                'is_running': bool(st.get('run')),
                 'worker_alive': worker_alive,
-                'sampling_interval_ms': int(rt.get('ms') or 5000),
-                'progression_phase': 'PROGRESSING' if rt.get('prog') else 'STEADY',
-                'step_count': int(rt.get('k', 0)),
+                'sampling_interval_ms': int(st.get('ms') or 5000),
+                'progression_phase': 'PROGRESSING' if st.get('prog') else 'STEADY',
+                'step_count': int(st.get('k', 0)),
                 'current_vitals': {
-                    'heart_rate': rt.get('hr'),
-                    'respiratory_rate': rt.get('rr'),
-                    'systolic_bp': rt.get('sbp'),
-                    'temperature': rt.get('t'),
+                    'heart_rate': st.get('hr'),
+                    'respiratory_rate': st.get('rr'),
+                    'systolic_bp': st.get('sbp'),
+                    'temperature': st.get('t'),
                 },
-                'latest_vitals': latest_vitals,
-                'vital_id': vital_id,
-                'ews_id': ews_id,
-                'total_score': total_score,
-                'condition': condition,
-                'recommendation': recommendation,
-                'recorded_at': recorded_at,
+                'latest_vitals': {
+                    'heart_rate': lat_v.get('heart_rate'),
+                    'respiratory_rate': lat_v.get('respiratory_rate'),
+                    'systolic_bp': lat_v.get('systolic_bp'),
+                    'temperature': lat_v.get('temperature'),
+                } if lat_v else None,
+                'vital_id': lat_v.get('vital_id'),
+                'ews_id': lat_e.get('ews_id'),
+                'total_score': lat_e.get('total_score'),
+                'condition': st.get('condition'),
+                'recommendation': st.get('recommendation'),
+                'recorded_at': lat_v.get('recorded_at'),
             }
 
     def get_all_admitted_states(self):
-        rows = db.execute_query(
-            """SELECT p.patient_id, p.name, p.patient_code, p.bed_number, p.status,
-                      COALESCE(s.current_scenario, 'STABLE') as current_scenario,
-                      s.previous_scenario,
-                      s.transition_status,
-                      s.last_transition_time
-               FROM patients p
-               LEFT JOIN simulator_patient_states s ON p.patient_id = s.patient_id
-               WHERE p.status = 'admitted'
-               ORDER BY p.patient_id ASC""",
-            fetch=True,
-        ) or []
-
-        # Batch fetch latest runtime settings for fast response
-        rt_rows = db.execute_query(
-            "SELECT setting_key, setting_value FROM system_settings WHERE setting_key LIKE 'sim_p_%'",
-            fetch=True,
-        ) or []
-        rt_map = {}
-        for r in rt_rows:
-            k = r.get('setting_key', '')
-            if k.startswith('sim_p_'):
-                try:
-                    pid_k = int(k[6:])
-                    rt_map[pid_k] = json.loads(r['setting_value'])
-                except Exception:
-                    pass
-
-        # Batch fetch latest vital + EWS per patient
-        latest_rows = db.execute_query(
-            """SELECT v.patient_id, v.vital_id, v.heart_rate, v.blood_pressure_sys,
-                      v.respiratory_rate, v.temperature, v.ews_score, v.recorded_at,
-                      e.ews_id, e.total_score
-               FROM vitals v
-               INNER JOIN (
-                   SELECT patient_id, MAX(vital_id) AS max_vid
-                   FROM vitals
-                   GROUP BY patient_id
-               ) mv ON v.vital_id = mv.max_vid
-               LEFT JOIN ews_scores e ON e.vital_id = v.vital_id""",
-            fetch=True,
-        ) or []
-        latest_map = {int(r['patient_id']): r for r in latest_rows}
-
         states = {}
-        for r in rows:
-            pid = int(r['patient_id'])
-            scen = normalize_scenario(r['current_scenario'])
-            prev = normalize_scenario(r['previous_scenario']) if r.get('previous_scenario') else None
-            rt = rt_map.get(pid)
-            lat = latest_map.get(pid)
-
-            if rt is None:
-                if lat and lat.get('heart_rate') is not None:
-                    hr = float(lat['heart_rate'])
-                    rr = float(lat.get('respiratory_rate') or 16.0)
-                    sbp = float(lat.get('blood_pressure_sys') or 120.0)
-                    temp = float(lat.get('temperature') or 36.8)
-                else:
-                    tgt = SCENARIO_PROFILES.get(scen, SCENARIO_PROFILES['STABLE'])['target']
-                    hr, rr, sbp, temp = tgt['hr'], tgt['rr'], tgt['sbp'], tgt['temp']
-                rt = {'run': 0, 'ms': 5000, 'prog': 0, 'from': scen, 'hr': hr, 'rr': rr, 'sbp': sbp, 't': temp, 'k': 0}
-
-            total_score = None
-            condition = None
-            recommendation = None
-            latest_vitals = None
-            if lat:
-                total_score = lat['total_score'] if lat.get('total_score') is not None else (lat.get('ews_score') or 0)
-                dec = evaluate(total_score)
-                condition = dec['condition']
-                recommendation = dec['recommendation']
-                latest_vitals = {
-                    'heart_rate': lat.get('heart_rate'),
-                    'respiratory_rate': lat.get('respiratory_rate'),
-                    'systolic_bp': lat.get('blood_pressure_sys'),
-                    'temperature': lat.get('temperature'),
-                }
-
-            worker = self._workers.get(pid)
-            worker_alive = bool(worker and worker['thread'].is_alive())
-
-            states[str(pid)] = {
-                'patient_id': pid,
-                'name': r['name'],
-                'patient_code': r.get('patient_code'),
-                'bed_number': r.get('bed_number'),
-                'current_scenario': scen,
-                'previous_scenario': prev,
-                'from_scenario': rt.get('from') or prev or scen,
-                'transition_status': r.get('transition_status') or 'ACTIVE',
-                'last_transition_time': str(r['last_transition_time']) if r.get('last_transition_time') else None,
-                'is_running': bool(rt.get('run')),
-                'worker_alive': worker_alive,
-                'sampling_interval_ms': int(rt.get('ms') or 5000),
-                'progression_phase': 'PROGRESSING' if rt.get('prog') else 'STEADY',
-                'step_count': int(rt.get('k', 0)),
-                'current_vitals': {
-                    'heart_rate': rt.get('hr'),
-                    'respiratory_rate': rt.get('rr'),
-                    'systolic_bp': rt.get('sbp'),
-                    'temperature': rt.get('t'),
-                },
-                'latest_vitals': latest_vitals,
-                'vital_id': lat.get('vital_id') if lat else None,
-                'ews_id': lat.get('ews_id') if lat else None,
-                'total_score': total_score,
-                'condition': condition,
-                'recommendation': recommendation,
-                'recorded_at': str(lat['recorded_at']) if (lat and lat.get('recorded_at')) else None,
-            }
+        for pid in sorted(self._sandbox_patients.keys()):
+            st = self.get_patient_full_state(pid)
+            if st:
+                states[str(pid)] = st
         return states
 
     def transition_scenario(self, patient_id, target_scenario, from_scenario=None,
                             allow_source_reset=False, submit_immediate=False,
                             manual_values=None, reason='Interactive test scenario transition',
-                            user_id=None, user_role='DEVELOPER_TESTER', user_name='Developer Tester',
+                            user_id=None, user_role='ADMIN', user_name='Administrator',
                             ip_address=None):
-        pid = int(patient_id)
-        patient = Patient.get_by_id(pid)
+        try:
+            pid = int(patient_id)
+        except (ValueError, TypeError):
+            return {'success': False, 'status_code': 400, 'error': 'Invalid patient_id'}
+
+        patient = self._ensure_patient_registered(pid)
         if not patient:
-            return {'success': False, 'status_code': 404, 'error': f'Patient ID {pid} does not exist in the database.'}
+            return {'success': False, 'status_code': 404, 'error': f'Patient ID {pid} does not exist in simulator.'}
 
         target = normalize_scenario(target_scenario)
         if target not in SUPPORTED_SCENARIOS:
@@ -490,12 +569,8 @@ class TelemetrySimulatorService:
             }
 
         with self._get_lock(pid):
-            curr_state = db.execute_query(
-                "SELECT * FROM simulator_patient_states WHERE patient_id = %s",
-                (pid,),
-                fetch='one',
-            )
-            db_source = normalize_scenario(curr_state['current_scenario']) if curr_state else 'STABLE'
+            st = self._sandbox_states[pid]
+            db_source = normalize_scenario(st['current_scenario'])
 
             if req_from:
                 if req_from == target:
@@ -511,14 +586,11 @@ class TelemetrySimulatorService:
                         'error': f'From scenario mismatch: patient is currently in {db_source}, not {req_from}.',
                     }
 
-            rt, _ = self._get_or_init_runtime(pid, db_source)
-
-            # Check duplicate no-op when caller did not override source baseline
             if (not req_from or (req_from == db_source)) and db_source == target:
                 return {
                     'success': True,
                     'status_code': 200,
-                    'message': f'Patient {pid} is already in scenario "{target}".',
+                    'message': f'Synthetic patient {pid} is already in scenario "{target}".',
                     'data': {
                         'patient_id': pid,
                         'source_scenario': db_source,
@@ -526,51 +598,22 @@ class TelemetrySimulatorService:
                         'current_scenario': target,
                         'transition_status': 'ACTIVE',
                         'is_noop': True,
-                        'progression_phase': 'PROGRESSING' if rt.get('prog') else 'STEADY',
-                        'step_count': int(rt.get('k', 0)),
+                        'is_synthetic': bool(self._sandbox_patients.get(pid, {}).get('is_synthetic', False)),
+                        'progression_phase': 'PROGRESSING' if st.get('prog') else 'STEADY',
+                        'step_count': int(st.get('k', 0)),
                         'timestamp': time.strftime('%Y-%m-%d %H:%M:%S'),
                     },
                 }
 
             now_ts = time.strftime('%Y-%m-%d %H:%M:%S')
-
-            # Explicit From baseline alignment when user requested a different starting scenario
             if req_from and req_from != db_source and allow_source_reset:
                 from_prof = SCENARIO_PROFILES.get(req_from, SCENARIO_PROFILES['STABLE'])['target']
-                rt['hr'] = from_prof['hr']
-                rt['rr'] = from_prof['rr']
-                rt['sbp'] = from_prof['sbp']
-                rt['t'] = from_prof['temp']
-                rt['from'] = req_from
+                st['hr'] = from_prof['hr']
+                st['rr'] = from_prof['rr']
+                st['sbp'] = from_prof['sbp']
+                st['t'] = from_prof['temp']
+                st['from_scenario'] = req_from
                 effective_source = req_from
-
-                # Record explicit baseline alignment in simulator_scenario_transitions
-                db.execute_query(
-                    """INSERT INTO simulator_patient_states
-                       (patient_id, current_scenario, previous_scenario, transition_status, last_transition_time, updated_by)
-                       VALUES (%s, %s, %s, 'ACTIVE', %s, %s)
-                       ON DUPLICATE KEY UPDATE
-                       previous_scenario = VALUES(previous_scenario),
-                       current_scenario = VALUES(current_scenario),
-                       transition_status = 'ACTIVE',
-                       last_transition_time = VALUES(last_transition_time),
-                       updated_by = VALUES(updated_by)""",
-                    (pid, req_from, db_source, now_ts, user_id),
-                )
-                db.execute_query(
-                    """INSERT INTO simulator_scenario_transitions
-                       (patient_id, source_scenario, target_scenario, status, transition_time, initiated_by, user_id, metadata)
-                       VALUES (%s, %s, %s, 'SUCCESS', %s, %s, %s, %s)""",
-                    (
-                        pid,
-                        db_source,
-                        req_from,
-                        now_ts,
-                        user_role,
-                        user_id,
-                        json.dumps({'initiated_by': user_name, 'reason': f'Align starting scenario to {req_from}'}),
-                    ),
-                )
             else:
                 effective_source = db_source
 
@@ -582,55 +625,28 @@ class TelemetrySimulatorService:
                     'temp': float(manual_values.get('temperature', 36.8)),
                 }
 
-            meta = {
-                'initiated_by': user_name,
-                'role': user_role,
-                'reason': reason,
-                'client_ip': ip_address,
-            }
+            st['previous_scenario'] = effective_source
+            st['current_scenario'] = target
+            st['from_scenario'] = effective_source
+            st['transition_status'] = 'ACTIVE'
+            st['last_transition_time'] = now_ts
+            st['prog'] = 1
 
-            db.execute_query(
-                """INSERT INTO simulator_patient_states
-                   (patient_id, current_scenario, previous_scenario, transition_status, last_transition_time, updated_by)
-                   VALUES (%s, %s, %s, 'ACTIVE', %s, %s)
-                   ON DUPLICATE KEY UPDATE
-                   previous_scenario = VALUES(previous_scenario),
-                   current_scenario = VALUES(current_scenario),
-                   transition_status = 'ACTIVE',
-                   last_transition_time = VALUES(last_transition_time),
-                   updated_by = VALUES(updated_by)""",
-                (pid, target, effective_source, now_ts, user_id),
-            )
-
-            trans_res = db.execute_query(
-                """INSERT INTO simulator_scenario_transitions
-                   (patient_id, source_scenario, target_scenario, status, transition_time, initiated_by, user_id, metadata)
-                   VALUES (%s, %s, %s, 'SUCCESS', %s, %s, %s, %s)""",
-                (pid, effective_source, target, now_ts, user_role, user_id, json.dumps(meta)),
-            )
-            transition_id = trans_res if isinstance(trans_res, int) else None
-
-            # Start gradual progression from current vitals toward target scenario (NO 5-step limit!)
-            rt['prog'] = 1
-            rt['from'] = effective_source
-            self._save_persisted_runtime(pid, rt)
-
-            try:
-                AuditLog.log(
-                    action='SIMULATOR_SCENARIO_TRANSITION',
-                    user_id=user_id,
-                    entity_type='PATIENT',
-                    entity_id=pid,
-                    old_value={'scenario': effective_source},
-                    new_value={'scenario': target},
-                    ip_address=ip_address,
-                    description=(
-                        f"Transitioned patient {pid} ({patient.get('name', 'Patient')}) "
-                        f"scenario from {effective_source} to {target}"
-                    ),
-                )
-            except Exception:
-                pass
+            self._trans_seq += 1
+            transition_id = self._trans_seq
+            self._sandbox_transitions.setdefault(pid, []).insert(0, {
+                'transition_id': transition_id,
+                'patient_id': pid,
+                'source_scenario': effective_source,
+                'target_scenario': target,
+                'status': 'SUCCESS',
+                'error_message': None,
+                'transition_time': now_ts,
+                'initiated_by': user_role,
+                'user_id': user_id,
+                'metadata': {'initiated_by': user_name, 'reason': reason, 'sandbox': True},
+            })
+            self._sandbox_transitions[pid] = self._sandbox_transitions[pid][:100]
 
             step_result = None
             if submit_immediate:
@@ -638,13 +654,13 @@ class TelemetrySimulatorService:
                     pid,
                     user_id=user_id,
                     ip_address=ip_address,
-                    source='SIMULATOR',
+                    source='SIMULATOR_SANDBOX',
                 )
 
             return {
                 'success': True,
                 'status_code': 200,
-                'message': f'Successfully transitioned patient {pid} from {effective_source} to {target}.',
+                'message': f'Successfully transitioned synthetic patient {pid} from {effective_source} to {target}.',
                 'data': {
                     'patient_id': pid,
                     'source_scenario': effective_source,
@@ -653,42 +669,35 @@ class TelemetrySimulatorService:
                     'from_scenario': effective_source,
                     'transition_id': transition_id,
                     'transition_status': 'ACTIVE',
-                    'progression_phase': 'PROGRESSING' if rt.get('prog') else 'STEADY',
-                    'step_count': int(rt.get('k', 0)),
-                    'is_running': bool(rt.get('run')),
+                    'progression_phase': 'PROGRESSING' if st.get('prog') else 'STEADY',
+                    'step_count': int(st.get('k', 0)),
+                    'is_running': bool(st.get('run')),
+                    'is_synthetic': bool(self._sandbox_patients.get(pid, {}).get('is_synthetic', False)),
                     'step_result': step_result.get('data') if (step_result and step_result.get('success')) else None,
                     'timestamp': now_ts,
                 },
             }
 
-    def step_patient(self, patient_id, user_id=None, ip_address=None, source='SIMULATOR',
+    def step_patient(self, patient_id, user_id=None, ip_address=None, source='SIMULATOR_SANDBOX',
                      manual_values=None, expected_token=None):
-        """
-        Advance one authoritative telemetry reading for a single patient,
-        progressing vitals gradually toward active scenario target (or steady-state drift)
-        and evaluating EWS + recommendations via existing transactional ingestion service.
-        """
-        pid = int(patient_id)
-        patient = Patient.get_by_id(pid)
-        if not patient:
+        """Advance one synthetic telemetry reading purely in memory (never writes to live MySQL clinical tables)."""
+        try:
+            pid = int(patient_id)
+        except (ValueError, TypeError):
+            return {'success': False, 'status_code': 400, 'error': 'Invalid patient ID.'}
+
+        if not self._ensure_patient_registered(pid):
             return {'success': False, 'status_code': 404, 'error': f'Patient ID {pid} not found.'}
 
         with self._get_lock(pid):
-            if expected_token is not None:
-                if self._active_tokens.get(pid) != expected_token:
-                    return {'success': False, 'status_code': 200, 'skipped': True, 'error': 'Worker superseded/stopped'}
+            if expected_token is not None and self._active_tokens.get(pid) != expected_token:
+                return {'success': False, 'status_code': 200, 'skipped': True, 'error': 'Worker superseded/stopped'}
 
-            st_row = db.execute_query(
-                "SELECT current_scenario FROM simulator_patient_states WHERE patient_id = %s",
-                (pid,),
-                fetch='one',
-            )
-            curr_scen = normalize_scenario(st_row['current_scenario']) if st_row else 'STABLE'
-            rt, _ = self._get_or_init_runtime(pid, curr_scen)
-
-            if expected_token is not None and not rt.get('run'):
+            st = self._sandbox_states[pid]
+            if expected_token is not None and not st.get('run'):
                 return {'success': False, 'status_code': 200, 'skipped': True, 'error': 'Simulation stopped'}
 
+            curr_scen = normalize_scenario(st['current_scenario'])
             if manual_values:
                 new_vitals = {
                     'hr': round(float(manual_values['heart_rate']), 1),
@@ -696,71 +705,117 @@ class TelemetrySimulatorService:
                     'sbp': round(float(manual_values['systolic_bp']), 1),
                     'temp': round(float(manual_values['temperature']), 1),
                 }
-                rt['hr'] = new_vitals['hr']
-                rt['rr'] = new_vitals['rr']
-                rt['sbp'] = new_vitals['sbp']
-                rt['t'] = new_vitals['temp']
-                rt['prog'] = 0
-                rt['k'] = int(rt.get('k', 0)) + 1
+                st['hr'] = new_vitals['hr']
+                st['rr'] = new_vitals['rr']
+                st['sbp'] = new_vitals['sbp']
+                st['t'] = new_vitals['temp']
+                st['prog'] = 0
+                st['k'] = int(st.get('k', 0)) + 1
             else:
-                new_vitals, rt = self._compute_next_vitals(pid, rt, curr_scen)
+                new_vitals, _ = self._compute_next_vitals(pid, st, curr_scen)
 
-            self._save_persisted_runtime(pid, rt)
+            now_ts = time.strftime('%Y-%m-%d %H:%M:%S')
+            with self._global_lock:
+                self._vital_seq += 1
+                self._ews_seq += 1
+                vid = self._vital_seq
+                eid = self._ews_seq
 
-            ingested = ingest_patient_vitals(
-                patient=patient,
-                respiratory_rate=new_vitals['rr'],
-                heart_rate=new_vitals['hr'],
-                systolic_bp=new_vitals['sbp'],
-                temperature=new_vitals['temp'],
-                user_id=user_id,
-                ip_address=ip_address,
-                source=source,
-            )
+            ews_res = calculate_ews(new_vitals['rr'], new_vitals['hr'], new_vitals['sbp'], new_vitals['temp'])
+            total_score = int(ews_res['total_score'])
+            dec = evaluate(total_score)
+            risk_level = get_risk_level_from_condition(dec['condition'])
 
-            ingested['current_scenario'] = curr_scen
-            ingested['from_scenario'] = rt.get('from') or curr_scen
-            ingested['progression_phase'] = 'PROGRESSING' if rt.get('prog') else 'STEADY'
-            ingested['step_count'] = int(rt.get('k', 0))
-            ingested['is_running'] = bool(rt.get('run'))
+            st['latest_vital'] = {
+                'vital_id': vid,
+                'patient_id': pid,
+                'heart_rate': new_vitals['hr'],
+                'respiratory_rate': new_vitals['rr'],
+                'systolic_bp': new_vitals['sbp'],
+                'blood_pressure_sys': new_vitals['sbp'],
+                'temperature': new_vitals['temp'],
+                'ews_score': total_score,
+                'recorded_at': now_ts,
+                'source': source,
+            }
+            st['latest_ews'] = {
+                'ews_id': eid,
+                'patient_id': pid,
+                'vital_id': vid,
+                'hr_score': int(ews_res['heart_rate_score']),
+                'bp_score': int(ews_res['systolic_bp_score']),
+                'rr_score': int(ews_res['respiratory_rate_score']),
+                'temp_score': int(ews_res['temperature_score']),
+                'total_score': total_score,
+                'risk_level': risk_level,
+                'calculated_at': now_ts,
+            }
+            st['condition'] = dec['condition']
+            st['recommendation'] = dec['recommendation']
+
+            reading_payload = {
+                'patient_id': pid,
+                'vital_id': vid,
+                'ews_id': eid,
+                'total_score': total_score,
+                'ews_score': total_score,
+                'risk_level': risk_level,
+                'condition': dec['condition'],
+                'recommendation': dec['recommendation'],
+                'recorded_at': now_ts,
+                'latest_vitals': {
+                    'heart_rate': new_vitals['hr'],
+                    'respiratory_rate': new_vitals['rr'],
+                    'systolic_bp': new_vitals['sbp'],
+                    'temperature': new_vitals['temp'],
+                },
+                'current_scenario': curr_scen,
+                'from_scenario': st.get('from_scenario') or curr_scen,
+                'progression_phase': 'PROGRESSING' if st.get('prog') else 'STEADY',
+                'step_count': int(st.get('k', 0)),
+                'is_running': bool(st.get('run')),
+                'is_synthetic': bool(self._sandbox_patients.get(pid, {}).get('is_synthetic', False)),
+                'sandbox_mode': True,
+            }
+
+            st.setdefault('history', []).insert(0, reading_payload)
+            st['history'] = st['history'][:50]
 
             return {
                 'success': True,
                 'status_code': 201,
-                'data': ingested,
+                'data': reading_payload,
             }
 
     def start_patient(self, patient_id, sampling_interval_ms=5000, user_id=None, ip_address=None, spawn_worker=True):
-        """
-        Persistently start continuous simulation for a single patient.
-        Idempotent: repeated Start calls update interval if changed without creating duplicate loops.
-        """
-        pid = int(patient_id)
-        patient = Patient.get_by_id(pid)
-        if not patient:
+        """Start continuous in-memory simulation for a synthetic patient."""
+        try:
+            pid = int(patient_id)
+        except (ValueError, TypeError):
+            return {'success': False, 'status_code': 400, 'error': 'Invalid patient ID.'}
+
+        if not self._ensure_patient_registered(pid):
             return {'success': False, 'status_code': 404, 'error': f'Patient ID {pid} not found.'}
 
         interval_ms = max(500, min(60000, int(sampling_interval_ms or 5000)))
 
         with self._get_lock(pid):
-            rt, curr_scen = self._get_or_init_runtime(pid)
+            st = self._sandbox_states[pid]
             existing_worker = self._workers.get(pid)
-            already_running = bool(rt.get('run')) and bool(existing_worker and existing_worker['thread'].is_alive())
+            already_running = bool(st.get('run')) and bool(existing_worker and existing_worker['thread'].is_alive())
 
-            rt['run'] = 1
-            rt['ms'] = interval_ms
-            self._save_persisted_runtime(pid, rt)
+            st['run'] = 1
+            st['ms'] = interval_ms
 
             if already_running:
                 return {
                     'success': True,
                     'status_code': 200,
                     'already_running': True,
-                    'message': f'Simulation already running for patient {pid}.',
+                    'message': f'Simulation already running for synthetic patient {pid}.',
                     'data': self.get_patient_full_state(pid),
                 }
 
-            # Ensure any dead stale worker handle is cleared cleanly
             if existing_worker:
                 existing_worker['stop_event'].set()
 
@@ -773,7 +828,7 @@ class TelemetrySimulatorService:
                     target=self._patient_worker_loop,
                     args=(pid, token, stop_event, user_id, ip_address),
                     daemon=True,
-                    name=f'sim-patient-{pid}',
+                    name=f'sim-sandbox-{pid}',
                 )
                 self._workers[pid] = {
                     'thread': thread,
@@ -786,134 +841,92 @@ class TelemetrySimulatorService:
                 'success': True,
                 'status_code': 200,
                 'already_running': False,
-                'message': f'Continuous simulation started for patient {pid} (interval {interval_ms} ms).',
+                'message': f'Continuous sandbox simulation started for synthetic patient {pid} (interval {interval_ms} ms).',
                 'data': self.get_patient_full_state(pid),
             }
 
     def _patient_worker_loop(self, patient_id, token, stop_event, user_id=None, ip_address=None):
-        """
-        Continuous per-patient server worker loop.
-        Runs indefinitely at the patient's configured interval until stop_event is set
-        or persistent state `run` becomes 0. No fixed step/reading limit.
-        """
         pid = int(patient_id)
-        logger.info("Started continuous telemetry worker for patient %s (token=%s)", pid, token[:8])
-
+        logger.info("Started sandbox telemetry worker for synthetic patient %s", pid)
         while not stop_event.is_set():
             try:
                 with self._get_lock(pid):
                     if self._active_tokens.get(pid) != token:
                         break
-                    rt, _ = self._get_or_init_runtime(pid)
-                    if not rt.get('run'):
+                    st = self._sandbox_states.get(pid)
+                    if not st or not st.get('run'):
                         break
-                    interval_sec = max(0.5, float(rt.get('ms') or 5000) / 1000.0)
+                    interval_sec = max(0.5, float(st.get('ms') or 5000) / 1000.0)
 
                 res = self.step_patient(
                     pid,
                     user_id=user_id,
                     ip_address=ip_address,
-                    source='SIMULATOR',
+                    source='SIMULATOR_SANDBOX',
                     expected_token=token,
                 )
                 if res.get('skipped'):
                     break
             except Exception as e:
-                logger.exception("Error in telemetry worker for patient %s: %s", pid, e)
+                logger.exception("Error in sandbox telemetry worker for synthetic patient %s: %s", pid, e)
                 interval_sec = 5.0
 
             if stop_event.wait(interval_sec):
                 break
-
-        logger.info("Stopped continuous telemetry worker for patient %s (token=%s)", pid, token[:8])
+        logger.info("Stopped sandbox telemetry worker for synthetic patient %s", pid)
 
     def stop_patient(self, patient_id):
-        """
-        Persistently stop simulation for a single patient without affecting any other patient.
-        Idempotent: safe on repeated Stop calls.
-        """
+        """Stop simulation for a single synthetic patient."""
         pid = int(patient_id)
+        if not self._ensure_patient_registered(pid):
+            return {'success': False, 'status_code': 404, 'error': f'Patient ID {pid} not found.'}
         with self._get_lock(pid):
             worker = self._workers.pop(pid, None)
             already_stopped = worker is None
             if worker:
                 worker['stop_event'].set()
             self._active_tokens.pop(pid, None)
-
-            st_row = db.execute_query(
-                "SELECT current_scenario FROM simulator_patient_states WHERE patient_id = %s",
-                (pid,),
-                fetch='one',
-            )
-            curr_scen = normalize_scenario(st_row['current_scenario']) if st_row else 'STABLE'
-            rt, _ = self._get_or_init_runtime(pid, curr_scen)
-            if rt.get('run'):
+            st = self._sandbox_states[pid]
+            if st.get('run'):
                 already_stopped = False
-            rt['run'] = 0
-            self._save_persisted_runtime(pid, rt)
-
+            st['run'] = 0
             state = self.get_patient_full_state(pid)
             return {
                 'success': True,
                 'status_code': 200,
                 'already_stopped': already_stopped,
-                'message': f'Simulation stopped for patient {pid}.',
+                'message': f'Simulation stopped for synthetic patient {pid}.',
                 'data': state,
             }
 
     def stop_all(self):
-        """Stop all active patient workers and mark all persisted states stopped."""
+        """Stop all active synthetic patient workers cleanly."""
         with self._global_lock:
-            pids = set(self._workers.keys()) | set(self._active_tokens.keys())
-
-        # Also query any DB-persisted running states
-        rt_rows = db.execute_query(
-            "SELECT setting_key FROM system_settings WHERE setting_key LIKE 'sim_p_%'",
-            fetch=True,
-        ) or []
-        for r in rt_rows:
-            k = r.get('setting_key', '')
-            if k.startswith('sim_p_'):
-                try:
-                    pids.add(int(k[6:]))
-                except Exception:
-                    pass
-
+            pids = set(self._workers.keys()) | set(self._active_tokens.keys()) | set(self._sandbox_patients.keys())
+        stopped = 0
         for pid in pids:
-            self.stop_patient(pid)
-        return {'success': True, 'stopped_count': len(pids)}
+            if pid in self._sandbox_patients:
+                self.stop_patient(pid)
+                stopped += 1
+        return {'success': True, 'stopped_count': stopped, 'sandbox_mode': True}
 
     def update_patient_interval(self, patient_id, sampling_interval_ms):
         pid = int(patient_id)
+        if not self._ensure_patient_registered(pid):
+            return {'success': False, 'error': f'Patient ID {pid} not found.'}
         ms = max(500, min(60000, int(sampling_interval_ms or 5000)))
         with self._get_lock(pid):
-            rt, _ = self._get_or_init_runtime(pid)
-            rt['ms'] = ms
-            self._save_persisted_runtime(pid, rt)
-            return {'success': True, 'patient_id': pid, 'sampling_interval_ms': ms}
+            self._sandbox_states[pid]['ms'] = ms
+            return {
+                'success': True,
+                'patient_id': pid,
+                'sampling_interval_ms': ms,
+                'is_synthetic': bool(self._sandbox_patients.get(pid, {}).get('is_synthetic', False)),
+            }
 
     def reconcile_persisted_workers(self):
-        """On server startup, resume any patient simulations persisted as running."""
-        rt_rows = db.execute_query(
-            "SELECT setting_key, setting_value FROM system_settings WHERE setting_key LIKE 'sim_p_%'",
-            fetch=True,
-        ) or []
-        resumed = 0
-        for r in rt_rows:
-            k = r.get('setting_key', '')
-            if not k.startswith('sim_p_'):
-                continue
-            try:
-                pid = int(k[6:])
-                data = json.loads(r['setting_value'])
-                if data.get('run'):
-                    self.start_patient(pid, sampling_interval_ms=data.get('ms', 5000), spawn_worker=True)
-                    resumed += 1
-            except Exception:
-                pass
-        if resumed:
-            logger.info("Reconciled and resumed %d persisted telemetry simulator worker(s).", resumed)
-        return resumed
+        """No-op in sandbox mode: simulator never reads system_settings or auto-starts live workers."""
+        return 0
 
 
 simulator_service = TelemetrySimulatorService()

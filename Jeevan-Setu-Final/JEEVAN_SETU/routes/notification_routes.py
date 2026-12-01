@@ -9,8 +9,16 @@ Endpoints:
 
 from flask import Blueprint, request, jsonify
 from models.notification_model import Notification
+from models.patient_model import Patient
+from models.audit_log_model import AuditLog
 from services.notification_service import NotificationService
-from utils.decorators import permission_required, get_current_authenticated_user
+from utils.decorators import (
+    permission_required,
+    get_current_authenticated_user,
+    authorize_patient_access,
+    is_admin_user,
+)
+from utils.security import get_client_ip
 
 notification_bp = Blueprint('notification', __name__)
 
@@ -119,32 +127,87 @@ def mark_all_notifications_read():
 @notification_bp.route('/trigger', methods=['POST'])
 def trigger_notification_event():
     """
-    Trigger notification event dispatch from backend events.
-    Payload:
-        {
-            "event_type": "CRITICAL_VITAL" | "TRANSFER_READY" | "ESCALATION" | "SYSTEM",
-            "patient_id": 12, (optional)
-            "title": "...",
-            "message": "...",
-            "severity": "CRITICAL" | "WARNING" | "INFO" | "TRANSFER",
-            "parameter": "heart_rate", (optional for vitals)
-            "value": 145,              (optional for vitals)
-            "from_ward": "ICU",        (optional for transfers)
-            "to_ward": "HDU"           (optional for transfers)
-        }
+    Trigger notification event dispatch with strict role & patient authorization (JS-SEC-020):
+    - SYSTEM broadcasts: Admin only.
+    - Patient-linked alerts (CRITICAL_VITAL, TRANSFER_READY, ESCALATION):
+      requires explicit integer patient_id + authorize_patient_access(patient, user);
+      TRANSFER_READY and ESCALATION require Admin or assigned Doctor.
+    - All triggers are audit-logged with actor ID and client IP.
     """
     user = get_current_authenticated_user()
-    if not user or not user.is_authenticated:
+    if not user or not getattr(user, 'is_authenticated', False):
         return jsonify({'success': False, 'error': 'Authentication required'}), 401
+    if not getattr(user, 'is_active', True):
+        return jsonify({'success': False, 'error': 'Account has been deactivated'}), 403
 
     data = request.get_json(silent=True) or {}
-    event_type = str(data.get('event_type') or data.get('type') or 'SYSTEM').upper()
-    patient_id = data.get('patient_id')
-    severity = data.get('severity', 'INFO')
+    event_type = str(data.get('event_type') or data.get('type') or '').strip().upper()
+    if event_type not in ('CRITICAL_VITAL', 'TRANSFER_READY', 'ESCALATION', 'SYSTEM'):
+        return jsonify({
+            'success': False,
+            'error': 'Invalid event_type. Allowed: CRITICAL_VITAL, TRANSFER_READY, ESCALATION, SYSTEM.'
+        }), 400
+
+    severity = str(data.get('severity') or 'INFO').strip().upper()
+    if severity not in ('CRITICAL', 'WARNING', 'INFO', 'TRANSFER', 'HIGH'):
+        return jsonify({
+            'success': False,
+            'error': 'Invalid severity. Allowed: CRITICAL, WARNING, INFO, TRANSFER, HIGH.'
+        }), 400
+
+    user_role = str(getattr(user, 'role', '') or '').strip().lower()
+
+    if event_type == 'SYSTEM':
+        if not is_admin_user(user):
+            return jsonify({
+                'success': False,
+                'error': 'Forbidden: Administrator role is required to trigger SYSTEM broadcasts.'
+            }), 403
+        res = NotificationService.trigger_system_event(
+            title=str(data.get('title') or 'System Notification')[:150],
+            message=str(data.get('message') or 'System operational event triggered')[:500],
+            severity=severity,
+            target_role=data.get('target_role')
+        )
+        AuditLog.log(
+            action='NOTIFICATION_TRIGGERED',
+            user_id=user.id,
+            entity_type='notification',
+            new_value={'event_type': 'SYSTEM', 'severity': severity, 'target_role': data.get('target_role')},
+            ip_address=get_client_ip(request),
+            description=f"Admin {user.username} triggered SYSTEM notification broadcast"
+        )
+        return jsonify({
+            'success': True,
+            'message': f"Notification event '{event_type}' dispatched successfully",
+            'data': res
+        }), 201
+
+    raw_pid = data.get('patient_id')
+    if raw_pid is None or str(raw_pid).strip() == '':
+        return jsonify({'success': False, 'error': 'patient_id is required for patient notification events.'}), 400
+    try:
+        patient_id = int(raw_pid)
+    except (ValueError, TypeError):
+        return jsonify({'success': False, 'error': 'patient_id must be a valid integer.'}), 400
+
+    patient = Patient.get_by_id(patient_id)
+    if not patient:
+        return jsonify({'success': False, 'error': f'Patient #{patient_id} not found.'}), 404
+
+    is_auth, err_msg = authorize_patient_access(patient, user)
+    if not is_auth:
+        return jsonify({'success': False, 'error': err_msg}), 403
+
+    if event_type in ('TRANSFER_READY', 'ESCALATION') and not (is_admin_user(user) or user_role == 'doctor'):
+        return jsonify({
+            'success': False,
+            'error': f'Forbidden: Admin or assigned Doctor role required to trigger {event_type} notifications.'
+        }), 403
 
     if event_type == 'CRITICAL_VITAL':
         res = NotificationService.trigger_critical_vital(
-            patient_id=patient_id or 1,
+            patient_id=patient_id,
             parameter=data.get('parameter', 'heart_rate'),
             value=data.get('value', 140),
             threshold=data.get('threshold', 130),
@@ -152,26 +215,29 @@ def trigger_notification_event():
         )
     elif event_type == 'TRANSFER_READY':
         res = NotificationService.trigger_transfer_ready(
-            patient_id=patient_id or 1,
+            patient_id=patient_id,
             from_ward=data.get('from_ward', 'ICU'),
             to_ward=data.get('to_ward', 'HDU'),
             score=data.get('score', 2)
         )
-    elif event_type == 'ESCALATION':
+    else:  # ESCALATION
         res = NotificationService.trigger_escalation(
-            patient_id=patient_id or 1,
+            patient_id=patient_id,
             from_ward=data.get('from_ward', 'HDU'),
             to_ward=data.get('to_ward', 'ICU'),
-            reason=data.get('reason', 'Acute deterioration'),
+            reason=str(data.get('reason') or 'Acute deterioration')[:300],
             score=data.get('score', 7)
         )
-    else:
-        res = NotificationService.trigger_system_event(
-            title=data.get('title', 'System Notification'),
-            message=data.get('message', 'System operational event triggered'),
-            severity=severity,
-            target_role=data.get('target_role')
-        )
+
+    AuditLog.log(
+        action='NOTIFICATION_TRIGGERED',
+        user_id=user.id,
+        entity_type='patient',
+        entity_id=patient_id,
+        new_value={'event_type': event_type, 'severity': severity},
+        ip_address=get_client_ip(request),
+        description=f"Staff {user.username} ({user_role}) triggered {event_type} notification for patient #{patient_id}"
+    )
 
     return jsonify({
         'success': True,

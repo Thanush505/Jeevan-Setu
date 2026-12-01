@@ -4,11 +4,12 @@ routes/attendant_routes.py - Permanent Patient QR Access Management & Attendant 
 
 import os
 import re
+import html as _html
 import uuid
 import secrets
 from datetime import datetime, timezone, timedelta
 import jwt
-from flask import Blueprint, request, render_template, jsonify, redirect, url_for, g, make_response
+from flask import Blueprint, current_app, request, render_template, jsonify, redirect, url_for, g, make_response
 from config import get_config
 from database.db import db
 from models.patient_model import Patient
@@ -16,6 +17,7 @@ from models.vitals_model import Vitals
 from models.qr_token_model import PatientQRToken
 from models.audit_log_model import AuditLog
 from utils.decorators import permission_required, role_required, get_current_authenticated_user
+from utils.security import rate_limit
 
 attendant_bp = Blueprint('attendant', __name__)
 
@@ -23,23 +25,9 @@ attendant_bp = Blueprint('attendant', __name__)
 def get_base_url():
     """
     Extract full base URL (scheme + host) for QR generation and redirection.
-    Dynamically resolves active LAN IP (e.g. 172.20.10.2) or client request host.
+    Delegates to PatientQRToken.get_effective_base_url() as the single source of truth.
     """
-    if request:
-        host = request.headers.get('Host', '')
-        if host and not host.startswith(('localhost', '127.0.0.1', '::1', '0.0.0.0')):
-            scheme = request.scheme or 'http'
-            return f"{scheme}://{host}".rstrip('/')
-            
-    from config import get_config, get_lan_ip
-    config = get_config()
-    external_base = getattr(config, 'EXTERNAL_BASE_URL', None) or os.getenv('EXTERNAL_BASE_URL')
-    if external_base and not '192.168.1.3' in external_base and not '127.0.0.1' in external_base:
-        return external_base.rstrip('/')
-        
-    lan_ip = getattr(config, 'LAN_IP', None) or get_lan_ip()
-    port = getattr(config, 'PORT', 5000)
-    return f"http://{lan_ip}:{port}".rstrip('/')
+    return PatientQRToken.get_effective_base_url()
 
 
 def generate_attendant_session_token(patient_id, attendant_name, token_hash, expires_hours=8):
@@ -68,18 +56,57 @@ def generate_attendant_session_token(patient_id, attendant_name, token_hash, exp
     }
 
 
+def validate_attendant_jwt_payload(payload):
+    """
+    Strictly validate a decoded Attendant JWT payload against the authoritative
+    patient_qr_tokens and patients database records (JS-SEC-003).
+    Never accepts legacy bypass hashes ('manual-login', 'qr-scan') or empty token_hash.
+    """
+    if not isinstance(payload, dict):
+        return False
+    if str(payload.get('role') or '').strip().lower() != 'attendant':
+        return False
+    pid = payload.get('patient_id')
+    token_hash = str(payload.get('token_hash') or '').strip()
+    if not pid or not token_hash or token_hash in ('manual-login', 'qr-scan'):
+        return False
+
+    try:
+        pid_int = int(pid)
+    except (ValueError, TypeError):
+        return False
+
+    rows = db.execute_query(
+        """SELECT t.is_active, t.patient_id, t.expires_at, p.status AS patient_status
+           FROM patient_qr_tokens t
+           JOIN patients p ON t.patient_id = p.patient_id
+           WHERE t.token_hash = %s
+           LIMIT 1""",
+        (token_hash,), fetch=True
+    )
+    if not rows:
+        return False
+    rec = rows[0]
+    if not rec.get('is_active') or int(rec['patient_id']) != pid_int:
+        return False
+    if rec.get('patient_status') != 'admitted':
+        return False
+    exp = rec.get('expires_at')
+    if exp and isinstance(exp, datetime) and exp < datetime.now():
+        return False
+    return True
+
+
 def get_current_attendant_session():
-    """Retrieve and decode attendant session from Authorization header, session param, cookies, or QR token."""
+    """Retrieve and decode attendant session from Authorization header, cookies, or QR token (never JWT query params per JS-SEC-017)."""
     auth_header = request.headers.get('Authorization', '')
     token = None
     if auth_header.startswith('Bearer '):
         token = auth_header.split(' ', 1)[1].strip()
-    elif request.args.get('session_token'):
-        token = request.args.get('session_token')
-    elif request.args.get('token'):
-        token = request.args.get('token')
     elif request.args.get('qr_token'):
-        token = request.args.get('qr_token')
+        qr_cand = request.args.get('qr_token', '').strip()
+        if qr_cand.startswith('JS-QR-'):
+            token = qr_cand
     elif request.cookies.get('jeevan_setu_token'):
         token = request.cookies.get('jeevan_setu_token')
 
@@ -103,27 +130,7 @@ def get_current_attendant_session():
     config = get_config()
     try:
         payload = jwt.decode(token, config.JWT_SECRET_KEY, algorithms=[config.JWT_ALGORITHM])
-        if payload.get('role') == 'attendant' and payload.get('patient_id'):
-            token_hash = payload.get('token_hash')
-            if token_hash and token_hash not in ('manual-login', 'qr-scan'):
-                rows = db.execute_query(
-                    """SELECT t.is_active, t.patient_id, t.expires_at, p.status AS patient_status
-                       FROM patient_qr_tokens t
-                       JOIN patients p ON t.patient_id = p.patient_id
-                       WHERE t.token_hash = %s
-                       LIMIT 1""",
-                    (token_hash,), fetch=True
-                )
-                if not rows:
-                    return None
-                rec = rows[0]
-                if not rec.get('is_active') or int(rec['patient_id']) != int(payload['patient_id']):
-                    return None
-                if rec.get('patient_status') != 'admitted':
-                    return None
-                exp = rec.get('expires_at')
-                if exp and isinstance(exp, datetime) and exp < datetime.now():
-                    return None
+        if validate_attendant_jwt_payload(payload):
             return payload
     except Exception:
         pass
@@ -211,7 +218,7 @@ def admin_generate_patient_qr():
 
 
 @attendant_bp.route('/qr/regenerate', methods=['POST'])
-@permission_required('edit_patients')
+@role_required('admin')
 def admin_regenerate_patient_qr():
     """Admin: Explicitly regenerate QR token for a patient."""
     data = request.get_json(silent=True) or request.form.to_dict() or {}
@@ -300,12 +307,14 @@ def admin_get_single_patient_qr(patient_id):
 
 def render_qr_error(title, message, icon='error', status_code=400):
     """Render a clean, mobile-friendly error screen when an invalid, expired, or revoked QR is scanned."""
-    html = f"""<!DOCTYPE html>
+    safe_title = _html.escape(str(title or ''), quote=True)
+    safe_message = _html.escape(str(message or ''), quote=True)
+    html_body = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{title} — Jeevan Setu</title>
+  <title>{safe_title} — Jeevan Setu</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>body {{ font-family: 'Inter', sans-serif; }}</style>
@@ -316,8 +325,8 @@ def render_qr_error(title, message, icon='error', status_code=400):
       ⚠️
     </div>
     <div>
-      <h2 class="text-lg font-bold text-white font-headline tracking-tight">{title}</h2>
-      <p class="text-xs text-slate-400 leading-relaxed mt-1.5">{message}</p>
+      <h2 class="text-lg font-bold text-white font-headline tracking-tight">{safe_title}</h2>
+      <p class="text-xs text-slate-400 leading-relaxed mt-1.5">{safe_message}</p>
     </div>
     <div class="pt-3">
       <a href="/Attendant/attendant_access.html" class="inline-flex items-center justify-center w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold text-xs rounded-xl shadow-lg transition-all">
@@ -328,7 +337,7 @@ def render_qr_error(title, message, icon='error', status_code=400):
   </div>
 </body>
 </html>"""
-    return make_response(html, status_code)
+    return make_response(html_body, status_code)
 
 
 def render_name_entry_screen(qr_token_val):
@@ -336,7 +345,8 @@ def render_name_entry_screen(qr_token_val):
     Renders the Attendant Name Entry Screen after QR scanning.
     Strict Security: DOES NOT EXPOSE any patient name, vitals, diagnosis, EWS, bed, or medical data.
     """
-    html = f"""<!DOCTYPE html>
+    safe_qr_token = _html.escape(str(qr_token_val or ''), quote=True)
+    html_body = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -381,7 +391,7 @@ def render_name_entry_screen(qr_token_val):
 
       <!-- Name Entry Form -->
       <form id="attendant-name-form" onsubmit="handleNameSubmission(event)" class="space-y-4">
-        <input type="hidden" id="qr-token-hidden" value="{qr_token_val}">
+        <input type="hidden" id="qr-token-hidden" value="{safe_qr_token}">
 
         <div class="space-y-1.5">
           <label for="attendant-name-input" class="block text-xs font-bold text-slate-300 uppercase tracking-wider">
@@ -401,14 +411,9 @@ def render_name_entry_screen(qr_token_val):
           </div>
         </div>
 
-        <!-- Submit Button -->
-        <button 
-          type="submit" 
-          id="submit-btn" 
-          class="w-full py-3.5 px-4 bg-blue-600 hover:bg-blue-500 active:scale-[0.98] text-white font-bold text-sm rounded-xl shadow-lg shadow-blue-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer"
-        >
-          <span id="submit-btn-text">SUBMIT</span>
-        </button>
+      <button type="submit" id="submit-btn" class="w-full py-3.5 px-4 bg-blue-600 hover:bg-blue-500 active:scale-[0.98] text-white font-bold text-sm rounded-xl shadow-lg shadow-blue-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer">
+        <span id="submit-btn-text">SUBMIT</span>
+      </button>
       </form>
 
       <!-- Security / Trust Footer -->
@@ -473,7 +478,8 @@ def render_name_entry_screen(qr_token_val):
       try {{
         const res = await fetch('/api/v1/attendant/qr-access/verify', {{
           method: 'POST',
-          headers: {{ 'Content-Type': 'application/json' }},
+          headers: {{ 'Content-Type': 'application/json', 'Accept': 'application/json' }},
+          credentials: 'same-origin',
           body: JSON.stringify({{
             token: token,
             attendant_name: nameVal
@@ -482,7 +488,7 @@ def render_name_entry_screen(qr_token_val):
 
         const data = await res.json();
 
-        if res.ok and data.success && data.access_granted:
+        if (res.ok && data.success && data.access_granted) {{
           try {{
             ['jeevan_setu_token', 'jeevan_setu_attendant_token', 'jeevan_setu_attendant_session', 'jeevan_setu_attendant_name', 'jeevan_setu_attendant_patient_id'].forEach(k => {{
               sessionStorage.removeItem(k);
@@ -501,9 +507,7 @@ def render_name_entry_screen(qr_token_val):
 
           submitBtnText.textContent = 'Access Granted! Opening...';
           const redirectUrl = data.redirect_url || `/Attendant/patient_update_mobile_view_replica/patient_update_mobile_view_replica.html?patient_id=${{data.patient_id}}`;
-          setTimeout(() => {{
-            window.location.href = redirectUrl;
-          }}, 250);
+          window.location.assign(redirectUrl);
         }} else {{
           errText.textContent = data.error || 'Unable to verify access. Please try again.';
           errBox.classList.remove('hidden');
@@ -520,7 +524,7 @@ def render_name_entry_screen(qr_token_val):
   </script>
 </body>
 </html>"""
-    resp = make_response(html, 200)
+    resp = make_response(html_body, 200)
     resp.delete_cookie('jeevan_setu_token', path='/')
     resp.delete_cookie('jeevan_setu_attendant_patient_id', path='/')
     resp.delete_cookie('jeevan_setu_attendant_name', path='/')
@@ -577,6 +581,7 @@ def attendant_access_page(token=None):
 @attendant_bp.route('/verify', methods=['POST'])
 @attendant_bp.route('/access', methods=['POST'])
 @attendant_bp.route('/submit-access', methods=['POST'])
+@rate_limit(limit=15, window_seconds=300)
 def api_verify_qr_access_and_name():
     """
     Public API: Attendant submits their name after QR scan.
@@ -627,7 +632,9 @@ def api_verify_qr_access_and_name():
     patient_id = validation['patient_id']
     patient_code = validation.get('patient_code', f'P{patient_id}')
     patient_name = validation.get('patient_name', 'Patient')
-    token_hash = validation.get('token_data', {}).get('token_hash', 'qr-scan')
+    token_hash = (validation.get('token_data') or {}).get('token_hash')
+    if not token_hash:
+        return jsonify({'success': False, 'access_granted': False, 'error': 'Invalid patient access pass.'}), 401
 
     # 3. Create Temporary Attendant Access Session
     session_data = generate_attendant_session_token(
@@ -673,23 +680,25 @@ def api_verify_qr_access_and_name():
         'redirect_url': redirect_url
     })
 
-    resp.set_cookie('jeevan_setu_token', session_data['access_token'], max_age=28800, samesite='Lax', path='/')
-    resp.set_cookie('jeevan_setu_attendant_patient_id', str(patient_id), max_age=28800, samesite='Lax', path='/')
-    resp.set_cookie('jeevan_setu_attendant_name', clean_name, max_age=28800, samesite='Lax', path='/')
+    is_secure = bool(request.is_secure or current_app.config.get('SESSION_COOKIE_SECURE', False))
+    resp.set_cookie('jeevan_setu_token', session_data['access_token'], max_age=28800, httponly=True, secure=is_secure, samesite='Lax', path='/')
+    resp.set_cookie('jeevan_setu_attendant_patient_id', str(patient_id), max_age=28800, httponly=True, secure=is_secure, samesite='Lax', path='/')
+    resp.set_cookie('jeevan_setu_attendant_name', clean_name, max_age=28800, httponly=True, secure=is_secure, samesite='Lax', path='/')
 
     return resp, 200
 
 
 @attendant_bp.route('/validate-token', methods=['POST'])
 @attendant_bp.route('/validate', methods=['POST'])
+@rate_limit(limit=20, window_seconds=300)
 def api_validate_qr_token():
     """
     Public: Validate QR token or access code on page load.
-    DOES NOT EXPOSE patient medical information.
+    DOES NOT EXPOSE patient medical information or pre-auth patient PHI.
     """
     data = request.get_json(silent=True) or {}
     token_val = (data.get('token') or data.get('qr_token') or '').strip()
-    access_code = data.get('access_code', '').strip()
+    access_code = (data.get('access_code') or '').strip()
 
     if not token_val and not access_code:
         return jsonify({'success': False, 'valid': False, 'error': 'QR Token or access code is required'}), 400
@@ -704,32 +713,27 @@ def api_validate_qr_token():
             'success': False,
             'valid': False,
             'status': validation.get('status', 'invalid'),
-            'error': validation['error']
+            'error': 'Invalid or expired patient access pass. Please contact hospital staff for a new pass.'
         }), 401
 
-    resp_data = {
+    return jsonify({
         'success': True,
         'valid': True,
         'status': 'active',
-        'patient_id': validation.get('patient_id')
-    }
-    if validation.get('patient_name'):
-        resp_data['patient_name'] = validation['patient_name']
-    if 'patient_code' in validation:
-        resp_data['patient_code'] = validation['patient_code']
-    if 'bed_number' in validation:
-        resp_data['bed_number'] = validation['bed_number']
-    if 'ward_type' in validation:
-        resp_data['ward_type'] = validation['ward_type']
-    return jsonify(resp_data), 200
+    }), 200
 
 
 @attendant_bp.route('/manual-login', methods=['POST'])
+@rate_limit(limit=10, window_seconds=300)
 def api_attendant_manual_login():
-    """Public: Manual Attendant Login without scanning QR."""
+    """
+    Attendant Sign-In via hospital-issued Access Code or QR Token (JS-SEC-003).
+    Requires a verified active access_code or qr_token; passwordless patient-name/ID login is blocked.
+    """
     data = request.get_json(silent=True) or request.form.to_dict() or {}
     attendant_name = (data.get('attendant_name') or '').strip()
-    patient_query = (data.get('patient_query') or data.get('patient_name') or data.get('uhid') or data.get('patient_identifier') or (str(data.get('patient_id')) if data.get('patient_id') else '') or '').strip()
+    access_code = (data.get('access_code') or '').strip().upper()
+    qr_token = (data.get('qr_token') or data.get('token') or '').strip()
     relationship = (data.get('relationship') or 'Family').strip()
 
     if not attendant_name:
@@ -742,146 +746,81 @@ def api_attendant_manual_login():
     if not clean_attendant_name:
         return jsonify({'success': False, 'error': 'Invalid characters in attendant name.'}), 400
 
-    if not patient_query:
-        return jsonify({'success': False, 'error': "Please enter the patient's full name, UHID, or ID."}), 400
-
-    clean_patient_query = re.sub(r'[<>{}[\]\\]', '', patient_query).strip()
-    if len(clean_patient_query) < 1 or (not clean_patient_query.isdigit() and len(clean_patient_query) < 2):
-        return jsonify({'success': False, 'error': "Patient search term must be at least 2 characters or a patient ID."}), 400
-
-    # Fast path: Try direct index lookup on patient_code or patient_id first
-    rows = []
-    if clean_patient_query.upper().startswith('UHID-') or clean_patient_query.isdigit():
-        pid_val = int(clean_patient_query) if clean_patient_query.isdigit() else 0
-        rows = db.execute_query(
-            """SELECT patient_id, name, patient_code, ward_type, bed_number, age, gender, status
-               FROM patients
-               WHERE patient_code = %s OR patient_id = %s LIMIT 1""",
-            (clean_patient_query, pid_val),
-            fetch=True
-        ) or []
-
-    if not rows:
-        like_term = f"%{clean_patient_query}%"
-        rows = db.execute_query(
-            """
-            SELECT patient_id, name, patient_code, ward_type, bed_number, age, gender, status
-            FROM patients
-            WHERE (
-                LOWER(patient_code) = LOWER(%s)
-                OR LOWER(name) = LOWER(%s)
-                OR LOWER(name) LIKE LOWER(%s)
-                OR CAST(patient_id AS CHAR) = %s
-            )
-            ORDER BY 
-                CASE 
-                    WHEN status = 'admitted' THEN 1 
-                    ELSE 2 
-                END,
-                CASE 
-                    WHEN LOWER(patient_code) = LOWER(%s) THEN 1
-                    WHEN LOWER(name) = LOWER(%s) THEN 2
-                    ELSE 3
-                END,
-                patient_id ASC
-            """,
-            (clean_patient_query, clean_patient_query, like_term, clean_patient_query,
-             clean_patient_query, clean_patient_query),
-            fetch=True
-        ) or []
-
-    if not rows:
+    if not access_code and not qr_token:
         return jsonify({
             'success': False,
-            'error': f"No patient records found matching '{clean_patient_query}'. Please verify the patient name or UHID with the hospital desk."
-        }), 404
+            'error': 'A valid hospital-issued Patient Access Code or QR token is required to sign in.'
+        }), 400
 
-    admitted_matches = [p for p in rows if p.get('status') == 'admitted']
-
-    if not admitted_matches:
-        return jsonify({
-            'success': False,
-            'error': f"Patient '{rows[0]['name']}' ({rows[0].get('patient_code')}) has already been discharged. Active attendant access is only available for currently admitted patients."
-        }), 403
-
-    selected_patient = None
-    exact_code = [p for p in admitted_matches if p.get('patient_code', '').lower() == clean_patient_query.lower()]
-    exact_name = [p for p in admitted_matches if p.get('name', '').lower() == clean_patient_query.lower()]
-
-    if exact_code:
-        selected_patient = exact_code[0]
-    elif len(exact_name) == 1:
-        selected_patient = exact_name[0]
-    elif len(admitted_matches) == 1:
-        selected_patient = admitted_matches[0]
+    if access_code:
+        validation = PatientQRToken.validate_access_code(access_code)
     else:
-        specified_pid = data.get('patient_id')
-        if specified_pid:
-            for p in admitted_matches:
-                if str(p['patient_id']) == str(specified_pid):
-                    selected_patient = p
-                    break
+        validation = PatientQRToken.validate_token(qr_token)
 
-        if not selected_patient:
-            return jsonify({
-                'success': False,
-                'multiple_matches': True,
-                'matches': [{
-                    'patient_id': p['patient_id'],
-                    'name': p['name'],
-                    'patient_code': p.get('patient_code'),
-                    'ward_type': p.get('ward_type'),
-                    'bed_number': p.get('bed_number'),
-                    'age': p.get('age'),
-                    'gender': p.get('gender')
-                } for p in admitted_matches],
-                'message': f"Found {len(admitted_matches)} admitted patients matching '{clean_patient_query}'. Please select the correct patient."
-            }), 200
+    if not validation.get('valid'):
+        return jsonify({
+            'success': False,
+            'access_granted': False,
+            'status': validation.get('status', 'invalid'),
+            'error': validation.get('error') or 'Invalid or expired access code.'
+        }), 401
 
-    patient_id = selected_patient['patient_id']
+    token_data = validation.get('token_data') or {}
+    patient_id = validation.get('patient_id') or token_data.get('patient_id')
+    token_hash = (token_data.get('token_hash') or '').strip()
+    if not patient_id or not token_hash or token_hash in ('manual-login', 'qr-scan'):
+        return jsonify({'success': False, 'access_granted': False, 'error': 'Invalid patient access pass.'}), 401
+
+    patient_name = validation.get('patient_name') or token_data.get('patient_name') or 'Patient'
+    patient_code = validation.get('patient_code') or token_data.get('patient_code')
+    ward_type = validation.get('ward_type') or token_data.get('ward_type')
+    bed_number = validation.get('bed_number') or token_data.get('bed_number')
+
     session_data = generate_attendant_session_token(
-        patient_id=patient_id,
+        patient_id=int(patient_id),
         attendant_name=clean_attendant_name,
-        token_hash='manual-login',
+        token_hash=token_hash,
         expires_hours=8
     )
 
     AuditLog.log(
-        action='ATTENDANT_MANUAL_LOGIN_GRANTED',
+        action='ATTENDANT_ACCESS_CODE_LOGIN_GRANTED',
         entity_type='patient',
-        entity_id=patient_id,
+        entity_id=int(patient_id),
         ip_address=request.remote_addr,
-        new_value={'attendant_name': clean_attendant_name, 'relationship': relationship, 'patient_id': patient_id},
-        description=f"Attendant '{clean_attendant_name}' (rel: {relationship or 'Family'}) logged in manually for Patient '{selected_patient['name']}' ({selected_patient.get('patient_code')})"
+        new_value={'attendant_name': clean_attendant_name, 'relationship': relationship, 'patient_id': int(patient_id)},
+        description=f"Attendant '{clean_attendant_name}' (rel: {relationship or 'Family'}) authenticated via access code for Patient #{patient_id}"
     )
 
-    redirect_url = f"/Attendant/patient_update_mobile_view_replica/patient_update_mobile_view_replica.html?patient_id={patient_id}&token={session_data['access_token']}"
+    redirect_url = f"/Attendant/patient_update_mobile_view_replica/patient_update_mobile_view_replica.html?patient_id={patient_id}"
 
     resp = jsonify({
         'success': True,
         'access_granted': True,
-        'message': f"Access granted for patient {selected_patient['name']}",
+        'message': f"Access granted for patient {patient_name}",
         'session': session_data,
         'access_token': session_data['access_token'],
-        'patient_id': patient_id,
-        'patient_name': selected_patient['name'],
-        'patient_code': selected_patient.get('patient_code'),
-        'ward_type': selected_patient.get('ward_type'),
-        'bed_number': selected_patient.get('bed_number'),
+        'patient_id': int(patient_id),
+        'patient_name': patient_name,
+        'patient_code': patient_code,
+        'ward_type': ward_type,
+        'bed_number': bed_number,
         'attendant_name': clean_attendant_name,
         'redirect_url': redirect_url
     })
 
-    resp.set_cookie('jeevan_setu_token', session_data['access_token'], max_age=28800, samesite='Lax', path='/')
-    resp.set_cookie('jeevan_setu_attendant_patient_id', str(patient_id), max_age=28800, samesite='Lax', path='/')
-    resp.set_cookie('jeevan_setu_attendant_name', clean_attendant_name, max_age=28800, samesite='Lax', path='/')
+    is_secure = bool(request.is_secure or current_app.config.get('SESSION_COOKIE_SECURE', False))
+    resp.set_cookie('jeevan_setu_token', session_data['access_token'], max_age=28800, httponly=True, secure=is_secure, samesite='Lax', path='/')
+    resp.set_cookie('jeevan_setu_attendant_patient_id', str(patient_id), max_age=28800, httponly=True, secure=is_secure, samesite='Lax', path='/')
+    resp.set_cookie('jeevan_setu_attendant_name', clean_attendant_name, max_age=28800, httponly=True, secure=is_secure, samesite='Lax', path='/')
 
     return resp, 200
 
 
 @attendant_bp.route('/search-patients', methods=['GET'])
+@role_required('admin')
 def api_attendant_search_patients():
-    """Public: Live search for admitted patients."""
+    """Admin-only patient lookup (public unauthenticated patient enumeration disabled per JS-SEC-003)."""
     q = request.args.get('q', '').strip()
     if not q or (not q.isdigit() and len(q) < 2):
         return jsonify({'success': True, 'patients': [], 'data': []}), 200

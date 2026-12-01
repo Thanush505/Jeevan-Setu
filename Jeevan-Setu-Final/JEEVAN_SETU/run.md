@@ -21,17 +21,20 @@ pip install -r requirements.txt
 ```
 
 ### 1.2 Database Configuration (`JEEVAN_SETU/.env`)
-Ensure `JEEVAN_SETU/.env` matches your MySQL service:
+Ensure `JEEVAN_SETU/.env` matches your MySQL service (never commit real secrets or passwords):
 ```env
 DB_HOST=localhost
 DB_PORT=3306
 DB_USER=root
-DB_PASSWORD=NewPassword123!
+DB_PASSWORD=<YOUR_MYSQL_PASSWORD>
 DB_NAME=jeevan_setu
-JWT_SECRET_KEY=jeevan-setu-super-secret-jwt-key-2026-production
+SECRET_KEY=<GENERATE_AT_LEAST_32_BYTE_RANDOM_SECRET>
+JWT_SECRET_KEY=<GENERATE_AT_LEAST_32_BYTE_RANDOM_JWT_SECRET>
 JWT_EXPIRATION_HOURS=24
 FLASK_ENV=development
-DEBUG=True
+DEBUG=False
+DEMO_QUICK_FILL_ENABLED=false
+DEV_MAIL_FALLBACK_ENABLED=false
 PORT=5000
 ```
 

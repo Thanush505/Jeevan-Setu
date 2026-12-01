@@ -313,16 +313,21 @@ def check_and_generate_prolonged_transfer_alerts(patient_id=None, waiting_period
                     severity='TRANSFER'
                 )
 
-            assigned_nurse = rec.get('assigned_nurse')
-            if assigned_nurse:
-                Notification.create(
-                    user_id=assigned_nurse,
-                    title=f"[TRANSFER PENDING DOCTOR APPROVAL] {p_name}",
-                    message=f"Patient {p_name} is Ready to Transfer ({time_str}). Waiting for attending doctor approval.",
-                    notif_type='TRANSFER_READY',
-                    patient_id=p_id,
-                    severity='TRANSFER'
-                )
+            from models.patient_nurse_assignment_model import PatientNurseAssignment
+            assigned_nurses = PatientNurseAssignment.get_assigned_nurses(p_id)
+            nurse_ids = [n['user_id'] for n in assigned_nurses if n.get('user_id')]
+            if not nurse_ids and rec.get('assigned_nurse'):
+                nurse_ids = [rec.get('assigned_nurse')]
+            if nurse_ids:
+                for nid in nurse_ids:
+                    Notification.create(
+                        user_id=nid,
+                        title=f"[TRANSFER PENDING DOCTOR APPROVAL] {p_name}",
+                        message=f"Patient {p_name} is Ready to Transfer ({time_str}). Waiting for attending doctor approval.",
+                        notif_type='TRANSFER_READY',
+                        patient_id=p_id,
+                        severity='TRANSFER'
+                    )
             else:
                 # If unassigned nurse, escalate to admin rather than broadcasting to all nurses
                 Notification.broadcast_to_role(

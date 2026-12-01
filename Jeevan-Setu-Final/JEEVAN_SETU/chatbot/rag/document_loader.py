@@ -720,19 +720,61 @@ def _load_json_document(path: Path, rel_source: str, category: str) -> List[Dict
     }]
 
 
+def _parse_frontmatter_metadata(raw_text: str) -> Tuple[Dict[str, str], str]:
+    """
+    Parse optional YAML-style `--- ... ---` frontmatter from Markdown/TXT documents
+    without requiring PyYAML. Preserves `document_title`, `organization`,
+    `publication_date`, `version`, `section`, and `verification_status`.
+    """
+    if not raw_text or not raw_text.startswith("---"):
+        return {}, raw_text
+
+    match = re.match(r"^---\s*\n(.*?)\n---\s*\n?(.*)$", raw_text, flags=re.DOTALL)
+    if not match:
+        return {}, raw_text
+
+    header_block, body = match.group(1), match.group(2)
+    meta: Dict[str, str] = {}
+    allowed_keys = {
+        "document_title",
+        "title",
+        "organization",
+        "guideline_organization",
+        "publication_date",
+        "version",
+        "document_version",
+        "section",
+        "verification_status",
+        "source_url",
+    }
+    for line in header_block.splitlines():
+        if ":" not in line:
+            continue
+        k, v = line.split(":", 1)
+        key_clean = k.strip().lower()
+        val_clean = v.strip().strip("'\"")
+        if key_clean in allowed_keys and val_clean:
+            meta[key_clean] = val_clean
+    return meta, (body.strip() or raw_text)
+
+
 def _load_text_or_markdown_document(
     path: Path,
     rel_source: str,
     category: str,
     file_type: str,
 ) -> List[Dict[str, Any]]:
-    """Load a UTF-8 TXT or Markdown file into a document record."""
+    """Load a UTF-8 TXT or Markdown file into a document record with frontmatter metadata."""
     try:
-        content = path.read_text(encoding="utf-8", errors="replace").strip()
+        raw_content = path.read_text(encoding="utf-8", errors="replace").strip()
     except Exception as exc:
         logger.warning("Failed reading %s file '%s': %s", file_type, rel_source, exc)
         return []
 
+    if not raw_content:
+        return []
+
+    front_meta, content = _parse_frontmatter_metadata(raw_content)
     if not content:
         return []
 
@@ -741,8 +783,11 @@ def _load_text_or_markdown_document(
         return []
 
     doc_id = _compute_stable_document_id(rel_source, page_number=None)
-    return [{
+    doc_ver = front_meta.get("version") or front_meta.get("document_version") or "1.0"
+    doc_title = front_meta.get("document_title") or front_meta.get("title")
+    record: Dict[str, Any] = {
         "document_id": doc_id,
+        "document_version": doc_ver,
         "source": rel_source,
         "category": category,
         "content": content,
@@ -750,7 +795,13 @@ def _load_text_or_markdown_document(
         "page_number": None,
         "ocr_required": False,
         "image_assets": [],
-    }]
+    }
+    if doc_title:
+        record["document_title"] = doc_title
+    for opt_key in ("organization", "guideline_organization", "publication_date", "section", "verification_status", "source_url"):
+        if front_meta.get(opt_key):
+            record[opt_key] = front_meta[opt_key]
+    return [record]
 
 
 def load_documents(

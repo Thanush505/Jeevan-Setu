@@ -7,6 +7,25 @@
 (function () {
   const DEFAULT_ADMIN_AVATAR = '../admin_avatar.jpg';
 
+  function escapeHtml(val) {
+    if (val === null || val === undefined) return '';
+    return String(val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function sanitizeAvatarUrl(url) {
+    const raw = String(url || '').trim();
+    if (!raw) return DEFAULT_ADMIN_AVATAR;
+    if (/^(https?:\/\/|\/|\.\.?\/|data:image\/(?:png|jpeg|jpg|gif|webp);base64,)/i.test(raw)) {
+      return escapeHtml(raw);
+    }
+    return DEFAULT_ADMIN_AVATAR;
+  }
+
   const ADMIN_NAV_CONFIG = [
     {
       type: 'single',
@@ -169,6 +188,19 @@
       scr.id = 'jeevan-dropdown-enhancer-js';
       scr.src = '/static/js/dropdown_enhancer.js';
       document.head.appendChild(scr);
+    }
+    if (!document.getElementById('jeevan-theme-css')) {
+      const tCss = document.createElement('link');
+      tCss.id = 'jeevan-theme-css';
+      tCss.rel = 'stylesheet';
+      tCss.href = '/static/css/theme.css?v=20261125c';
+      document.head.appendChild(tCss);
+    }
+    if (!document.getElementById('jeevan-theme-js') && !window.JeevanSetuTheme) {
+      const tJs = document.createElement('script');
+      tJs.id = 'jeevan-theme-js';
+      tJs.src = '/static/js/theme_manager.js';
+      document.head.appendChild(tJs);
     }
   }
 
@@ -545,11 +577,11 @@
         <div class="sidebar-admin-profile-card bg-white/5 border border-white/5 rounded-xl p-2.5 flex items-center justify-between">
           <div class="flex items-center space-x-2.5 overflow-hidden">
             <div class="w-9 h-9 rounded-full overflow-hidden flex-shrink-0 ring-1 ring-cyan-400/40">
-              <img id="sidebar-admin-avatar" alt="System Administrator" class="w-full h-full object-cover" src="${user.avatar}" onerror="this.onerror=null; this.src='../admin_avatar.jpg';">
+              <img id="sidebar-admin-avatar" alt="System Administrator" class="w-full h-full object-cover" src="${sanitizeAvatarUrl(user.avatar)}" onerror="this.onerror=null; this.src='../admin_avatar.jpg';">
             </div>
             <div class="truncate">
-              <p id="sidebar-admin-name" class="text-xs font-bold text-white truncate">${user.name}</p>
-              <p id="sidebar-admin-role" class="text-[10px] text-slate-400 truncate">${user.role}</p>
+              <p id="sidebar-admin-name" class="text-xs font-bold text-white truncate">${escapeHtml(user.name)}</p>
+              <p id="sidebar-admin-role" class="text-[10px] text-slate-400 truncate">${escapeHtml(user.role)}</p>
             </div>
           </div>
           <div class="flex flex-col items-center flex-shrink-0 pl-1">
@@ -673,8 +705,8 @@
 
         <!-- Right (Mobile Only): Profile Avatar with Online indicator -->
         <div class="admin-header-mobile-profile">
-          <div class="relative cursor-pointer p-0.5" id="admin-mobile-avatar-trigger" title="${user.name} (${user.role})">
-            <div class="w-8 h-8 rounded-full bg-blue-600 ring-2 ring-blue-500/50 flex items-center justify-center text-white font-bold text-xs shadow-sm">${initials}</div>
+          <div class="relative cursor-pointer p-0.5" id="admin-mobile-avatar-trigger" title="${escapeHtml(user.name)} (${escapeHtml(user.role)})">
+            <div class="w-8 h-8 rounded-full bg-blue-600 ring-2 ring-blue-500/50 flex items-center justify-center text-white font-bold text-xs shadow-sm">${escapeHtml(initials)}</div>
             <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-[#111827]"></span>
           </div>
         </div>
@@ -769,6 +801,13 @@
             </div>
           </div>
 
+          <!-- Theme Toggle Button (Icon-only Sun / Moon) -->
+          <button id="admin-theme-toggle" type="button" data-theme-toggle class="p-1.5 sm:p-2 text-slate-300 hover:text-white hover:bg-slate-800/80 rounded-lg transition-colors cursor-pointer focus:outline-none flex items-center justify-center" aria-label="Switch to Light Mode" title="Switch to Light Mode">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m8.66-10h-1M4.34 12h-1m15.02 6.36l-.71-.71M6.34 6.34l-.71-.71m12.73 0l-.71.71M6.34 17.66l-.71.71M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+            </svg>
+          </button>
+
           <!-- Fullscreen Button (hidden on small mobile) -->
           <button id="admin-fullscreen-btn" class="hidden sm:flex p-2 text-slate-300 hover:text-white hover:bg-slate-800/80 rounded-lg transition-colors cursor-pointer focus:outline-none" title="Toggle Fullscreen">
             <svg id="admin-fullscreen-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -780,11 +819,11 @@
           <div class="admin-header-desktop-profile relative" id="admin-profile-container">
             <div id="admin-profile-trigger" class="flex items-center space-x-3 cursor-pointer p-1.5 rounded-lg hover:bg-slate-800/80 transition-colors select-none">
               <div class="text-right hidden sm:block">
-                <p id="header-admin-name" class="text-xs font-semibold text-slate-100 leading-tight">${user.name}</p>
-                <p id="header-admin-role" class="text-[10px] text-slate-400 leading-tight mt-0.5">${user.role}</p>
+                <p id="header-admin-name" class="text-xs font-semibold text-slate-100 leading-tight">${escapeHtml(user.name)}</p>
+                <p id="header-admin-role" class="text-[10px] text-slate-400 leading-tight mt-0.5">${escapeHtml(user.role)}</p>
               </div>
               <div class="w-9 h-9 rounded-full overflow-hidden ring-2 ring-blue-500/40 bg-slate-700 flex-shrink-0">
-                <img id="header-admin-avatar" alt="Avatar" class="w-full h-full object-cover" src="${user.avatar}"/>
+                <img id="header-admin-avatar" alt="Avatar" class="w-full h-full object-cover" src="${sanitizeAvatarUrl(user.avatar)}"/>
               </div>
               <svg id="header-profile-chevron" class="w-4 h-4 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path d="M19 9l-7 7-7-7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
@@ -795,9 +834,9 @@
             <div id="admin-profile-dropdown" class="admin-dropdown-menu absolute right-0 top-full mt-2 w-64 rounded-xl border border-slate-700 p-2 shadow-2xl z-50 hidden">
               <!-- User Summary Header -->
               <div class="px-3 py-2.5 border-b border-slate-800 mb-1">
-                <p class="text-xs font-bold text-slate-100" id="dropdown-user-name">${user.name}</p>
-                <p class="text-[11px] text-slate-400 truncate" id="dropdown-user-email">${user.email}</p>
-                <span class="inline-block mt-1.5 text-[10px] bg-blue-500/20 text-blue-300 font-semibold px-2 py-0.5 rounded-full border border-blue-500/30">${user.role}</span>
+                <p class="text-xs font-bold text-slate-100" id="dropdown-user-name">${escapeHtml(user.name)}</p>
+                <p class="text-[11px] text-slate-400 truncate" id="dropdown-user-email">${escapeHtml(user.email)}</p>
+                <span class="inline-block mt-1.5 text-[10px] bg-blue-500/20 text-blue-300 font-semibold px-2 py-0.5 rounded-full border border-blue-500/30">${escapeHtml(user.role)}</span>
               </div>
 
               <!-- Menu Navigation Links -->
@@ -826,7 +865,7 @@
 
       <!-- ROW 3: Secondary info (Admin Name • Role • Status) -->
       <div class="admin-header-row-3 flex items-center justify-between w-full text-[11px] pt-1 text-slate-400 border-t border-slate-700/60">
-        <span id="admin-row3-name-role" class="truncate font-medium">${user.name} • System Administrator</span>
+        <span id="admin-row3-name-role" class="truncate font-medium">${escapeHtml(user.name)} • System Administrator</span>
         <span id="admin-row3-status" class="flex items-center gap-1.5 font-semibold text-emerald-400">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
           <span>Online</span>
@@ -835,34 +874,8 @@
     `;
 
     setupHeaderInteractions();
-    fetchLiveNotifications();
-    fetchLiveMessages();
-  }
-
-  function setupHeaderInteractions() {
-    // 1. Sidebar Toggle (Hamburger Button)
-    const sidebarToggle = document.getElementById('admin-sidebar-toggle');
-    if (sidebarToggle) {
-      sidebarToggle.addEventListener('click', () => {
-        if (window.innerWidth <= 1024) {
-          const isOpen = document.body.classList.toggle('sidebar-mobile-open');
-          const bd = document.getElementById('admin-sidebar-backdrop');
-          if (bd) bd.classList.toggle('hidden', !isOpen);
-        } else {
-          const isCollapsed = document.body.classList.toggle('sidebar-collapsed');
-          localStorage.setItem('admin_sidebar_collapsed', isCollapsed ? 'true' : 'false');
-        }
-      });
-    }
-
-    // 1b. Mobile Profile Avatar Toggle
-    const mobileAvatarTrigger = document.getElementById('admin-mobile-avatar-trigger');
-    if (mobileAvatarTrigger) {
-      mobileAvatarTrigger.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const dropdown = document.getElementById('admin-profile-dropdown');
-        if (dropdown) dropdown.classList.toggle('hidden');
-      });
+    if (window.JeevanSetuTheme && typeof window.JeevanSetuTheme.updateToggleButtons === 'function') {
+      window.JeevanSetuTheme.updateToggleButtons();
     }
     fetchLiveNotifications();
     fetchLiveMessages();
@@ -882,6 +895,16 @@
           const isCollapsed = document.body.classList.contains('sidebar-collapsed');
           localStorage.setItem('admin_sidebar_collapsed', isCollapsed ? 'true' : 'false');
         }
+      });
+    }
+
+    // 1b. Mobile Profile Avatar Toggle
+    const mobileAvatarTrigger = document.getElementById('admin-mobile-avatar-trigger');
+    if (mobileAvatarTrigger) {
+      mobileAvatarTrigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const dropdown = document.getElementById('admin-profile-dropdown');
+        if (dropdown) dropdown.classList.toggle('hidden');
       });
     }
 

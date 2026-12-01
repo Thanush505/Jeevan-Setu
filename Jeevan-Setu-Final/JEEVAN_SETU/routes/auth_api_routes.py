@@ -11,14 +11,14 @@ Endpoints:
 import re
 from flask import Blueprint, request, jsonify, g, make_response, current_app
 from flask_login import logout_user, current_user
-from config import get_config
+from config import get_config, reload_env_if_modified
 from services.auth_service import AuthService
-from services.email_service import EmailService
+from services.email_service import EmailService, mask_email
 from database.db import db
 from models.user_model import User, verify_pw, hash_pw, normalize_availability
 from models.audit_log_model import AuditLog
 from utils.auth_middleware import auth_required, get_token_from_header
-from utils.security import rate_limit
+from utils.security import rate_limit, get_client_ip
 from utils.validators import validate_email, validate_password_strength
 from utils.constants import ROLES
 
@@ -29,13 +29,10 @@ auth_api_bp = Blueprint('auth_api', __name__)
 # 1. POST /api/v1/auth/login
 # ─────────────────────────────────────────────────────────────
 @auth_api_bp.route('/login', methods=['POST'])
+@rate_limit(limit=10, window_seconds=60, include_identifier=True)
 def api_login():
     """
     Authenticate user and return JWT access token and profile info.
-    Payload:
-        { "username": "admin", "password": "admin123" }
-        or
-        { "email": "admin@jeevansetu.com", "password": "admin123" }
     """
     data = request.get_json(silent=True) or request.form.to_dict()
     if not data:
@@ -54,9 +51,9 @@ def api_login():
         }), 422
 
     user, err = AuthService.authenticate_credentials(identifier, password)
-    if err:
-        status_code = 403 if 'deactivated' in err.lower() else 401
-        return jsonify({'success': False, 'error': err}), status_code
+    if err or not user:
+        # Uniform 401 response to prevent account and status enumeration (JS-SEC-016)
+        return jsonify({'success': False, 'error': 'Invalid username or password'}), 401
 
     # Generate JWT access token
     token_data = AuthService.generate_access_token(user)
@@ -67,7 +64,7 @@ def api_login():
         user_id=user.id,
         entity_type='user',
         entity_id=user.id,
-        ip_address=request.remote_addr,
+        ip_address=get_client_ip(request),
         description=f"User {user.username} authenticated via REST API"
     )
 
@@ -171,108 +168,95 @@ def api_forgot_password():
         }), 422
 
     try:
+        reload_env_if_modified()
         cfg = get_config()
-        smtp_configured = EmailService.is_smtp_configured()
+        client_ip = get_client_ip(request)
+        current_app.logger.info(
+            f"Password reset request received: email={mask_email(email)} ip={client_ip}"
+        )
+
+        smtp_settings = EmailService._get_smtp_settings()
+        smtp_configured, smtp_cfg_code, smtp_cfg_msg, _ = EmailService.validate_smtp_config(smtp_settings)
         dev_fallback_allowed = EmailService.is_dev_fallback_allowed()
-        expires_minutes = max(1, int(getattr(cfg, 'PASSWORD_RESET_TIMEOUT', 3600) // 60))
+        expires_minutes = max(1, int(smtp_settings.get('password_reset_timeout', getattr(cfg, 'PASSWORD_RESET_TIMEOUT', 3600)) // 60))
 
-        raw_token, user_dict, token_err = AuthService.create_password_reset_token(email)
-        if not user_dict or not raw_token:
-            if token_err == 'Account is deactivated':
-                return jsonify({
-                    'success': False,
-                    'error': 'This account has been deactivated. Please contact your system administrator.',
-                    'data': {
-                        'registered': True,
-                        'is_active': False
-                    }
-                }), 403
-
-            return jsonify({
-                'success': False,
-                'error': 'This email address is not associated with a registered Jeevan Setu account. Please enter your registered email address.',
-                'data': {
-                    'registered': False,
-                    'delivery_status': 'unregistered'
-                }
-            }), 404
-
-        base_url = EmailService.resolve_reset_base_url(request)
-        reset_url = f"{base_url}/reset-password?token={raw_token}"
-
-        delivered, delivery_mode, status_detail = EmailService.send_password_reset_email(
-            recipient_email=user_dict['email'],
-            recipient_name=user_dict.get('full_name'),
-            reset_url=reset_url,
-            expires_minutes=expires_minutes
-        )
-
-        # Log audit event without exposing reset token or URL
-        AuditLog.log(
-            action='password_reset_requested',
-            user_id=user_dict['user_id'],
-            entity_type='user',
-            entity_id=user_dict['user_id'],
-            ip_address=request.remote_addr,
-            description=f"Password reset requested for user #{user_dict['user_id']} (delivery_mode={delivery_mode})"
-        )
-
-        if smtp_configured and not delivered:
-            # Avoid leaving an undelivered reset token active when dispatch failed
-            try:
-                import hashlib
-                token_hash = hashlib.sha256(raw_token.encode('utf-8')).hexdigest()
-                db.execute_query(
-                    "UPDATE password_reset_tokens SET is_used = TRUE WHERE token_hash = %s",
-                    (token_hash,)
-                )
-            except Exception:
-                pass
-
-            status_code_map = {
-                'timeout': 504,
-                'unconfigured': 503,
-                'unconfigured_auth': 503,
-                'auth_failed': 503,
-                'connection_failed': 503,
-                'banner_closed': 502,
-                'protocol_disconnected': 502,
-                'tls_error': 502,
-                'tls_unsupported': 502,
-                'sender_rejected': 502,
-                'recipient_rejected': 502,
-                'smtp_error': 502,
-                'failed': 502,
-            }
-            user_error_map = {
-                'auth_failed': "Email server authentication failed. Please verify the configured Gmail username and App Password, or contact your system administrator.",
-                'unconfigured_auth': "Email delivery is missing required SMTP authentication credentials. Please contact your system administrator.",
-                'unconfigured': "Outbound email delivery is not configured on this server. Please contact your system administrator.",
-                'tls_error': "Secure TLS negotiation with the mail server failed. Please verify STARTTLS/SSL settings or contact your system administrator.",
-                'tls_unsupported': "The mail server does not support STARTTLS on the configured port. Please check your SMTP port/TLS configuration.",
-                'timeout': "The mail server timed out before sending your password reset email. Please try again in a few moments.",
-                'connection_failed': "Unable to establish a network connection to the configured mail server. Please try again later or contact your administrator.",
-                'banner_closed': "The mail server closed the connection before completing the SMTP greeting. Check firewall/antivirus mail protection or SMTP port/TLS settings.",
-                'protocol_disconnected': "The mail server unexpectedly closed the connection during SMTP delivery. Please try again shortly.",
-                'sender_rejected': "The mail server rejected the configured sender address. Please ensure SMTP_SENDER_EMAIL matches the authenticated account.",
-                'recipient_rejected': "The mail server rejected the recipient email address.",
-            }
-            http_status = status_code_map.get(delivery_mode, 502)
-            safe_user_error = user_error_map.get(
-                delivery_mode,
-                "Unable to deliver the password reset email due to an SMTP delivery failure. Please try again later or contact your system administrator."
+        # If SMTP is partially configured with missing credentials (e.g. SMTP_HOST set without SMTP_PASSWORD),
+        # fail clearly and uniformly without exposing whether the requested email exists.
+        if not smtp_configured and smtp_cfg_code != 'unconfigured':
+            current_app.logger.error(
+                f"Password reset aborted due to incomplete SMTP configuration: code={smtp_cfg_code} detail={smtp_cfg_msg}"
             )
             return jsonify({
                 'success': False,
-                'error': safe_user_error,
+                'error': 'Password reset email delivery is misconfigured on the server. Please contact your system administrator.',
                 'data': {
-                    'smtp_configured': True,
+                    'smtp_configured': False,
                     'delivery_status': 'failed',
-                    'error_code': delivery_mode,
-                    'dev_preview_available': False
+                    'error_code': smtp_cfg_code,
                 }
-            }), http_status
-    except Exception:
+            }), 503
+
+        raw_token, user_dict, token_err = AuthService.create_password_reset_token(email)
+        current_app.logger.info(
+            f"Password reset user lookup completed: eligible_account_found={bool(user_dict and raw_token)}"
+            + (f" user_id={user_dict['user_id']}" if user_dict else "")
+        )
+
+        if user_dict and raw_token:
+            base_url = EmailService.resolve_reset_base_url(request)
+            reset_url = f"{base_url}/reset-password?token={raw_token}"
+
+            delivered, delivery_mode, status_detail = EmailService.send_password_reset_email(
+                recipient_email=user_dict['email'],
+                recipient_name=user_dict.get('full_name'),
+                reset_url=reset_url,
+                expires_minutes=expires_minutes
+            )
+
+            # Log audit event without exposing reset token or URL
+            AuditLog.log(
+                action='password_reset_requested',
+                user_id=user_dict['user_id'],
+                entity_type='user',
+                entity_id=user_dict['user_id'],
+                ip_address=client_ip,
+                description=f"Password reset requested for user #{user_dict['user_id']} (delivery_mode={delivery_mode})"
+            )
+
+            if smtp_configured and not delivered:
+                try:
+                    import hashlib
+                    token_hash = hashlib.sha256(raw_token.encode('utf-8')).hexdigest()
+                    db.execute_query(
+                        "UPDATE password_reset_tokens SET is_used = TRUE WHERE token_hash = %s",
+                        (token_hash,)
+                    )
+                except Exception:
+                    pass
+                current_app.logger.error(
+                    f"Password reset email delivery failed for user #{user_dict['user_id']}: mode={delivery_mode}"
+                )
+                http_code = 504 if delivery_mode == 'timeout' else 503
+                return jsonify({
+                    'success': False,
+                    'error': (
+                        'The mail server timed out while sending password reset instructions. Please try again shortly.'
+                        if delivery_mode == 'timeout'
+                        else 'Unable to dispatch password reset email right now due to an outbound mail server error. Please try again later or contact your administrator.'
+                    ),
+                    'data': {
+                        'smtp_configured': True,
+                        'delivery_status': 'failed',
+                        'error_code': delivery_mode,
+                    }
+                }), http_code
+        else:
+            # Log non-existent or inactive reset attempt internally without disclosing account status to client (JS-SEC-016)
+            current_app.logger.info(
+                f"Password reset requested for non-eligible or unregistered email ({mask_email(email)})."
+            )
+    except Exception as exc:
+        current_app.logger.error(f"Unexpected error in forgot-password flow: {exc}")
         return jsonify({
             'success': False,
             'error': 'An unexpected server error occurred while processing your password reset request. Please try again later.',
@@ -289,11 +273,11 @@ def api_forgot_password():
     elif dev_fallback_allowed:
         delivery_status = 'dev_preview'
         dev_preview_available = True
-        neutral_message = 'If an account exists with this email address, a local development email preview has been generated.'
+        neutral_message = 'If an account exists with this email address, password reset instructions have been processed.'
     else:
         delivery_status = 'unconfigured'
         dev_preview_available = False
-        neutral_message = 'If an account exists with this email address, password reset instructions will be sent.'
+        neutral_message = 'If an account exists with this email address, your request was recorded, but outbound SMTP email delivery is not configured.'
 
     return jsonify({
         'success': True,
@@ -308,23 +292,82 @@ def api_forgot_password():
 
 
 # ─────────────────────────────────────────────────────────────
+# 3aa. GET/POST /api/v1/auth/smtp/diagnostics (Admin Only)
+# ─────────────────────────────────────────────────────────────
+@auth_api_bp.route('/smtp/diagnostics', methods=['GET', 'POST'])
+@auth_required
+@rate_limit(limit=5, window_seconds=300)
+def api_smtp_diagnostics():
+    """
+    Secure administrator-only SMTP diagnostic endpoint.
+    - GET: Verifies SMTP env loading, TCP reachability, SMTP greeting, STARTTLS, and authentication.
+    - POST: Optionally sends a diagnostic verification email when { "send_test_email": true } is provided.
+    """
+    user = getattr(g, 'current_user', None)
+    if not user or str(getattr(user, 'role', '')).strip().lower() != 'admin':
+        return jsonify({'success': False, 'error': 'Administrator authorization required.'}), 403
+
+    send_test = False
+    recipient = None
+    if request.method == 'POST':
+        payload = request.get_json(silent=True) or request.form.to_dict() or {}
+        send_test = str(payload.get('send_test_email', 'false')).strip().lower() in ('1', 'true', 'yes', 'on')
+        if payload.get('recipient_email'):
+            recipient = str(payload.get('recipient_email')).strip()
+            if not validate_email(recipient):
+                return jsonify({'success': False, 'error': 'Invalid recipient_email format.'}), 422
+
+    report = EmailService.run_smtp_diagnostics(
+        send_test_email=send_test,
+        recipient_email=recipient,
+    )
+
+    try:
+        AuditLog.log(
+            action='smtp_diagnostics_executed',
+            user_id=user.id,
+            entity_type='system',
+            entity_id=user.id,
+            ip_address=get_client_ip(request),
+            description=(
+                f"Admin #{user.id} executed SMTP diagnostics "
+                f"(send_test_email={send_test}, overall_success={report.get('overall_success')})"
+            ),
+        )
+    except Exception:
+        pass
+
+    status_code = 200 if report.get('overall_success') else 503
+    return jsonify({
+        'success': bool(report.get('overall_success')),
+        'message': report.get('message'),
+        'data': report,
+    }), status_code
+
+
+# ─────────────────────────────────────────────────────────────
 # 3a. GET /api/v1/auth/dev-mail-preview (Development + Admin + Loopback Only)
 # ─────────────────────────────────────────────────────────────
 @auth_api_bp.route('/dev-mail-preview', methods=['GET'])
 def api_dev_mail_preview():
     """
     Development-only endpoint allowing an authenticated Admin on localhost
-    to inspect the latest local development email sink preview.
-    Hard-disabled in production (returns 404 before auth check) and blocked for non-admin / remote callers.
+    to inspect the latest local development email sink preview (with tokens redacted).
+    Hard-disabled in production and non-development environments.
     """
-    if not EmailService.is_dev_fallback_allowed():
+    if (
+        current_app.config.get('IS_PRODUCTION')
+        or str(current_app.config.get('ENV', '')).lower() != 'development'
+        or not current_app.config.get('DEV_MAIL_FALLBACK_ENABLED', False)
+        or not EmailService.is_dev_fallback_allowed()
+    ):
         return jsonify({'success': False, 'error': 'Resource not found'}), 404
     return _serve_authenticated_dev_mail_preview()
 
 
 @auth_required
 def _serve_authenticated_dev_mail_preview():
-    remote_ip = (request.remote_addr or '').strip()
+    remote_ip = get_client_ip(request)
     if remote_ip not in ('127.0.0.1', '::1', 'localhost'):
         return jsonify({'success': False, 'error': 'Development mail preview is restricted to localhost.'}), 403
 
@@ -332,7 +375,7 @@ def _serve_authenticated_dev_mail_preview():
     if not user or str(getattr(user, 'role', '')).lower() != 'admin':
         return jsonify({'success': False, 'error': 'Administrator role required.'}), 403
 
-    previews = EmailService.get_dev_mail_previews(limit=5)
+    previews = EmailService.get_dev_mail_previews(limit=5, redact_sensitive=True)
     return jsonify({
         'success': True,
         'data': {
@@ -458,6 +501,7 @@ def api_get_current_user():
     # Fetch role-specific details
     nurse_details = None
     doctor_details = None
+    admin_details = None
 
     if user.role == 'nurse':
         n_res = db.execute_query(
@@ -475,18 +519,41 @@ def api_get_current_user():
         if d_res:
             doctor_details = d_res[0]
 
+    elif user.role == 'admin':
+        try:
+            a_res = db.execute_query(
+                "SELECT admin_id, admin_level, department, is_active, last_login_at, created_at FROM admins WHERE user_id = %s OR username = %s LIMIT 1",
+                (user.id, user.username), fetch=True
+            )
+            if a_res:
+                admin_details = a_res[0]
+        except Exception:
+            admin_details = None
+
     # Fetch user preferences
-    pref_res = db.execute_query(
-        "SELECT in_app_notifications, critical_patient_alerts, ews_alerts, task_notifications, sound_alerts, theme FROM user_preferences WHERE user_id = %s",
-        (user.id,), fetch=True
-    )
+    try:
+        pref_res = db.execute_query(
+            """SELECT in_app_notifications, critical_patient_alerts, ews_alerts,
+                      task_notifications, sound_alerts, theme,
+                      default_ward_view, patient_list_density, auto_refresh
+               FROM user_preferences WHERE user_id = %s""",
+            (user.id,), fetch=True
+        )
+    except Exception:
+        pref_res = db.execute_query(
+            "SELECT in_app_notifications, critical_patient_alerts, ews_alerts, task_notifications, sound_alerts, theme FROM user_preferences WHERE user_id = %s",
+            (user.id,), fetch=True
+        )
     preferences = {
         'in_app_notifications': True,
         'critical_patient_alerts': True,
         'ews_alerts': True,
         'task_notifications': True,
         'sound_alerts': True,
-        'theme': 'light'
+        'theme': 'light',
+        'default_ward_view': 'ICU - General Ward',
+        'patient_list_density': 'Compact (High Data)',
+        'auto_refresh': True,
     }
     if pref_res:
         p = pref_res[0]
@@ -496,12 +563,15 @@ def api_get_current_user():
             'ews_alerts': bool(p.get('ews_alerts', 1)),
             'task_notifications': bool(p.get('task_notifications', 1)),
             'sound_alerts': bool(p.get('sound_alerts', 1)),
-            'theme': p.get('theme') or 'light'
+            'theme': p.get('theme') or 'light',
+            'default_ward_view': p.get('default_ward_view') or 'ICU - General Ward',
+            'patient_list_density': p.get('patient_list_density') or 'Compact (High Data)',
+            'auto_refresh': bool(p.get('auto_refresh', 1)) if p.get('auto_refresh') is not None else True,
         }
 
     # Determine ward / specialization / qualification convenience attributes
     ward = user.department or ''
-    specialization = None
+    specialization = getattr(user, 'specialization', None)
     qualification = None
     avatar = '../nurse_avatar.jpg' if user.role == 'nurse' else ''
 
@@ -509,6 +579,9 @@ def api_get_current_user():
         ward = nurse_details.get('ward_assignment') or user.department or 'ICU'
         specialization = nurse_details.get('specialization')
         qualification = nurse_details.get('qualification')
+    elif user.role == 'doctor' and doctor_details:
+        specialization = doctor_details.get('specialization') or user.department or specialization
+        qualification = doctor_details.get('qualification')
 
     phone_number = (nurse_details.get('phone_number') if nurse_details else None) or getattr(user, 'contact_number', None)
 
@@ -539,6 +612,7 @@ def api_get_current_user():
             'permissions': permissions,
             'nurse_details': nurse_details,
             'doctor_details': doctor_details,
+            'admin_details': admin_details,
             'preferences': preferences
         }
     }), 200
@@ -551,9 +625,8 @@ def api_get_current_user():
 @auth_required
 def api_update_profile():
     """
-    Allow authenticated user (e.g. Nurse) to update their allowed profile fields.
-    Payload:
-        { "full_name": "Sr. Nurse Priya Sharma", "email": "priya@jeevansetu.org", "phone": "9876543210", "qualification": "B.Sc Nursing" }
+    Allow authenticated user (Doctor / Nurse / Admin) to update their own allowed profile fields.
+    Prevents cross-user modification and persists changes atomically across users and role tables.
     """
     user = getattr(g, 'current_user', None)
     if not user:
@@ -563,10 +636,28 @@ def api_update_profile():
     if not data:
         return jsonify({'success': False, 'error': 'Missing request body'}), 400
 
+    # Authorization guard: prevent modifying another user's profile via manipulated user_id/doctor_id
+    req_user_id = data.get('user_id')
+    if req_user_id is not None and str(req_user_id).strip() != '' and str(req_user_id).strip() != str(user.id):
+        if str(getattr(user, 'role', '')).lower() != 'admin':
+            return jsonify({'success': False, 'error': 'Forbidden: You can only update your own profile.'}), 403
+
+    req_doctor_id = data.get('doctor_id')
+    if req_doctor_id is not None and str(req_doctor_id).strip() != '' and str(getattr(user, 'role', '')).lower() == 'doctor':
+        own_doc = db.execute_query(
+            "SELECT doctor_id FROM doctors WHERE user_id = %s OR (user_id IS NULL AND username = %s) LIMIT 1",
+            (user.id, user.username),
+            fetch=True,
+        )
+        own_doc_id = str(own_doc[0]['doctor_id']) if own_doc else None
+        if own_doc_id and str(req_doctor_id).strip() != own_doc_id:
+            return jsonify({'success': False, 'error': 'Forbidden: You cannot modify another doctor profile.'}), 403
+
     full_name = (data.get('full_name') or '').strip()
     email = (data.get('email') or '').strip().lower()
     qualification = (data.get('qualification') or '').strip()
-    specialization = (data.get('specialization') or '').strip()
+    raw_spec = data.get('specialization') if 'specialization' in data else data.get('specialty')
+    specialization = (raw_spec or '').strip()
 
     # Phone number extraction & validation
     has_phone_update = ('phone_number' in data) or ('phone' in data) or ('contact_number' in data)
@@ -584,77 +675,154 @@ def api_update_profile():
         else:
             phone_number = None
 
-    if not full_name:
-        return jsonify({'success': False, 'error': 'Full name cannot be empty'}), 422
+    if not full_name or len(full_name) < 2 or len(full_name) > 100:
+        return jsonify({'success': False, 'error': 'Full name must be between 2 and 100 characters.'}), 422
+
+    if specialization and len(specialization) > 100:
+        return jsonify({'success': False, 'error': 'Specialty must be 100 characters or fewer.'}), 422
 
     if email and not validate_email(email):
         return jsonify({'success': False, 'error': 'Invalid email address format'}), 422
 
-    # Check if email is used by another user
+    # Check if email is used by another user across users and role tables
     if email:
-        existing = db.execute_query("SELECT user_id FROM users WHERE email = %s AND user_id != %s", (email, user.id), fetch=True)
+        existing = db.execute_query(
+            "SELECT user_id FROM users WHERE LOWER(TRIM(email)) = LOWER(%s) AND user_id != %s",
+            (email, user.id),
+            fetch=True,
+        )
         if existing:
             return jsonify({'success': False, 'error': 'This email is already in use by another account'}), 409
+        if user.role == 'doctor':
+            existing_doc = db.execute_query(
+                "SELECT doctor_id FROM doctors WHERE LOWER(TRIM(email)) = LOWER(%s) AND (user_id IS NULL OR user_id != %s) AND username != %s",
+                (email, user.id, user.username),
+                fetch=True,
+            )
+            if existing_doc:
+                return jsonify({'success': False, 'error': 'This email is already in use by another doctor account'}), 409
+        elif user.role == 'nurse':
+            existing_nurse = db.execute_query(
+                "SELECT nurse_id FROM nurses WHERE LOWER(TRIM(email)) = LOWER(%s) AND (user_id IS NULL OR user_id != %s) AND username != %s",
+                (email, user.id, user.username),
+                fetch=True,
+            )
+            if existing_nurse:
+                return jsonify({'success': False, 'error': 'This email is already in use by another nurse account'}), 409
 
-    # Update users table (prevent modifying role, role_id, is_active)
+    # Persist atomically across users and role-specific tables
     update_fields = ["full_name = %s"]
     update_params = [full_name]
-
     if email:
         update_fields.append("email = %s")
         update_params.append(email)
-
     if has_phone_update:
         update_fields.append("contact_number = %s")
         update_params.append(phone_number)
-
     update_params.append(user.id)
-    db.execute_query(f"UPDATE users SET {', '.join(update_fields)} WHERE user_id = %s", tuple(update_params))
 
-    # Sync with role-specific tables (e.g. nurses)
-    if user.role == 'nurse':
-        nurse_updates = ["full_name = %s"]
-        nurse_params = [full_name]
-        if email:
-            nurse_updates.append("email = %s")
-            nurse_params.append(email)
-        if qualification:
-            nurse_updates.append("qualification = %s")
-            nurse_params.append(qualification)
-        if specialization:
-            nurse_updates.append("specialization = %s")
-            nurse_params.append(specialization)
-        if has_phone_update:
-            nurse_updates.append("phone_number = %s")
-            nurse_params.append(phone_number)
-        nurse_params.append(user.id)
-        db.execute_query(f"UPDATE nurses SET {', '.join(nurse_updates)} WHERE user_id = %s", tuple(nurse_params))
+    try:
+        with db.transaction() as cursor:
+            cursor.execute(f"UPDATE users SET {', '.join(update_fields)} WHERE user_id = %s", tuple(update_params))
 
-    elif user.role == 'doctor':
-        doc_updates = ["full_name = %s"]
-        doc_params = [full_name]
-        if email:
-            doc_updates.append("email = %s")
-            doc_params.append(email)
-        if qualification:
-            doc_updates.append("qualification = %s")
-            doc_params.append(qualification)
-        if specialization:
-            doc_updates.append("specialization = %s")
-            doc_params.append(specialization)
-        doc_params.append(user.id)
-        db.execute_query(f"UPDATE doctors SET {', '.join(doc_updates)} WHERE user_id = %s", tuple(doc_params))
+            if user.role == 'nurse':
+                nurse_updates = ["full_name = %s"]
+                nurse_params = [full_name]
+                if email:
+                    nurse_updates.append("email = %s")
+                    nurse_params.append(email)
+                if qualification:
+                    nurse_updates.append("qualification = %s")
+                    nurse_params.append(qualification)
+                if specialization:
+                    nurse_updates.append("specialization = %s")
+                    nurse_params.append(specialization)
+                ward_assignment = (data.get('ward_assignment') or '').strip()
+                if ward_assignment and len(ward_assignment) <= 60:
+                    nurse_updates.append("ward_assignment = %s")
+                    nurse_params.append(ward_assignment)
+                shift_val = (data.get('shift') or '').strip()
+                if shift_val and shift_val in ('Day', 'Night', 'Evening', 'Rotating', 'Morning'):
+                    nurse_updates.append("shift = %s")
+                    nurse_params.append(shift_val)
+                if has_phone_update:
+                    nurse_updates.append("phone_number = %s")
+                    nurse_params.append(phone_number)
+                nurse_params.extend([user.id, user.username])
+                cursor.execute(
+                    f"UPDATE nurses SET {', '.join(nurse_updates)} WHERE user_id = %s OR (user_id IS NULL AND username = %s)",
+                    tuple(nurse_params),
+                )
+
+            elif user.role == 'doctor':
+                doc_updates = ["full_name = %s", "user_id = COALESCE(user_id, %s)"]
+                doc_params = [full_name, user.id]
+                if email:
+                    doc_updates.append("email = %s")
+                    doc_params.append(email)
+                if qualification:
+                    doc_updates.append("qualification = %s")
+                    doc_params.append(qualification)
+                if specialization:
+                    doc_updates.append("specialization = %s")
+                    doc_params.append(specialization)
+                doc_params.extend([user.id, user.username])
+                cursor.execute(
+                    f"UPDATE doctors SET {', '.join(doc_updates)} WHERE user_id = %s OR (user_id IS NULL AND username = %s)",
+                    tuple(doc_params),
+                )
+            elif user.role == 'admin':
+                admin_updates = ["full_name = %s", "user_id = COALESCE(user_id, %s)"]
+                admin_params = [full_name, user.id]
+                if email:
+                    admin_updates.append("email = %s")
+                    admin_params.append(email)
+                admin_params.extend([user.id, user.username])
+                cursor.execute(
+                    f"UPDATE admins SET {', '.join(admin_updates)} WHERE user_id = %s OR (user_id IS NULL AND username = %s)",
+                    tuple(admin_params),
+                )
+    except Exception as exc:
+        current_app.logger.error(f"Database error updating profile for user #{user.id}: {exc}")
+        return jsonify({'success': False, 'error': 'Unable to save profile changes due to a database error.'}), 500
+
+    doctor_details = None
+    nurse_details = None
+    if user.role == 'doctor':
+        d_res = db.execute_query(
+            "SELECT doctor_id, specialization, license_number, qualification, experience_years, availability FROM doctors WHERE user_id = %s OR username = %s LIMIT 1",
+            (user.id, user.username),
+            fetch=True,
+        )
+        if d_res:
+            doctor_details = d_res[0]
+    elif user.role == 'nurse':
+        n_res = db.execute_query(
+            "SELECT nurse_id, specialization, license_number, qualification, ward_assignment, shift, experience_years, phone_number, availability FROM nurses WHERE user_id = %s OR username = %s LIMIT 1",
+            (user.id, user.username),
+            fetch=True,
+        )
+        if n_res:
+            nurse_details = n_res[0]
 
     AuditLog.log(
         action='update_profile',
         user_id=user.id,
         entity_type='user',
         entity_id=user.id,
-        ip_address=request.remote_addr,
+        ip_address=get_client_ip(request),
         description=f"User #{user.id} ({user.username}) updated their profile details"
     )
 
-    # Return refreshed user state
+    resolved_phone = phone_number if has_phone_update else getattr(user, 'contact_number', None)
+    resolved_spec = (
+        (doctor_details.get('specialization') if doctor_details else None)
+        or (nurse_details.get('specialization') if nurse_details else None)
+        or specialization
+        or getattr(user, 'specialization', None)
+        or user.department
+    )
+
     return jsonify({
         'success': True,
         'message': 'Profile updated successfully',
@@ -664,10 +832,13 @@ def api_update_profile():
             'username': user.username,
             'full_name': full_name,
             'email': email or user.email,
-            'phone_number': phone_number if has_phone_update else getattr(user, 'contact_number', None),
-            'contact_number': phone_number if has_phone_update else getattr(user, 'contact_number', None),
+            'phone_number': resolved_phone,
+            'contact_number': resolved_phone,
             'role': user.role,
-            'department': user.department
+            'department': user.department,
+            'specialization': resolved_spec,
+            'doctor_details': doctor_details,
+            'nurse_details': nurse_details,
         }
     }), 200
 
@@ -701,8 +872,13 @@ def api_change_password():
     if new_pw != confirm_pw:
         return jsonify({'success': False, 'error': 'New password and confirmation do not match'}), 422
 
-    if len(new_pw) < 6:
-        return jsonify({'success': False, 'error': 'New password must be at least 6 characters long'}), 422
+    is_strong, pw_errors = validate_password_strength(new_pw)
+    if not is_strong:
+        return jsonify({
+            'success': False,
+            'error': pw_errors[0],
+            'errors': pw_errors
+        }), 422
 
     # Fetch stored password hash
     user_rows = db.execute_query("SELECT password_hash FROM users WHERE user_id = %s", (user.id,), fetch=True)
@@ -717,24 +893,57 @@ def api_change_password():
     new_hash = hash_pw(new_pw)
     db.execute_query("UPDATE users SET password_hash = %s WHERE user_id = %s", (new_hash, user.id))
 
-    # Sync with nurses/doctors if applicable
+    # Sync with nurses/doctors/admins if applicable
     if user.role == 'nurse':
         db.execute_query("UPDATE nurses SET password_hash = %s WHERE user_id = %s", (new_hash, user.id))
     elif user.role == 'doctor':
         db.execute_query("UPDATE doctors SET password_hash = %s WHERE user_id = %s", (new_hash, user.id))
+    elif user.role == 'admin':
+        db.execute_query("UPDATE admins SET password_hash = %s WHERE user_id = %s", (new_hash, user.id))
+
+    # Revoke all prior active JWT access tokens for this user (JS-SEC-014)
+    AuthService.revoke_user_tokens(user.id)
+    current_token = get_token_from_header() or getattr(g, 'jwt_token', None)
+    if current_token:
+        AuthService.blacklist_token(current_token, user_id=user.id)
 
     AuditLog.log(
         action='change_password',
         user_id=user.id,
         entity_type='user',
         entity_id=user.id,
-        ip_address=request.remote_addr,
+        ip_address=get_client_ip(request),
         description=f"User #{user.id} ({user.username}) changed their password"
     )
 
     return jsonify({
         'success': True,
         'message': 'Password has been changed successfully.'
+    }), 200
+
+
+@auth_api_bp.route('/revoke-sessions', methods=['POST'])
+@auth_required
+def api_revoke_sessions():
+    """Revoke all active JWT sessions for the authenticated user."""
+    user = getattr(g, 'current_user', None)
+    if not user:
+        return jsonify({'success': False, 'error': 'User context not found'}), 401
+    AuthService.revoke_user_tokens(user.id)
+    current_token = get_token_from_header() or getattr(g, 'jwt_token', None)
+    if current_token:
+        AuthService.blacklist_token(current_token, user_id=user.id)
+    AuditLog.log(
+        action='revoke_sessions',
+        user_id=user.id,
+        entity_type='user',
+        entity_id=user.id,
+        ip_address=get_client_ip(request),
+        description=f"User #{user.id} ({user.username}) revoked all active sessions"
+    )
+    return jsonify({
+        'success': True,
+        'message': 'All active sessions have been signed out.'
     }), 200
 
 
@@ -752,10 +961,19 @@ def api_user_preferences():
         return jsonify({'success': False, 'error': 'User context not found'}), 401
 
     if request.method == 'GET':
-        pref_res = db.execute_query(
-            "SELECT in_app_notifications, critical_patient_alerts, ews_alerts, task_notifications, sound_alerts, theme FROM user_preferences WHERE user_id = %s",
-            (user.id,), fetch=True
-        )
+        try:
+            pref_res = db.execute_query(
+                """SELECT in_app_notifications, critical_patient_alerts, ews_alerts,
+                          task_notifications, sound_alerts, theme,
+                          default_ward_view, patient_list_density, auto_refresh
+                   FROM user_preferences WHERE user_id = %s""",
+                (user.id,), fetch=True
+            )
+        except Exception:
+            pref_res = db.execute_query(
+                "SELECT in_app_notifications, critical_patient_alerts, ews_alerts, task_notifications, sound_alerts, theme FROM user_preferences WHERE user_id = %s",
+                (user.id,), fetch=True
+            )
         if pref_res:
             p = pref_res[0]
             data = {
@@ -764,7 +982,10 @@ def api_user_preferences():
                 'ews_alerts': bool(p.get('ews_alerts', 1)),
                 'task_notifications': bool(p.get('task_notifications', 1)),
                 'sound_alerts': bool(p.get('sound_alerts', 1)),
-                'theme': p.get('theme') or 'light'
+                'theme': p.get('theme') or 'light',
+                'default_ward_view': p.get('default_ward_view') or 'ICU - General Ward',
+                'patient_list_density': p.get('patient_list_density') or 'Compact (High Data)',
+                'auto_refresh': bool(p.get('auto_refresh', 1)) if p.get('auto_refresh') is not None else True,
             }
         else:
             data = {
@@ -773,31 +994,82 @@ def api_user_preferences():
                 'ews_alerts': True,
                 'task_notifications': True,
                 'sound_alerts': True,
-                'theme': 'light'
+                'theme': 'light',
+                'default_ward_view': 'ICU - General Ward',
+                'patient_list_density': 'Compact (High Data)',
+                'auto_refresh': True,
             }
         return jsonify({'success': True, 'data': data}), 200
 
-    # PUT / POST update preferences
+    # PUT / POST update preferences (preserve omitted fields so partial updates never clobber other settings)
     data = request.get_json(silent=True) or request.form.to_dict() or {}
-    in_app = 1 if data.get('in_app_notifications', True) in (True, 'true', 1, '1') else 0
-    critical = 1 if data.get('critical_patient_alerts', True) in (True, 'true', 1, '1') else 0
-    ews = 1 if data.get('ews_alerts', True) in (True, 'true', 1, '1') else 0
-    tasks = 1 if data.get('task_notifications', True) in (True, 'true', 1, '1') else 0
-    sound = 1 if data.get('sound_alerts', True) in (True, 'true', 1, '1') else 0
-    theme = data.get('theme', 'light')
+    try:
+        existing_rows = db.execute_query(
+            """SELECT in_app_notifications, critical_patient_alerts, ews_alerts,
+                      task_notifications, sound_alerts, theme,
+                      default_ward_view, patient_list_density, auto_refresh
+               FROM user_preferences WHERE user_id = %s""",
+            (user.id,), fetch=True
+        )
+    except Exception:
+        existing_rows = db.execute_query(
+            "SELECT in_app_notifications, critical_patient_alerts, ews_alerts, task_notifications, sound_alerts, theme FROM user_preferences WHERE user_id = %s",
+            (user.id,), fetch=True
+        )
+    cur = existing_rows[0] if existing_rows else {}
 
-    db.execute_query(
-        """INSERT INTO user_preferences (user_id, in_app_notifications, critical_patient_alerts, ews_alerts, task_notifications, sound_alerts, theme)
-           VALUES (%s, %s, %s, %s, %s, %s, %s)
-           ON DUPLICATE KEY UPDATE
-               in_app_notifications = VALUES(in_app_notifications),
-               critical_patient_alerts = VALUES(critical_patient_alerts),
-               ews_alerts = VALUES(ews_alerts),
-               task_notifications = VALUES(task_notifications),
-               sound_alerts = VALUES(sound_alerts),
-               theme = VALUES(theme)""",
-        (user.id, in_app, critical, ews, tasks, sound, theme)
-    )
+    def _bool_pref(key, default_val=True):
+        if key not in data:
+            v = cur.get(key)
+            return 1 if (default_val if v is None else bool(v)) else 0
+        return 1 if data.get(key) in (True, 'true', 1, '1', 'on', 'yes') else 0
+
+    in_app = _bool_pref('in_app_notifications', True)
+    critical = _bool_pref('critical_patient_alerts', True)
+    ews = _bool_pref('ews_alerts', True)
+    tasks = _bool_pref('task_notifications', True)
+    sound = _bool_pref('sound_alerts', True)
+    auto_refresh = _bool_pref('auto_refresh', True)
+
+    raw_theme = str(data.get('theme') if 'theme' in data else (cur.get('theme') or 'light')).strip().lower()
+    theme = raw_theme if raw_theme in ('light', 'dark', 'system') else 'light'
+
+    default_ward_view = str(
+        data.get('default_ward_view') if 'default_ward_view' in data else (cur.get('default_ward_view') or 'ICU - General Ward')
+    ).strip()[:80] or 'ICU - General Ward'
+    patient_list_density = str(
+        data.get('patient_list_density') if 'patient_list_density' in data else (cur.get('patient_list_density') or 'Compact (High Data)')
+    ).strip()[:40] or 'Compact (High Data)'
+
+    try:
+        db.execute_query(
+            """INSERT INTO user_preferences (user_id, in_app_notifications, critical_patient_alerts, ews_alerts, task_notifications, sound_alerts, theme, default_ward_view, patient_list_density, auto_refresh)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+               ON DUPLICATE KEY UPDATE
+                   in_app_notifications = VALUES(in_app_notifications),
+                   critical_patient_alerts = VALUES(critical_patient_alerts),
+                   ews_alerts = VALUES(ews_alerts),
+                   task_notifications = VALUES(task_notifications),
+                   sound_alerts = VALUES(sound_alerts),
+                   theme = VALUES(theme),
+                   default_ward_view = VALUES(default_ward_view),
+                   patient_list_density = VALUES(patient_list_density),
+                   auto_refresh = VALUES(auto_refresh)""",
+            (user.id, in_app, critical, ews, tasks, sound, theme, default_ward_view, patient_list_density, auto_refresh)
+        )
+    except Exception:
+        db.execute_query(
+            """INSERT INTO user_preferences (user_id, in_app_notifications, critical_patient_alerts, ews_alerts, task_notifications, sound_alerts, theme)
+               VALUES (%s, %s, %s, %s, %s, %s, %s)
+               ON DUPLICATE KEY UPDATE
+                   in_app_notifications = VALUES(in_app_notifications),
+                   critical_patient_alerts = VALUES(critical_patient_alerts),
+                   ews_alerts = VALUES(ews_alerts),
+                   task_notifications = VALUES(task_notifications),
+                   sound_alerts = VALUES(sound_alerts),
+                   theme = VALUES(theme)""",
+            (user.id, in_app, critical, ews, tasks, sound, theme)
+        )
 
     return jsonify({
         'success': True,
@@ -808,7 +1080,10 @@ def api_user_preferences():
             'ews_alerts': bool(ews),
             'task_notifications': bool(tasks),
             'sound_alerts': bool(sound),
-            'theme': theme
+            'theme': theme,
+            'default_ward_view': default_ward_view,
+            'patient_list_density': patient_list_density,
+            'auto_refresh': bool(auto_refresh),
         }
     }), 200
 
@@ -1048,9 +1323,10 @@ def api_get_demo_accounts():
     - Never returns passwords, password hashes, emails, reset tokens, or internal secrets.
     """
     config = get_config()
-    demo_enabled = current_app.config.get('DEMO_QUICK_FILL_ENABLED', config.DEMO_QUICK_FILL_ENABLED)
-    is_prod = current_app.config.get('IS_PRODUCTION', config.IS_PRODUCTION)
-    if is_prod or not demo_enabled:
+    env_name = str(current_app.config.get('ENV', getattr(config, 'ENV', 'development'))).strip().lower()
+    is_prod = bool(current_app.config.get('IS_PRODUCTION', getattr(config, 'IS_PRODUCTION', False)) or env_name == 'production')
+    demo_enabled = bool(current_app.config.get('DEMO_QUICK_FILL_ENABLED', getattr(config, 'DEMO_QUICK_FILL_ENABLED', False)))
+    if is_prod or env_name != 'development' or not demo_enabled:
         return jsonify({
             'success': False,
             'error': 'Demo quick-fill account selector is disabled in this environment.'
@@ -1130,8 +1406,7 @@ def api_get_demo_accounts():
             display_name = (row.get('user_full_name') or username).strip()
             detail = (row.get('department') or '').strip()
 
-        pw_hash = row.get('password_hash') or ''
-        has_demo_pw = any(verify_pw(cand, pw_hash) for cand in role_candidates)
+        has_demo = any(verify_pw(cand, row.get('password_hash') or '') for cand in role_candidates)
 
         idx += 1
         accounts.append({
@@ -1140,7 +1415,7 @@ def api_get_demo_accounts():
             'username': username,
             'role': role,
             'detail': detail or None,
-            'has_demo_password': bool(has_demo_pw)
+            'has_demo_password': has_demo
         })
 
     resp = make_response(jsonify({
@@ -1159,12 +1434,13 @@ def api_get_demo_credential():
     """
     Development-only helper to populate the verified demo password for an explicitly
     selected demo account whose stored hash matches the environment demo credential.
-    Never active in production and never returns credentials for non-demo accounts.
+    Strictly disabled in production and non-development environments (returns 403).
     """
     config = get_config()
-    demo_enabled = current_app.config.get('DEMO_QUICK_FILL_ENABLED', config.DEMO_QUICK_FILL_ENABLED)
-    is_prod = current_app.config.get('IS_PRODUCTION', config.IS_PRODUCTION)
-    if is_prod or not demo_enabled:
+    env_name = str(current_app.config.get('ENV', getattr(config, 'ENV', 'development'))).strip().lower()
+    is_prod = bool(current_app.config.get('IS_PRODUCTION', getattr(config, 'IS_PRODUCTION', False)) or env_name == 'production')
+    demo_enabled = bool(current_app.config.get('DEMO_QUICK_FILL_ENABLED', getattr(config, 'DEMO_QUICK_FILL_ENABLED', False)))
+    if is_prod or env_name != 'development' or not demo_enabled:
         return jsonify({
             'success': False,
             'error': 'Demo quick-fill credentials are disabled in this environment.'
@@ -1203,7 +1479,6 @@ def api_get_demo_credential():
     if role == 'nurse' and row.get('nurse_id') is not None and not row.get('nurse_is_active', 1):
         return jsonify({'success': False, 'error': 'Nurse account inactive.'}), 403
 
-    from models.user_model import verify_pw
     role_candidates = (getattr(config, 'DEMO_ROLE_CREDENTIALS', None) or {}).get(role, [])
     pw_hash = row.get('password_hash') or ''
     matched_pw = next((cand for cand in role_candidates if verify_pw(cand, pw_hash)), None)

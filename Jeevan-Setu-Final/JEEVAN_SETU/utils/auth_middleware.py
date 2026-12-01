@@ -12,11 +12,27 @@ from utils.constants import ROLES
 
 
 def get_token_from_header():
-    """Extract Bearer token from Authorization header or query param."""
+    """Extract Bearer token strictly from Authorization header (never from URL query string per JS-SEC-017)."""
     auth_header = request.headers.get('Authorization', '')
     if auth_header.startswith('Bearer '):
         return auth_header.split(' ', 1)[1].strip()
-    return request.args.get('token')
+    return None
+
+
+def _verify_payload_role_matches_user(payload, user):
+    """Ensure JWT role claim matches authoritative database user role (JS-SEC-014)."""
+    if not user or not payload:
+        return False
+    db_role = (getattr(user, 'role', '') or '').strip().lower()
+    if getattr(user, 'role_id', None) == 1 or db_role in ('admin', 'administrator', 'system_admin', 'superadmin'):
+        db_role = 'admin'
+        user.role = 'admin'
+    token_role = (payload.get('role') or '').strip().lower()
+    if token_role in ('admin', 'administrator', 'system_admin', 'superadmin'):
+        token_role = 'admin'
+    if token_role and db_role and token_role != db_role:
+        return False
+    return True
 
 
 def jwt_required(f):
@@ -60,6 +76,9 @@ def jwt_required(f):
         if not user:
             return jsonify({'success': False, 'error': 'User associated with token not found'}), 401
 
+        if not _verify_payload_role_matches_user(payload, user):
+            return jsonify({'success': False, 'error': 'Invalid token: role claim mismatch'}), 401
+
         if not user.is_active:
             return jsonify({'success': False, 'error': 'Account has been deactivated'}), 403
 
@@ -84,6 +103,8 @@ def auth_required(f):
         token = get_token_from_header()
         if auth_header_raw is not None and not token:
             return jsonify({'success': False, 'error': 'Invalid or malformed Authorization header'}), 401
+        if not token and request.args.get('token'):
+            return jsonify({'success': False, 'error': 'Passing authentication tokens in URL query parameters is not permitted'}), 401
 
         if token:
             payload, err = AuthService.decode_access_token(token)
@@ -112,6 +133,8 @@ def auth_required(f):
 
             if not user:
                 return jsonify({'success': False, 'error': 'User not found'}), 401
+            if not _verify_payload_role_matches_user(payload, user):
+                return jsonify({'success': False, 'error': 'Invalid token: role claim mismatch'}), 401
             if not user.is_active:
                 return jsonify({'success': False, 'error': 'Account deactivated'}), 403
 

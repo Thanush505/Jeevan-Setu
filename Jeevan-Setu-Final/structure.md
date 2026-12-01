@@ -329,10 +329,6 @@ JSF-Web_Broswer_simulator/
 │   │   │   ├── auto_refresh_manager.js
 │   │   │   └── jeevan_setu_logo.png
 │   │   ├── Attendant/
-│   │   │   ├── attendant_login_mobile_revised/
-│   │   │   │   ├── attendant_login_mobile_revised.html
-│   │   │   │   ├── jeevan_setu_logo.png
-│   │   │   │   └── screen.png
 │   │   │   ├── patient_update_mobile_view_replica/
 │   │   │   │   ├── jeevan_setu_logo.png
 │   │   │   │   ├── patient_update_mobile_view_replica.html

@@ -165,6 +165,19 @@
       scr.src = '/static/js/dropdown_enhancer.js';
       document.head.appendChild(scr);
     }
+    if (!document.getElementById('jeevan-theme-css')) {
+      const tCss = document.createElement('link');
+      tCss.id = 'jeevan-theme-css';
+      tCss.rel = 'stylesheet';
+      tCss.href = '/static/css/theme.css?v=20261125c';
+      document.head.appendChild(tCss);
+    }
+    if (!document.getElementById('jeevan-theme-js') && !window.JeevanSetuTheme) {
+      const tJs = document.createElement('script');
+      tJs.id = 'jeevan-theme-js';
+      tJs.src = '/static/js/theme_manager.js';
+      document.head.appendChild(tJs);
+    }
   }
 
   function formatDisplayProfile(rawUser, portal) {
@@ -578,6 +591,13 @@
             </div>
           </div>
 
+          <!-- 4b. Theme Toggle (Icon-only Sun / Moon) -->
+          <button id="portal-theme-toggle" type="button" class="portal-bell-btn portal-theme-btn" data-theme-toggle aria-label="Switch to Light Mode" title="Switch to Light Mode">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m8.66-10h-1M4.34 12h-1m15.02 6.36l-.71-.71M6.34 6.34l-.71-.71m12.73 0l-.71.71M6.34 17.66l-.71.71M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+            </svg>
+          </button>
+
           <!-- 5. Live Time Indicator -->
           <div id="portal-sync-indicator-wrap" class="flex items-center">
             <div id="${syncAliasId}" class="flex items-center">
@@ -630,6 +650,9 @@
     `;
 
     bindHeaderInteractions(portal);
+    if (window.JeevanSetuTheme && typeof window.JeevanSetuTheme.updateToggleButtons === 'function') {
+      window.JeevanSetuTheme.updateToggleButtons();
+    }
     attachLiveTimeIndicator();
     fetchLiveNotifications();
     return header;
@@ -1213,6 +1236,7 @@
     clearPortalSession,
     parseJwtPayload,
     renderCommonHeader,
+    persistCanonicalUser,
     applyPortalProfileToDOM,
     syncLivePortalProfile,
     fetchLiveNotifications,

@@ -49,7 +49,10 @@
       background-color: #2563eb;
     }
   </style>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
   <link rel="stylesheet" href="/static/css/portal_header.css" />
+  <link rel="stylesheet" href="/static/css/unified_settings.css?v=20261202" />
 </head>
 
 <body class="bg-slate-50 text-slate-900 font-sans antialiased">
@@ -180,1082 +183,402 @@
     </header>
     <!-- END: Top Navbar -->
 
-    <!-- BEGIN: Main Page Content -->
-    <main class="pt-20 flex-1 p-4 md:p-8 space-y-6 max-w-6xl mx-auto w-full">
+    <!-- Toast Container -->
+    <div id="settings-toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-      <!-- Breadcrumb & Header Title -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200/80">
-        <div>
-          <div class="flex items-center gap-2 text-xs text-slate-500 mb-1">
-            <a href="../Nurse_dashboard/Nurse_dashboard.html" class="hover:text-blue-600 transition-colors">Nurse
-              Station</a>
-            <span>/</span>
-            <span class="text-slate-800 font-semibold">Settings & Preferences</span>
-          </div>
-          <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Nurse Account Settings</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Customize your clinical notifications, update personal contact
-            information, and manage credentials.</p>
-        </div>
-
-        <!-- Quick Action Controls -->
-        <div class="flex items-center gap-2.5">
-          <button id="refresh-settings-btn" onclick="loadUserSettings();"
-            class="inline-flex items-center gap-2 px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 active:scale-95 text-slate-700 text-xs font-semibold rounded-lg shadow-xs transition-all cursor-pointer">
-            <i class="w-3.5 h-3.5" data-lucide="refresh-cw"></i>
-            <span>Reload</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Status & Error Alert Container -->
-      <div id="settings-status-banner" class="hidden"></div>
-
-      <!-- Main Grid: Navigation Tabs & Settings Cards -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-
-        <!-- Left Column: Settings Tab Navigation -->
-        <div class="lg:col-span-3 bg-white p-3 rounded-xl shadow-sm border border-slate-200/80 space-y-1 sticky top-24">
-          <button onclick="switchTab('profile')" id="tab-btn-profile"
-            class="settings-tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold text-left transition-all bg-blue-50 text-blue-700 border border-blue-200">
-            <i class="w-4 h-4" data-lucide="user"></i>
-            <span>Profile Information</span>
-          </button>
-          <button onclick="switchTab('notifications')" id="tab-btn-notifications"
-            class="settings-tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold text-left transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-transparent">
-            <i class="w-4 h-4" data-lucide="bell"></i>
-            <span>Notification Preferences</span>
-          </button>
-          <button onclick="switchTab('security')" id="tab-btn-security"
-            class="settings-tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold text-left transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-transparent">
-            <i class="w-4 h-4" data-lucide="shield-check"></i>
-            <span>Security & Password</span>
-          </button>
-          <button onclick="switchTab('system')" id="tab-btn-system"
-            class="settings-tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold text-left transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-transparent">
-            <i class="w-4 h-4" data-lucide="info"></i>
-            <span>Account & System Info</span>
-          </button>
-        </div>
-
-        <!-- Right Column: Tab Panels -->
-        <div class="lg:col-span-9 space-y-6">
-
-          <!-- ─────────────────────────────────────────────────────────────
-             TAB 1: Profile Information
-        ───────────────────────────────────────────────────────────── -->
-          <div id="tab-panel-profile" class="settings-tab-panel space-y-6">
-
-            <!-- Profile Card -->
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200/80 overflow-hidden">
-              <div
-                class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
-                <div class="flex items-center gap-3">
-                  <div
-                    class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
-                    <i class="w-5 h-5" data-lucide="user-check"></i>
-                  </div>
-                  <div>
-                    <h3 class="font-bold text-slate-900 text-sm">Personal & Clinical Identity</h3>
-                    <p class="text-xs text-slate-500">Your verified staff nurse profile details on Jeevan Setu.</p>
-                  </div>
-                </div>
-                <div class="flex items-center gap-2">
-                  <button type="button" id="profile-edit-toggle-btn" onclick="toggleProfileEditMode()"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors">
-                    <i class="w-3.5 h-3.5" data-lucide="edit-3"></i>
-                    <span id="profile-edit-toggle-text">Edit Profile</span>
-                  </button>
-                </div>
-              </div>
-
-              <form id="nurse-profile-form" onsubmit="handleSaveProfile(event)" class="p-6 space-y-6">
-
-                <!-- Avatar Section -->
-                <div
-                  class="flex flex-col sm:flex-row items-center gap-5 p-4 rounded-xl bg-slate-50/60 border border-slate-100">
-                  <div class="relative">
-                    <div
-                      class="w-20 h-20 rounded-full overflow-hidden ring-4 ring-white shadow-md bg-white flex items-center justify-center">
-                      <img id="profile-card-avatar" alt="Avatar" class="w-full h-full object-cover"
-                        src="../nurse_avatar.jpg" onerror="this.onerror=null; this.src='../nurse_avatar.jpg';" />
-                    </div>
-                    <div
-                      class="absolute bottom-0 right-0 w-6 h-6 bg-emerald-500 border-2 border-white rounded-full flex items-center justify-center"
-                      title="Active Duty">
-                      <span class="w-2 h-2 bg-white rounded-full"></span>
-                    </div>
-                  </div>
-                  <div class="text-center sm:text-left flex-1">
-                    <h4 class="text-base font-bold text-slate-900" id="profile-display-name">Loading Profile...</h4>
-                    <p class="text-xs text-slate-500" id="profile-display-meta">—</p>
-                    <div class="mt-2 flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                      <span
-                        class="bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
-                        id="profile-badge-role">Nurse</span>
-                      <span
-                        class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
-                        id="profile-badge-ward">Ward</span>
-                      <span class="bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full text-[11px] font-medium"
-                        id="profile-badge-status">● Duty: Active</span>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Profile Fields Form Grid -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-
-                  <!-- Full Name (Editable) -->
-                  <div>
-                    <label for="input-full-name" class="block text-xs font-bold text-slate-700 mb-1.5">Full Name <span
-                        class="text-red-500">*</span></label>
-                    <input type="text" id="input-full-name" required disabled
-                      class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 disabled:opacity-75 disabled:cursor-not-allowed focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                      placeholder="Enter full name" />
-                  </div>
-
-                  <!-- Email Address (Editable) -->
-                  <div>
-                    <label for="input-email" class="block text-xs font-bold text-slate-700 mb-1.5">Email Address <span
-                        class="text-red-500">*</span></label>
-                    <input type="email" id="input-email" required disabled
-                      class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 disabled:opacity-75 disabled:cursor-not-allowed focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                      placeholder="nurse@jeevansetu.in" />
-                  </div>
-
-                  <!-- Username / Employee Code (Read-Only) -->
-                  <div>
-                    <div class="flex items-center justify-between mb-1.5">
-                      <label class="block text-xs font-bold text-slate-700">Username / Staff ID</label>
-                      <span class="text-[10px] text-slate-400 font-semibold flex items-center gap-1"><i class="w-3 h-3"
-                          data-lucide="lock"></i> Admin Managed</span>
-                    </div>
-                    <input type="text" id="input-username" readonly disabled
-                      class="w-full px-3.5 py-2 bg-slate-100/80 border border-slate-200 rounded-lg text-xs font-medium text-slate-500 cursor-not-allowed"
-                      value="—" />
-                  </div>
-
-                  <!-- Role / RBAC Category (Read-Only) -->
-                  <div>
-                    <div class="flex items-center justify-between mb-1.5">
-                      <label class="block text-xs font-bold text-slate-700">System Role</label>
-                      <span class="text-[10px] text-slate-400 font-semibold flex items-center gap-1"><i class="w-3 h-3"
-                          data-lucide="lock"></i> RBAC Enforced</span>
-                    </div>
-                    <input type="text" id="input-role" readonly disabled
-                      class="w-full px-3.5 py-2 bg-slate-100/80 border border-slate-200 rounded-lg text-xs font-medium text-slate-500 cursor-not-allowed"
-                      value="Nurse" />
-                  </div>
-
-                  <!-- Assigned Ward / Unit (Read-Only) -->
-                  <div>
-                    <div class="flex items-center justify-between mb-1.5">
-                      <label class="block text-xs font-bold text-slate-700">Assigned Ward / Station</label>
-                      <span class="text-[10px] text-slate-400 font-semibold flex items-center gap-1"><i class="w-3 h-3"
-                          data-lucide="lock"></i> Ward Admin</span>
-                    </div>
-                    <input type="text" id="input-ward" readonly disabled
-                      class="w-full px-3.5 py-2 bg-slate-100/80 border border-slate-200 rounded-lg text-xs font-medium text-slate-500 cursor-not-allowed"
-                      value="—" />
-                  </div>
-
-                  <!-- Clinical Specialization (Editable) -->
-                  <div>
-                    <label for="input-specialization" class="block text-xs font-bold text-slate-700 mb-1.5">Clinical
-                      Specialization</label>
-                    <input type="text" id="input-specialization" disabled
-                      class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 disabled:opacity-75 disabled:cursor-not-allowed focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                      placeholder="e.g. Critical Care Nursing, HDU Support" />
-                  </div>
-
-                  <!-- Registered Phone / Contact Number (Editable for Attendant Direct Calling) -->
-                  <div>
-                    <div class="flex items-center justify-between mb-1.5">
-                      <label for="input-phone" class="block text-xs font-bold text-slate-700">Registered Phone
-                        Number</label>
-                      <span class="text-[10px] text-blue-600 font-semibold flex items-center gap-1"><i class="w-3 h-3"
-                          data-lucide="phone"></i> Attendant Calling</span>
-                    </div>
-                    <input type="tel" id="input-phone" disabled
-                      class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 disabled:opacity-75 disabled:cursor-not-allowed focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                      placeholder="e.g. +91 98765 43210" />
-                  </div>
-
-                  <!-- Qualification / Degree (Editable) -->
-                  <div class="sm:col-span-2">
-                    <label for="input-qualification" class="block text-xs font-bold text-slate-700 mb-1.5">Academic /
-                      Professional Qualification</label>
-                    <input type="text" id="input-qualification" disabled
-                      class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 disabled:opacity-75 disabled:cursor-not-allowed focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                      placeholder="e.g. B.Sc Nursing, Post-Basic Critical Care Diploma" />
-                  </div>
-
-                </div>
-
-                <!-- Form Actions -->
-                <div id="profile-actions-bar"
-                  class="hidden pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
-                  <button type="button" onclick="cancelProfileEdit()"
-                    class="px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg transition-colors">
-                    Cancel
-                  </button>
-                  <button type="submit" id="save-profile-btn"
-                    class="inline-flex items-center gap-2 px-5 py-2 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-bold rounded-lg shadow-sm transition-all cursor-pointer">
-                    <i class="w-3.5 h-3.5" data-lucide="check"></i>
-                    <span>Save Changes</span>
-                  </button>
-                </div>
-
-              </form>
+    <main class="pt-20 flex-1 px-4 sm:px-6 lg:px-8 pb-10">
+      <div class="us-shell space-y-6">
+        <!-- Unified Page Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b us-divider">
+          <div>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <h1 class="us-title font-['Poppins'] text-2xl sm:text-3xl font-bold tracking-tight">Nurse Settings</h1>
+              <span id="unsaved-changes-pill"
+                class="hidden inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-500 border border-amber-500/35">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                Unsaved changes
+              </span>
             </div>
-
+            <p class="us-muted text-xs sm:text-sm mt-1">Manage your nursing profile, ward & shift details, security credentials, and bedside notification preferences.</p>
           </div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <button id="btn-reset-preferences" type="button" class="us-btn-secondary" title="Reset preferences to defaults">
+              <span class="material-symbols-outlined text-[17px]">restart_alt</span>
+              <span>Reset</span>
+            </button>
+            <button id="btn-cancel-settings" type="button" class="us-btn-secondary">
+              <span>Cancel</span>
+            </button>
+            <button id="btn-save-settings" type="button" class="us-btn-primary">
+              <span class="material-symbols-outlined text-[17px]">save</span>
+              <span>Save Changes</span>
+            </button>
+          </div>
+        </div>
 
-          <!-- ─────────────────────────────────────────────────────────────
-             TAB 2: Notification Preferences
-        ───────────────────────────────────────────────────────────── -->
-          <div id="tab-panel-notifications" class="settings-tab-panel hidden space-y-6">
+        <!-- Status Banner -->
+        <div id="settings-status-banner" role="alert" aria-live="polite" class="hidden"></div>
 
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200/80 overflow-hidden">
-              <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-                <div class="flex items-center gap-3">
-                  <div
-                    class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center flex-shrink-0">
-                    <i class="w-5 h-5" data-lucide="bell-ring"></i>
-                  </div>
-                  <div>
-                    <h3 class="font-bold text-slate-900 text-sm">Clinical Alert & Notification Rules</h3>
-                    <p class="text-xs text-slate-500">Configure how you receive real-time vitals and transfer warnings.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <form id="nurse-preferences-form" onsubmit="handleSavePreferences(event)" class="p-6 space-y-6">
-
-                <div class="space-y-4 divide-y divide-slate-100">
-
-                  <!-- In-App Notifications -->
-                  <div class="pt-3 first:pt-0 flex items-center justify-between gap-4">
-                    <div class="space-y-0.5">
-                      <p class="text-xs font-bold text-slate-800">In-App Live Notifications</p>
-                      <p class="text-[11px] text-slate-500">Show notification bell badges and realtime dropdown updates
-                        in top bar.</p>
-                    </div>
-                    <label class="relative inline-flex items-center cursor-pointer">
-                      <input type="checkbox" id="pref-in-app" class="sr-only peer" checked>
-                      <div
-                        class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600">
-                      </div>
-                    </label>
-                  </div>
-
-                  <!-- Critical Patient Alerts -->
-                  <div class="pt-4 flex items-center justify-between gap-4">
-                    <div class="space-y-0.5">
-                      <div class="flex items-center gap-2">
-                        <p class="text-xs font-bold text-slate-800">Critical Patient Alerts</p>
-                        <span
-                          class="bg-red-50 text-red-600 text-[10px] font-bold px-1.5 py-0.5 rounded border border-red-100">High
-                          Priority</span>
-                      </div>
-                      <p class="text-[11px] text-slate-500">Receive instant high-priority notifications when assigned
-                        patient vitals breach limits.</p>
-                    </div>
-                    <label class="relative inline-flex items-center cursor-pointer">
-                      <input type="checkbox" id="pref-critical" class="sr-only peer" checked>
-                      <div
-                        class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600">
-                      </div>
-                    </label>
-                  </div>
-
-                  <!-- EWS Risk Calculation Alerts -->
-                  <div class="pt-4 flex items-center justify-between gap-4">
-                    <div class="space-y-0.5">
-                      <div class="flex items-center gap-2">
-                        <p class="text-xs font-bold text-slate-800">EWS Score Escalation Alerts</p>
-                        <span
-                          class="bg-amber-50 text-amber-600 text-[10px] font-bold px-1.5 py-0.5 rounded border border-amber-100">Risk
-                          Assessment</span>
-                      </div>
-                      <p class="text-[11px] text-slate-500">Alert when calculated EWS score reaches Moderate (3-4) or
-                        High (5+) tier.</p>
-                    </div>
-                    <label class="relative inline-flex items-center cursor-pointer">
-                      <input type="checkbox" id="pref-ews" class="sr-only peer" checked>
-                      <div
-                        class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600">
-                      </div>
-                    </label>
-                  </div>
-
-                  <!-- Today's Priority Tasks -->
-                  <div class="pt-4 flex items-center justify-between gap-4">
-                    <div class="space-y-0.5">
-                      <p class="text-xs font-bold text-slate-800">Task & Medication Due Reminders</p>
-                      <p class="text-[11px] text-slate-500">Reminders for scheduled vitals recording, nursing notes, and
-                        IV medication administration.</p>
-                    </div>
-                    <label class="relative inline-flex items-center cursor-pointer">
-                      <input type="checkbox" id="pref-tasks" class="sr-only peer" checked>
-                      <div
-                        class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600">
-                      </div>
-                    </label>
-                  </div>
-
-                  <!-- Sound Alerts -->
-                  <div class="pt-4 flex items-center justify-between gap-4">
-                    <div class="space-y-0.5">
-                      <p class="text-xs font-bold text-slate-800">Audio Alarm Beep</p>
-                      <p class="text-[11px] text-slate-500">Play subtle auditory alert sound on incoming urgent clinical
-                        notifications.</p>
-                    </div>
-                    <label class="relative inline-flex items-center cursor-pointer">
-                      <input type="checkbox" id="pref-sound" class="sr-only peer" checked>
-                      <div
-                        class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600">
-                      </div>
-                    </label>
-                  </div>
-
-                </div>
-
-                <!-- Preferences Form Action -->
-                <div class="pt-4 border-t border-slate-100 flex items-center justify-end">
-                  <button type="submit" id="save-pref-btn"
-                    class="inline-flex items-center gap-2 px-5 py-2 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-bold rounded-lg shadow-sm transition-all cursor-pointer">
-                    <i class="w-3.5 h-3.5" data-lucide="save"></i>
-                    <span>Save Notification Preferences</span>
-                  </button>
-                </div>
-
-              </form>
+        <!-- Unified 2-Column Settings Workspace -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left Navigation Rail -->
+          <nav class="lg:col-span-3 us-card p-2.5 lg:sticky lg:top-24" aria-label="Settings Sections">
+            <div class="us-nav-rail lg:space-y-1">
+              <button type="button" data-settings-tab="profile" class="us-nav-btn is-active">
+                <span class="material-symbols-outlined text-[20px]">person</span>
+                <span>Profile Settings</span>
+              </button>
+              <button type="button" data-settings-tab="security" class="us-nav-btn">
+                <span class="material-symbols-outlined text-[20px]">shield_lock</span>
+                <span>Security &amp; Access</span>
+              </button>
+              <button type="button" data-settings-tab="app" class="us-nav-btn">
+                <span class="material-symbols-outlined text-[20px]">palette</span>
+                <span>App Preferences</span>
+              </button>
+              <button type="button" data-settings-tab="clinical" class="us-nav-btn">
+                <span class="material-symbols-outlined text-[20px]">clinical_notes</span>
+                <span>Clinical Preferences</span>
+              </button>
+              <button type="button" data-settings-tab="notifications" class="us-nav-btn">
+                <span class="material-symbols-outlined text-[20px]">notifications_active</span>
+                <span>Notifications</span>
+              </button>
             </div>
+          </nav>
 
-          </div>
+          <!-- Right Settings Panels -->
+          <div class="lg:col-span-9 space-y-6">
 
-          <!-- ─────────────────────────────────────────────────────────────
-             TAB 3: Security & Password Change
-        ───────────────────────────────────────────────────────────── -->
-          <div id="tab-panel-security" class="settings-tab-panel hidden space-y-6">
-
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200/80 overflow-hidden">
-              <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-                <div class="flex items-center gap-3">
-                  <div
-                    class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0">
-                    <i class="w-5 h-5" data-lucide="key-round"></i>
+            <!-- 1. PROFILE SETTINGS -->
+            <section data-settings-panel="profile" class="space-y-5">
+              <!-- Identity Hero Card -->
+              <div class="us-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-4 min-w-0">
+                  <div id="profile-avatar-initials"
+                    class="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white font-['Poppins'] font-bold text-xl flex items-center justify-center shadow-md shrink-0">
+                    NR
                   </div>
-                  <div>
-                    <h3 class="font-bold text-slate-900 text-sm">Security & Password Management</h3>
-                    <p class="text-xs text-slate-500">Update your clinical account password with secure cryptographic
-                      hashing.</p>
-                  </div>
-                </div>
-              </div>
-
-              <form id="nurse-password-form" onsubmit="handleChangePassword(event)" class="p-6 space-y-5">
-
-                <!-- Current Password -->
-                <div>
-                  <label for="input-current-password" class="block text-xs font-bold text-slate-700 mb-1.5">Current
-                    Password <span class="text-red-500">*</span></label>
-                  <div class="relative">
-                    <input type="password" id="input-current-password" required
-                      class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all pr-10"
-                      placeholder="Enter your current password" />
-                    <button type="button" onclick="togglePasswordVisibility('input-current-password')"
-                      class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600">
-                      <i class="w-4 h-4" data-lucide="eye"></i>
-                    </button>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <h2 id="profile-header-name" class="us-title font-['Poppins'] text-lg font-bold truncate">Loading profile...</h2>
+                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/15 text-blue-500 border border-blue-500/30">Registered Nurse</span>
+                    </div>
+                    <p id="profile-header-meta" class="us-muted text-xs mt-1 truncate">Fetching account details...</p>
                   </div>
                 </div>
-
-                <!-- New Password -->
-                <div>
-                  <label for="input-new-password" class="block text-xs font-bold text-slate-700 mb-1.5">New Password
-                    <span class="text-red-500">*</span></label>
-                  <div class="relative">
-                    <input type="password" id="input-new-password" required minlength="6"
-                      class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all pr-10"
-                      placeholder="Enter new password (minimum 6 characters)" />
-                    <button type="button" onclick="togglePasswordVisibility('input-new-password')"
-                      class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600">
-                      <i class="w-4 h-4" data-lucide="eye"></i>
-                    </button>
-                  </div>
-                  <p class="text-[11px] text-slate-400 mt-1">Must be at least 6 characters long with letters and
-                    numbers.</p>
-                </div>
-
-                <!-- Confirm Password -->
-                <div>
-                  <label for="input-confirm-password" class="block text-xs font-bold text-slate-700 mb-1.5">Confirm New
-                    Password <span class="text-red-500">*</span></label>
-                  <div class="relative">
-                    <input type="password" id="input-confirm-password" required minlength="6"
-                      class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all pr-10"
-                      placeholder="Re-type new password to confirm" />
-                    <button type="button" onclick="togglePasswordVisibility('input-confirm-password')"
-                      class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600">
-                      <i class="w-4 h-4" data-lucide="eye"></i>
-                    </button>
-                  </div>
-                </div>
-
-                <!-- Form Action -->
-                <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
-                  <span class="text-[11px] text-slate-400 flex items-center gap-1.5">
-                    <i class="w-3.5 h-3.5 text-emerald-600" data-lucide="shield"></i> Encrypted with SHA-256 / Werkzeug
+                <div class="flex items-center gap-2 shrink-0">
+                  <span id="profile-username-badge" class="px-3 py-1 rounded-lg text-xs font-mono font-semibold us-subcard us-muted">@user</span>
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Active
                   </span>
-                  <button type="submit" id="change-pwd-btn"
-                    class="inline-flex items-center gap-2 px-5 py-2 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-bold rounded-lg shadow-sm transition-all cursor-pointer">
-                    <i class="w-3.5 h-3.5" data-lucide="lock"></i>
-                    <span>Update Password</span>
+                </div>
+              </div>
+
+              <!-- Editable Profile Fields Card -->
+              <div class="us-card p-5 sm:p-6 space-y-5">
+                <div class="border-b us-divider pb-3">
+                  <h3 class="us-title font-['Poppins'] text-base font-bold">Personal &amp; Professional Details</h3>
+                  <p class="us-muted text-xs mt-0.5">Changes saved here update your database record and reflect immediately across the portal.</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label for="full-name" class="us-label">Full Name <span class="text-rose-500">*</span></label>
+                    <input id="full-name" data-settings-field type="text" required placeholder="Enter your full name" class="us-input" />
+                  </div>
+                  <div>
+                    <label for="specialization" class="us-label">Nursing Specialty / Unit</label>
+                    <input id="specialization" data-settings-field type="text" placeholder="e.g. ICU Critical Care Nursing" class="us-input" />
+                  </div>
+                  <div>
+                    <label for="email" class="us-label">Email Address</label>
+                    <input id="email" data-settings-field type="email" placeholder="name@jeevansetu.com" class="us-input" />
+                  </div>
+                  <div>
+                    <label for="phone-number" class="us-label">Phone Number</label>
+                    <input id="phone-number" data-settings-field type="tel" placeholder="+91 98765 43210" class="us-input" />
+                  </div>
+                  <div>
+                    <label for="qualification" class="us-label">Qualification</label>
+                    <input id="qualification" data-settings-field type="text" placeholder="e.g. B.Sc. Nursing, CCRN" class="us-input" />
+                  </div>
+                  <div>
+                    <label for="profile-license-val" class="us-label">Nursing Registration / License</label>
+                    <input id="profile-license-val" type="text" readonly class="us-input font-mono text-xs" value="--" />
+                  </div>
+                  
+                  <div>
+                    <label for="ward-assignment" class="us-label">Assigned Ward</label>
+                    <input id="ward-assignment" data-settings-field type="text" placeholder="e.g. ICU-A, HDU-B" class="us-input" />
+                  </div>
+                  <div>
+                    <label for="nurse-shift" class="us-label">Duty Shift</label>
+                    <select id="nurse-shift" data-settings-field class="us-select">
+                      <option value="Day">Day Shift</option>
+                      <option value="Evening">Evening Shift</option>
+                      <option value="Night">Night Shift</option>
+                      <option value="Rotating">Rotating Shift</option>
+                    </select>
+                  </div>
+    
+                </div>
+              </div>
+            </section>
+
+            <!-- 2. SECURITY & ACCESS -->
+            <section data-settings-panel="security" class="hidden space-y-5">
+              <!-- Change Password Card -->
+              <div class="us-card p-5 sm:p-6 space-y-5">
+                <div class="border-b us-divider pb-3">
+                  <h3 class="us-title font-['Poppins'] text-base font-bold">Change Password</h3>
+                  <p class="us-muted text-xs mt-0.5">Updating your password revokes all existing sessions for security.</p>
+                </div>
+
+                <form id="change-password-form" class="space-y-4 max-w-xl">
+                  <div>
+                    <label for="current-password" class="us-label">Current Password</label>
+                    <div class="relative">
+                      <input id="current-password" type="password" autocomplete="current-password" placeholder="Enter current password" class="us-input pr-10" />
+                      <button type="button" data-toggle-pwd="current-password" class="absolute right-2.5 top-1/2 -translate-y-1/2 us-muted hover:text-blue-500 cursor-pointer">
+                        <span class="material-symbols-outlined text-[18px]">visibility</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label for="new-password" class="us-label">New Password</label>
+                    <div class="relative">
+                      <input id="new-password" type="password" autocomplete="new-password" placeholder="Minimum 8 characters with letters &amp; numbers" class="us-input pr-10" />
+                      <button type="button" data-toggle-pwd="new-password" class="absolute right-2.5 top-1/2 -translate-y-1/2 us-muted hover:text-blue-500 cursor-pointer">
+                        <span class="material-symbols-outlined text-[18px]">visibility</span>
+                      </button>
+                    </div>
+                    <div class="mt-2 space-y-1">
+                      <div class="us-strength-bar">
+                        <div data-strength-seg class="us-strength-seg"></div>
+                        <div data-strength-seg class="us-strength-seg"></div>
+                        <div data-strength-seg class="us-strength-seg"></div>
+                        <div data-strength-seg class="us-strength-seg"></div>
+                      </div>
+                      <p id="password-strength-label" class="text-[11px] font-semibold us-muted">Enter a password</p>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label for="confirm-password" class="us-label">Confirm New Password</label>
+                    <div class="relative">
+                      <input id="confirm-password" type="password" autocomplete="new-password" placeholder="Re-enter new password" class="us-input pr-10" />
+                      <button type="button" data-toggle-pwd="confirm-password" class="absolute right-2.5 top-1/2 -translate-y-1/2 us-muted hover:text-blue-500 cursor-pointer">
+                        <span class="material-symbols-outlined text-[18px]">visibility</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div id="password-feedback" class="hidden"></div>
+
+                  <div class="pt-1">
+                    <button id="btn-submit-password" type="submit" class="us-btn-primary">
+                      <span class="material-symbols-outlined text-[17px]">key</span>
+                      <span>Update Password</span>
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- Session & Identity Protection Card -->
+              <div class="us-card p-5 sm:p-6 space-y-4">
+                <div class="border-b us-divider pb-3">
+                  <h3 class="us-title font-['Poppins'] text-base font-bold">Active Sessions &amp; Access Policy</h3>
+                  <p class="us-muted text-xs mt-0.5">Manage JWT session security and hospital identity protection.</p>
+                </div>
+
+                <div class="us-subcard p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-emerald-500 text-[22px] mt-0.5">verified_user</span>
+                    <div>
+                      <p class="us-title text-sm font-semibold">Hospital Role-Based Access Control (RBAC)</p>
+                      <p class="us-muted text-xs mt-0.5">Authenticated via signed JWT token with automatic token revocation on password reset.</p>
+                    </div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 self-start sm:self-center">Enforced</span>
+                </div>
+
+                <div class="us-subcard p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-rose-500 text-[22px] mt-0.5">devices_off</span>
+                    <div>
+                      <p class="us-title text-sm font-semibold">Sign Out All Devices</p>
+                      <p class="us-muted text-xs mt-0.5">Immediately revoke all active authentication tokens across workstations and mobile devices.</p>
+                    </div>
+                  </div>
+                  <button id="btn-revoke-sessions" type="button" class="us-btn-danger shrink-0">
+                    <span class="material-symbols-outlined text-[17px]">logout</span>
+                    <span>Sign Out Everywhere</span>
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <!-- 3. APP PREFERENCES -->
+            <section data-settings-panel="app" class="hidden space-y-5">
+              <div class="us-card p-5 sm:p-6 space-y-5">
+                <div class="border-b us-divider pb-3">
+                  <h3 class="us-title font-['Poppins'] text-base font-bold">Appearance &amp; Theme</h3>
+                  <p class="us-muted text-xs mt-0.5">Choose your preferred hospital interface theme. Applies immediately and saves to your account.</p>
+                </div>
+
+                <input type="hidden" id="pref-theme" value="light" />
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <button type="button" data-theme-choice="light" class="us-theme-card">
+                    <span class="material-symbols-outlined text-amber-500 text-[22px]">light_mode</span>
+                    <span class="font-bold text-sm">Light Mode</span>
+                    <span class="us-muted text-xs">Bright, high-clarity daytime view</span>
+                  </button>
+                  <button type="button" data-theme-choice="dark" class="us-theme-card">
+                    <span class="material-symbols-outlined text-blue-400 text-[22px]">dark_mode</span>
+                    <span class="font-bold text-sm">Dark Mode</span>
+                    <span class="us-muted text-xs">Low-glare night shift workspace</span>
+                  </button>
+                  <button type="button" data-theme-choice="system" class="us-theme-card">
+                    <span class="material-symbols-outlined text-cyan-500 text-[22px]">contrast</span>
+                    <span class="font-bold text-sm">System Default</span>
+                    <span class="us-muted text-xs">Matches your OS preference</span>
                   </button>
                 </div>
 
-              </form>
-            </div>
+                <div class="pt-2 space-y-3">
+                  <div class="us-subcard p-4 flex items-center justify-between gap-4">
+                    <div>
+                      <p class="us-title text-sm font-semibold">Audio Alert Chimes</p>
+                      <p class="us-muted text-xs mt-0.5">Play audible chimes when critical EWS escalations or urgent tasks arrive.</p>
+                    </div>
+                    <label class="us-switch">
+                      <input id="pref-sound-alerts" data-settings-field type="checkbox" checked />
+                      <span class="us-switch-track"></span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </section>
 
-          </div>
+            <!-- 4. CLINICAL PREFERENCES -->
+            <section data-settings-panel="clinical" class="hidden space-y-5">
+              <div class="us-card p-5 sm:p-6 space-y-5">
+                <div class="border-b us-divider pb-3">
+                  <h3 class="us-title font-['Poppins'] text-base font-bold">Clinical Workspace Configuration</h3>
+                  <p class="us-muted text-xs mt-0.5">Customize your default ward view, patient list layout, and live telemetry sync.</p>
+                </div>
 
-          <!-- ─────────────────────────────────────────────────────────────
-             TAB 4: Account & System Information
-        ───────────────────────────────────────────────────────────── -->
-          <div id="tab-panel-system" class="settings-tab-panel hidden space-y-6">
-
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200/80 overflow-hidden">
-              <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-                <div class="flex items-center gap-3">
-                  <div
-                    class="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center flex-shrink-0">
-                    <i class="w-5 h-5" data-lucide="server"></i>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label for="pref-default-ward" class="us-label">Default Ward View</label>
+                    <select id="pref-default-ward" data-settings-field class="us-select">
+                      
+                    <option value="ICU - General Ward">ICU - General Ward</option>
+                    <option value="HDU - Step-Down Unit">HDU - Step-Down Unit</option>
+                    <option value="All Assigned Patients">All Assigned Patients</option>
+        
+                    </select>
                   </div>
                   <div>
-                    <h3 class="font-bold text-slate-900 text-sm">Session & Hospital System Metadata</h3>
-                    <p class="text-xs text-slate-500">Read-only diagnostic and access authority credentials.</p>
+                    <label for="pref-list-density" class="us-label">Patient List Density</label>
+                    <select id="pref-list-density" data-settings-field class="us-select">
+                      
+                    <option value="Compact (High Data)">Compact (Bedside Overview)</option>
+                    <option value="Comfortable (Rounding)">Comfortable (Standard)</option>
+                    <option value="Detailed (Clinical Cards)">Detailed (Vitals &amp; MAR)</option>
+        
+                    </select>
+                  </div>
+                </div>
+
+                <div class="us-subcard p-4 flex items-center justify-between gap-4">
+                  <div>
+                    <p class="us-title text-sm font-semibold">Live Telemetry Auto-Refresh (5s)</p>
+                    <p class="us-muted text-xs mt-0.5">Automatically synchronize bedside vitals, EWS scores, and ward census every 5 seconds.</p>
+                  </div>
+                  <label class="us-switch">
+                    <input id="pref-auto-refresh" data-settings-field type="checkbox" checked />
+                    <span class="us-switch-track"></span>
+                  </label>
+                </div>
+              </div>
+            </section>
+
+            <!-- 5. NOTIFICATIONS -->
+            <section data-settings-panel="notifications" class="hidden space-y-5">
+              <div class="us-card p-5 sm:p-6 space-y-4">
+                <div class="border-b us-divider pb-3">
+                  <h3 class="us-title font-['Poppins'] text-base font-bold">Clinical Alert &amp; Notification Preferences</h3>
+                  <p class="us-muted text-xs mt-0.5">Control which clinical events generate in-app notifications on your dashboard.</p>
+                </div>
+
+                <div class="space-y-3">
+                  <div class="us-subcard p-4 flex items-center justify-between gap-4">
+                    <div>
+                      <p class="us-title text-sm font-semibold">In-App Notifications</p>
+                      <p class="us-muted text-xs mt-0.5">Display live notification badges and alerts in the top navigation bar.</p>
+                    </div>
+                    <label class="us-switch">
+                      <input id="pref-in-app" data-settings-field type="checkbox" checked />
+                      <span class="us-switch-track"></span>
+                    </label>
+                  </div>
+
+                  <div class="us-subcard p-4 flex items-center justify-between gap-4">
+                    <div>
+                      <p class="us-title text-sm font-semibold">Critical Patient Alerts</p>
+                      <p class="us-muted text-xs mt-0.5">Immediate alerts when an assigned patient enters Critical clinical risk (EWS &ge; 5).</p>
+                    </div>
+                    <label class="us-switch">
+                      <input id="pref-critical-alerts" data-settings-field type="checkbox" checked />
+                      <span class="us-switch-track"></span>
+                    </label>
+                  </div>
+
+                  <div class="us-subcard p-4 flex items-center justify-between gap-4">
+                    <div>
+                      <p class="us-title text-sm font-semibold">EWS Deterioration Alerts</p>
+                      <p class="us-muted text-xs mt-0.5">Notify when Early Warning Score trends upward or transfer eligibility changes.</p>
+                    </div>
+                    <label class="us-switch">
+                      <input id="pref-ews-alerts" data-settings-field type="checkbox" checked />
+                      <span class="us-switch-track"></span>
+                    </label>
+                  </div>
+
+                  <div class="us-subcard p-4 flex items-center justify-between gap-4">
+                    <div>
+                      <p class="us-title text-sm font-semibold">Medication &amp; Bedside Task Alerts</p>
+                      <p class="us-muted text-xs mt-0.5">Receive alerts for scheduled medication doses, nurse assignments, and attendant requests.</p>
+                    </div>
+                    <label class="us-switch">
+                      <input id="pref-task-alerts" data-settings-field type="checkbox" checked />
+                      <span class="us-switch-track"></span>
+                    </label>
                   </div>
                 </div>
               </div>
-
-              <div class="p-6 space-y-4">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-
-                  <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1">
-                    <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Account Role</p>
-                    <p class="text-sm font-bold text-slate-900" id="sys-account-role">Staff Nurse (Nurse Station Access)
-                    </p>
-                  </div>
-
-                  <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1">
-                    <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Session Status</p>
-                    <p class="text-sm font-bold text-emerald-600 flex items-center gap-1.5">
-                      <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Active Authenticated Session
-                    </p>
-                  </div>
-
-                  <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1">
-                    <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Clinical Station</p>
-                    <p class="text-sm font-bold text-slate-900" id="sys-account-ward">ICU - Clinical Station</p>
-                  </div>
-
-                  <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1">
-                    <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Staff ID / Username</p>
-                    <p class="text-sm font-bold text-slate-900" id="sys-account-username">—</p>
-                  </div>
-
-                  <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1">
-                    <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Nursing License</p>
-                    <p class="text-sm font-bold text-slate-900" id="sys-account-license">NMC Verified</p>
-                  </div>
-
-                  <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1">
-                    <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Assigned Shift &
-                      Experience</p>
-                    <p class="text-sm font-bold text-slate-900" id="sys-account-shift">Rotating Shift</p>
-                  </div>
-
-                  <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1 sm:col-span-2">
-                    <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Registered Attendant
-                      Contact</p>
-                    <p class="text-sm font-bold text-slate-900" id="sys-account-phone">Not registered</p>
-                  </div>
-
-                  <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1 sm:col-span-2">
-                    <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Jeevan Setu Platform
-                    </p>
-                    <p class="text-sm font-bold text-slate-900">v2.4.0 (EWS Decision Engine & Real-time Vitals Enabled)
-                    </p>
-                  </div>
-
-                </div>
-
-                <div class="p-4 rounded-lg bg-blue-50/50 border border-blue-100 flex items-start gap-3">
-                  <i class="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" data-lucide="info"></i>
-                  <div class="text-xs text-slate-700 leading-relaxed">
-                    <p class="font-bold text-blue-900">Hospital RBAC Notice:</p>
-                    <p class="mt-0.5">Role allocations, doctor authorizations, ward assignments, and patient transfers
-                      are managed by Hospital Administration. If you require duty ward changes or elevated access,
-                      please contact the Clinical Administrator.</p>
-                  </div>
-                </div>
-              </div>
-            </div>
+            </section>
 
           </div>
-
         </div>
-
       </div>
-
-      <!-- Footer -->
-      <footer class="py-6 border-t border-slate-200 text-center">
-        <p class="text-[10px] text-slate-400">© 2025 Jeevan Setu - Intelligent Patient Transfer Decision Support System.
-          All rights reserved.</p>
-      </footer>
-
     </main>
   </div>
-
-  <!-- Scripts -->
-  <script data-purpose="icon-init">
-    if (window.lucide) lucide.createIcons();
-  </script>
-
-  <script data-purpose="nurse-settings-logic">
-    let currentUserData = null;
-
-    function getActiveToken() {
-      if (window.JeevanSetuPortalHeader && typeof window.JeevanSetuPortalHeader.getPortalToken === 'function') {
-        return window.JeevanSetuPortalHeader.getPortalToken('nurse');
-      }
-      const check = (t) => {
-        if (!t || typeof t !== 'string' || t.split('.').length !== 3) return null;
-        try {
-          const p = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-          if (p && p.exp && Date.now() >= p.exp * 1000) return null;
-          return String(p.role || '').toLowerCase() === 'nurse' ? t : null;
-        } catch (e) { return null; }
-      };
-      for (const s of [localStorage, sessionStorage]) {
-        for (const k of ['jeevan_setu_nurse_token', 'jeevan_setu_token', 'token']) {
-          const t = check(s.getItem(k));
-          if (t) return t;
-        }
-      }
-      return '';
-    }
-
-    function getAuthHeaders() {
-      const headers = { 'Content-Type': 'application/json' };
-      const token = getActiveToken();
-      if (token) headers['Authorization'] = 'Bearer ' + token;
-      return headers;
-    }
-
-    // Toast Notification System
-    function showToast(message, type = 'success') {
-      const container = document.getElementById('settings-toast-container');
-      if (!container) return;
-
-      const toast = document.createElement('div');
-      const bgColor = type === 'success' ? 'bg-emerald-600 text-white' : type === 'error' ? 'bg-red-600 text-white' : 'bg-slate-800 text-white';
-      const icon = type === 'success'
-        ? `<svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>`
-        : `<svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>`;
-
-      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-xs font-semibold ${bgColor} transition-all duration-300 transform translate-y-2 opacity-0`;
-      toast.innerHTML = `
-      ${icon}
-      <span>${escapeHtml(message)}</span>
-    `;
-
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.classList.remove('translate-y-2', 'opacity-0');
-      }, 10);
-
-      setTimeout(() => {
-        toast.classList.add('opacity-0', 'translate-y-2');
-        setTimeout(() => toast.remove(), 300);
-      }, 3500);
-    }
-
-    function escapeHtml(str) {
-      if (!str) return '';
-      return String(str).replace(/[&<>"']/g, function (m) {
-        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
-      });
-    }
-
-    // Tab Switching
-    function switchTab(tabId) {
-      document.querySelectorAll('.settings-tab-btn').forEach(btn => {
-        btn.className = 'settings-tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold text-left transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-transparent';
-      });
-      document.querySelectorAll('.settings-tab-panel').forEach(panel => {
-        panel.classList.add('hidden');
-      });
-
-      const activeBtn = document.getElementById(`tab-btn-${tabId}`);
-      if (activeBtn) {
-        activeBtn.className = 'settings-tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold text-left transition-all bg-blue-50 text-blue-700 border border-blue-200';
-      }
-
-      const activePanel = document.getElementById(`tab-panel-${tabId}`);
-      if (activePanel) {
-        activePanel.classList.remove('hidden');
-      }
-    }
-
-    // Password Visibility Toggle
-    function togglePasswordVisibility(inputId) {
-      const input = document.getElementById(inputId);
-      if (!input) return;
-      input.type = input.type === 'password' ? 'text' : 'password';
-    }
-
-    // Toggle Profile Edit Mode
-    function toggleProfileEditMode() {
-      const nameInput = document.getElementById('input-full-name');
-      if (!nameInput) return;
-      const isEditing = !nameInput.disabled;
-      setProfileEditingState(!isEditing);
-    }
-
-    function setProfileEditingState(editing) {
-      const nameInput = document.getElementById('input-full-name');
-      const emailInput = document.getElementById('input-email');
-      const specInput = document.getElementById('input-specialization');
-      const qualInput = document.getElementById('input-qualification');
-      const phoneInput = document.getElementById('input-phone');
-      const actionsBar = document.getElementById('profile-actions-bar');
-      const toggleBtnText = document.getElementById('profile-edit-toggle-text');
-
-      if (nameInput) nameInput.disabled = !editing;
-      if (emailInput) emailInput.disabled = !editing;
-      if (specInput) specInput.disabled = !editing;
-      if (qualInput) qualInput.disabled = !editing;
-      if (phoneInput) phoneInput.disabled = !editing;
-
-      if (actionsBar) {
-        actionsBar.classList.toggle('hidden', !editing);
-      }
-      if (toggleBtnText) {
-        toggleBtnText.textContent = editing ? 'Editing...' : 'Edit Profile';
-      }
-
-      if (editing && nameInput) {
-        nameInput.focus();
-      }
-    }
-
-    function cancelProfileEdit() {
-      setProfileEditingState(false);
-      if (currentUserData) {
-        populateProfileFields(currentUserData);
-      }
-    }
-
-    // Status Banner Rendering
-    function renderLoadingState() {
-      const statusBox = document.getElementById('settings-status-banner');
-      if (!statusBox) return;
-      statusBox.className = 'mb-6 p-4 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 flex items-center justify-between gap-3 shadow-sm';
-      statusBox.innerHTML = `
-      <div class="flex items-center gap-3">
-        <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center flex-shrink-0 animate-spin">
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
-        </div>
-        <div>
-          <p class="text-xs font-bold text-blue-950">Loading Profile...</p>
-          <p class="text-[11px] text-blue-700">Retrieving authenticated nurse credentials from registry...</p>
-        </div>
-      </div>
-    `;
-      statusBox.classList.remove('hidden');
-    }
-
-    function renderErrorState(message, isAuthError = false) {
-      const statusBox = document.getElementById('settings-status-banner');
-      if (!statusBox) return;
-      statusBox.className = 'mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm';
-      statusBox.innerHTML = `
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-red-100 text-red-700 flex items-center justify-center flex-shrink-0">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-        </div>
-        <div>
-          <p class="text-xs font-bold text-red-950">Unable to load your profile.</p>
-          <p class="text-xs text-red-800">${escapeHtml(message)}</p>
-        </div>
-      </div>
-      <div class="flex items-center gap-2 flex-shrink-0">
-        <button onclick="loadUserSettings()" class="px-3 py-1.5 bg-white border border-red-200 hover:bg-red-50 text-red-700 rounded-lg text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 shadow-xs">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-          <span>Retry</span>
-        </button>
-        ${isAuthError ? `<a href="../../Login/Login.html" class="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-semibold transition-colors">Sign in as Nurse</a>` : ''}
-      </div>
-    `;
-      statusBox.classList.remove('hidden');
-
-      const dispName = document.getElementById('profile-display-name');
-      if (dispName && !currentUserData) dispName.textContent = 'Unable to load profile';
-    }
-
-    function hideStatusBanner() {
-      const statusBox = document.getElementById('settings-status-banner');
-      if (statusBox) statusBox.classList.add('hidden');
-    }
-
-    // Role Access Notice
-    function renderRoleNotice(user) {
-      const statusBox = document.getElementById('settings-status-banner');
-      if (!statusBox) return;
-
-      const roleName = (user.role || 'Guest').toUpperCase();
-      const userName = user.full_name || user.username || 'User';
-
-      statusBox.className = 'mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm';
-      statusBox.innerHTML = `
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-        </div>
-        <div>
-          <p class="text-xs font-bold text-amber-950">Portal Role Mismatch</p>
-          <p class="text-xs text-amber-800">You are currently authenticated as <strong>${escapeHtml(userName)}</strong> (Role: <span class="font-semibold">${escapeHtml(roleName)}</span>). This page is configured for Nurse accounts.</p>
-        </div>
-      </div>
-      <div class="flex items-center gap-2 flex-shrink-0">
-        <a href="../../Login/Login.html" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold transition-colors">Sign in as Nurse</a>
-      </div>
-    `;
-      statusBox.classList.remove('hidden');
-    }
-
-    // Populate Nurse Profile Fields
-    function populateProfileFields(user) {
-      currentUserData = user;
-
-      const fullName = user.full_name || user.name || user.username || '';
-      const email = user.email || '';
-      const username = user.username || '';
-      const roleLabel = (user.role && user.role.toLowerCase() === 'nurse') ? 'Staff Nurse' : (user.role || 'Nurse');
-
-      // Nurse-specific details
-      const nd = user.nurse_details || {};
-      const ward = nd.ward_assignment || user.department || user.ward || 'ICU Ward';
-      const spec = nd.specialization || user.specialization || '';
-      const qual = nd.qualification || user.qualification || '';
-      const license = nd.license_number || 'NMC Verified';
-      const shift = nd.shift || 'Rotating';
-      const exp = nd.experience_years ? `${nd.experience_years} Years` : 'Active';
-      const avatar = user.avatar || user.profile_picture || '../nurse_avatar.jpg';
-
-      // Update form inputs
-      const elName = document.getElementById('input-full-name');
-      if (elName) elName.value = fullName;
-      const elEmail = document.getElementById('input-email');
-      if (elEmail) elEmail.value = email;
-      const elUser = document.getElementById('input-username');
-      if (elUser) elUser.value = username || 'Not provided';
-      const elRole = document.getElementById('input-role');
-      if (elRole) elRole.value = 'Nurse';
-      const elWard = document.getElementById('input-ward');
-      if (elWard) elWard.value = ward;
-
-      const elSpec = document.getElementById('input-specialization');
-      if (elSpec) {
-        elSpec.value = spec;
-        elSpec.placeholder = spec ? 'Clinical Specialization' : 'Not provided';
-      }
-
-      const elQual = document.getElementById('input-qualification');
-      if (elQual) {
-        elQual.value = qual;
-        elQual.placeholder = qual ? 'Academic / Professional Qualification' : 'Not provided';
-      }
-
-      const elPhone = document.getElementById('input-phone');
-      const registeredPhone = user.phone_number || (user.nurse_details && user.nurse_details.phone_number) || user.contact_number || '';
-      if (elPhone) {
-        elPhone.value = registeredPhone;
-        elPhone.placeholder = registeredPhone ? 'Registered Phone Number' : 'e.g. +91 98765 43210 (Not registered)';
-      }
-
-      // Update display labels
-      const dispName = document.getElementById('profile-display-name');
-      if (dispName) dispName.textContent = fullName || username || 'Nurse Profile';
-      const dispMeta = document.getElementById('profile-display-meta');
-      if (dispMeta) dispMeta.textContent = `${roleLabel} • ${ward}`;
-      const badgeRole = document.getElementById('profile-badge-role');
-      if (badgeRole) badgeRole.textContent = roleLabel;
-      const badgeWard = document.getElementById('profile-badge-ward');
-      if (badgeWard) badgeWard.textContent = ward;
-
-      const profileAvatar = document.getElementById('profile-card-avatar');
-      if (profileAvatar) profileAvatar.src = avatar;
-
-      const topbarAvatar = document.getElementById('topbar-nurse-avatar');
-      if (topbarAvatar) topbarAvatar.src = avatar;
-
-      const topbarName = document.getElementById('topbar-nurse-name');
-      if (topbarName) topbarName.textContent = fullName || username || 'Nurse';
-      const topbarWard = document.getElementById('topbar-nurse-ward');
-      if (topbarWard) topbarWard.textContent = ward;
-
-      // Tab 4 elements
-      const sysRole = document.getElementById('sys-account-role');
-      if (sysRole) sysRole.textContent = 'Staff Nurse (Nurse Station Access)';
-      const sysWard = document.getElementById('sys-account-ward');
-      if (sysWard) sysWard.textContent = `${ward} - Clinical Station`;
-      const sysUser = document.getElementById('sys-account-username');
-      if (sysUser) sysUser.textContent = username;
-      const sysLicense = document.getElementById('sys-account-license');
-      if (sysLicense) sysLicense.textContent = license;
-      const sysShift = document.getElementById('sys-account-shift');
-      if (sysShift) sysShift.textContent = `${shift} Shift (${exp})`;
-      const sysPhone = document.getElementById('sys-account-phone');
-      if (sysPhone) sysPhone.textContent = registeredPhone || 'Not registered (Direct attendant call disabled)';
-
-      // Preferences
-      if (user.preferences) {
-        const p = user.preferences;
-        if (document.getElementById('pref-in-app')) document.getElementById('pref-in-app').checked = p.in_app_notifications !== false;
-        if (document.getElementById('pref-critical')) document.getElementById('pref-critical').checked = p.critical_patient_alerts !== false;
-        if (document.getElementById('pref-ews')) document.getElementById('pref-ews').checked = p.ews_alerts !== false;
-        if (document.getElementById('pref-tasks')) document.getElementById('pref-tasks').checked = p.task_notifications !== false;
-        if (document.getElementById('pref-sound')) document.getElementById('pref-sound').checked = p.sound_alerts !== false;
-      }
-
-      if (window.lucide) lucide.createIcons();
-    }
-
-    // Load User Data from API
-    async function loadUserSettings() {
-      renderLoadingState();
-      try {
-        const res = await fetch('/api/v1/auth/me', {
-          headers: getAuthHeaders(),
-          credentials: 'same-origin'
-        });
-
-        if (res.ok) {
-          const json = await res.json();
-          if (json.success && json.data) {
-            const u = json.data;
-
-            // Strict Role Verification
-            if (u.role && u.role.toLowerCase() !== 'nurse') {
-              renderRoleNotice(u);
-              return;
-            }
-
-            hideStatusBanner();
-            populateProfileFields(u);
-
-            // Update stored user for navigation sync
-            try {
-              localStorage.setItem('jeevan_setu_user', JSON.stringify(u));
-            } catch (err) { }
-            return;
-          }
-        } else if (res.status === 401) {
-          // Check if there is cached nurse user in localStorage
-          const stored = localStorage.getItem('jeevan_setu_user') || sessionStorage.getItem('jeevan_setu_user');
-          if (stored) {
-            try {
-              const u = JSON.parse(stored);
-              if (u.role && u.role.toLowerCase() === 'nurse') {
-                hideStatusBanner();
-                populateProfileFields(u);
-                return;
-              }
-            } catch (e) { }
-          }
-          renderErrorState('Session expired or authentication required. Please log in again.', true);
-          return;
-        } else if (res.status === 403) {
-          renderErrorState('Access forbidden. Nurse credentials required.', true);
-          return;
-        } else {
-          renderErrorState(`Server returned an error (${res.status}). Please retry.`, false);
-          return;
-        }
-      } catch (err) {
-        console.warn('API /api/v1/auth/me error:', err);
-
-        // Check stored cache
-        try {
-          const stored = localStorage.getItem('jeevan_setu_user') || sessionStorage.getItem('jeevan_setu_user');
-          if (stored) {
-            const u = JSON.parse(stored);
-            if (u.role && u.role.toLowerCase() === 'nurse') {
-              hideStatusBanner();
-              populateProfileFields(u);
-              return;
-            }
-          }
-        } catch (e) { }
-
-        renderErrorState('Network error while connecting to server. Please check your connection and retry.', false);
-      }
-    }
-
-    // Save Profile Handler
-    async function handleSaveProfile(e) {
-      e.preventDefault();
-      const saveBtn = document.getElementById('save-profile-btn');
-      const originalHtml = saveBtn.innerHTML;
-      saveBtn.disabled = true;
-      saveBtn.innerHTML = `<span class="animate-spin inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full"></span> Saving...`;
-
-      const phoneVal = (document.getElementById('input-phone') ? document.getElementById('input-phone').value.trim() : '');
-      if (phoneVal && !/^\+?[0-9\s\-()]{7,20}$/.test(phoneVal)) {
-        showToast('Please enter a valid phone number (7-20 digits with optional + country code).', 'error');
-        saveBtn.disabled = false;
-        saveBtn.innerHTML = originalHtml;
-        return;
-      }
-
-      const payload = {
-        full_name: document.getElementById('input-full-name').value.trim(),
-        email: document.getElementById('input-email').value.trim(),
-        phone_number: phoneVal,
-        specialization: document.getElementById('input-specialization').value.trim(),
-        qualification: document.getElementById('input-qualification').value.trim()
-      };
-
-      try {
-        const res = await fetch('/api/v1/auth/profile', {
-          method: 'PUT',
-          headers: getAuthHeaders(),
-          credentials: 'same-origin',
-          body: JSON.stringify(payload)
-        });
-
-        const json = await res.json();
-        if (res.ok && json.success) {
-          showToast('Profile updated successfully!', 'success');
-          setProfileEditingState(false);
-
-          // Reload data to reflect across components
-          await loadUserSettings();
-          if (window.syncLiveNurseHeader) window.syncLiveNurseHeader();
-        } else {
-          showToast(json.error || 'Failed to update profile. Please try again.', 'error');
-        }
-      } catch (err) {
-        console.error('Save profile error:', err);
-        showToast('Network error while saving profile.', 'error');
-      } finally {
-        saveBtn.disabled = false;
-        saveBtn.innerHTML = originalHtml;
-      }
-    }
-
-    // Save Notification Preferences Handler
-    async function handleSavePreferences(e) {
-      e.preventDefault();
-      const btn = document.getElementById('save-pref-btn');
-      const originalHtml = btn.innerHTML;
-      btn.disabled = true;
-      btn.innerHTML = `<span class="animate-spin inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full"></span> Saving...`;
-
-      const payload = {
-        in_app_notifications: document.getElementById('pref-in-app').checked,
-        critical_patient_alerts: document.getElementById('pref-critical').checked,
-        ews_alerts: document.getElementById('pref-ews').checked,
-        task_notifications: document.getElementById('pref-tasks').checked,
-        sound_alerts: document.getElementById('pref-sound').checked
-      };
-
-      try {
-        const res = await fetch('/api/v1/auth/preferences', {
-          method: 'PUT',
-          headers: getAuthHeaders(),
-          credentials: 'same-origin',
-          body: JSON.stringify(payload)
-        });
-
-        const json = await res.json();
-        if (res.ok && json.success) {
-          showToast('Notification preferences saved successfully!', 'success');
-        } else {
-          showToast(json.error || 'Failed to save preferences.', 'error');
-        }
-      } catch (err) {
-        console.error('Save preferences error:', err);
-        showToast('Network error while saving preferences.', 'error');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = originalHtml;
-      }
-    }
-
-    // Change Password Handler
-    async function handleChangePassword(e) {
-      e.preventDefault();
-      const btn = document.getElementById('change-pwd-btn');
-      const currentPw = document.getElementById('input-current-password').value;
-      const newPw = document.getElementById('input-new-password').value;
-      const confirmPw = document.getElementById('input-confirm-password').value;
-
-      if (newPw !== confirmPw) {
-        showToast('New passwords do not match!', 'error');
-        return;
-      }
-
-      if (newPw.length < 6) {
-        showToast('New password must be at least 6 characters long!', 'error');
-        return;
-      }
-
-      const originalHtml = btn.innerHTML;
-      btn.disabled = true;
-      btn.innerHTML = `<span class="animate-spin inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full"></span> Updating...`;
-
-      try {
-        const res = await fetch('/api/v1/auth/change-password', {
-          method: 'POST',
-          headers: getAuthHeaders(),
-          credentials: 'same-origin',
-          body: JSON.stringify({
-            current_password: currentPw,
-            new_password: newPw,
-            confirm_password: confirmPw
-          })
-        });
-
-        const json = await res.json();
-        if (res.ok && json.success) {
-          showToast('Password changed successfully!', 'success');
-          document.getElementById('nurse-password-form').reset();
-        } else {
-          showToast(json.error || 'Failed to update password. Please check your current password.', 'error');
-        }
-      } catch (err) {
-        console.error('Password change error:', err);
-        showToast('Network error while changing password.', 'error');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = originalHtml;
-      }
-    }
-
-    // Initialize
-    document.addEventListener('DOMContentLoaded', () => {
-      loadUserSettings();
-    });
-  </script>
-
   <script src="/static/js/portal_header.js"></script>
   <script src="../nurse_navigation.js"></script>
   <script src="../global_alert_manager.js"></script>
+  <script src="/static/js/unified_settings.js?v=20261202"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      if (window.lucide) lucide.createIcons();
+      if (window.JeevanSetuUnifiedSettings) {
+        window.JeevanSetuUnifiedSettings.init({ role: 'nurse' });
+      }
+    });
+  </script>
 </body>
 
 </html>

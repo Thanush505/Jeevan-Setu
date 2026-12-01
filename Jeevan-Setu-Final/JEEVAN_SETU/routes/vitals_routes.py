@@ -17,7 +17,13 @@ from models.ews_score_model import EWSScore
 from modules.scoring_engine import calculate_ews
 from modules.alert_engine import check_vitals_and_alert
 from models.audit_log_model import AuditLog
-from utils.decorators import permission_required, get_current_authenticated_user, _is_api_request
+from utils.decorators import (
+    permission_required,
+    get_current_authenticated_user,
+    authorize_patient_access,
+    is_admin_user,
+    _is_api_request,
+)
 from utils.validators import validate_vitals_data
 
 logger = logging.getLogger(__name__)
@@ -62,6 +68,18 @@ def create_vitals():
     patient = Patient.get_by_id(patient_id)
     if not patient:
         return jsonify({'success': False, 'error': f'Patient with ID {patient_id} not found.'}), 404
+
+    user = get_current_authenticated_user()
+    is_auth, err_msg = authorize_patient_access(patient, user)
+    if not is_auth:
+        AuditLog.log(
+            action='UNAUTHORIZED_PATIENT_ACCESS_ATTEMPT',
+            user_id=getattr(user, 'id', None),
+            entity_type='patient',
+            entity_id=patient_id,
+            description=f"Unauthorized vitals submission attempt for patient #{patient_id}"
+        )
+        return jsonify({'success': False, 'error': err_msg}), 403
 
     # 2. Validate clinical ranges and types
     errors = validate_vitals_data(data)
@@ -160,34 +178,28 @@ def get_patient_vitals(patient_id):
         return jsonify({'success': False, 'error': f'Patient with ID {patient_id} not found.'}), 404
 
     user = get_current_authenticated_user()
-    if user and getattr(user, 'role', None) == 'doctor':
-        assigned_doc = patient.get('assigned_doctor') if isinstance(patient, dict) else getattr(patient, 'assigned_doctor', None)
-        if assigned_doc is None or int(assigned_doc) != int(user.id):
-            AuditLog.log(
-                action='UNAUTHORIZED_PATIENT_ACCESS_ATTEMPT',
-                user_id=user.id,
-                entity_type='patient',
-                entity_id=patient_id,
-                description=f"Unauthorized access attempt by Dr. {user.username} to unassigned patient vitals #{patient_id}"
-            )
-            return jsonify({
-                'success': False,
-                'error': 'Permission denied: Access forbidden. You are not assigned to this patient.'
-            }), 403
-    elif user and getattr(user, 'role', None) == 'nurse':
-        assigned_nurse = patient.get('assigned_nurse') if isinstance(patient, dict) else getattr(patient, 'assigned_nurse', None)
-        if assigned_nurse is None or int(assigned_nurse) != int(user.id):
-            AuditLog.log(
-                action='UNAUTHORIZED_PATIENT_ACCESS_ATTEMPT',
-                user_id=user.id,
-                entity_type='patient',
-                entity_id=patient_id,
-                description=f"Unauthorized access attempt by Nurse {user.username} to unassigned patient vitals #{patient_id}"
-            )
-            return jsonify({
-                'success': False,
-                'error': 'Permission denied: Access forbidden. You are not assigned to this patient.'
-            }), 403
+    is_auth, err_msg = authorize_patient_access(patient, user)
+    if not is_auth:
+        AuditLog.log(
+            action='UNAUTHORIZED_PATIENT_ACCESS_ATTEMPT',
+            user_id=getattr(user, 'id', None),
+            entity_type='patient',
+            entity_id=patient_id,
+            description=f"Unauthorized vitals submission attempt for patient #{patient_id}"
+        )
+        return jsonify({'success': False, 'error': err_msg}), 403
+
+    user = get_current_authenticated_user()
+    is_auth, err_msg = authorize_patient_access(patient, user, allow_command_center=True)
+    if not is_auth:
+        AuditLog.log(
+            action='UNAUTHORIZED_PATIENT_ACCESS_ATTEMPT',
+            user_id=getattr(user, 'id', None),
+            entity_type='patient',
+            entity_id=patient_id,
+            description=f"Unauthorized access attempt to patient vitals #{patient_id}"
+        )
+        return jsonify({'success': False, 'error': err_msg}), 403
 
     limit = request.args.get('limit', 50, type=int)
     history = Vitals.get_history(patient_id, limit=limit)
@@ -215,34 +227,28 @@ def get_latest_vitals(patient_id):
         return jsonify({'success': False, 'error': f'Patient with ID {patient_id} not found.'}), 404
 
     user = get_current_authenticated_user()
-    if user and getattr(user, 'role', None) == 'doctor':
-        assigned_doc = patient.get('assigned_doctor') if isinstance(patient, dict) else getattr(patient, 'assigned_doctor', None)
-        if assigned_doc is None or int(assigned_doc) != int(user.id):
-            AuditLog.log(
-                action='UNAUTHORIZED_PATIENT_ACCESS_ATTEMPT',
-                user_id=user.id,
-                entity_type='patient',
-                entity_id=patient_id,
-                description=f"Unauthorized access attempt by Dr. {user.username} to unassigned patient latest vitals #{patient_id}"
-            )
-            return jsonify({
-                'success': False,
-                'error': 'Permission denied: Access forbidden. You are not assigned to this patient.'
-            }), 403
-    elif user and getattr(user, 'role', None) == 'nurse':
-        assigned_nurse = patient.get('assigned_nurse') if isinstance(patient, dict) else getattr(patient, 'assigned_nurse', None)
-        if assigned_nurse is None or int(assigned_nurse) != int(user.id):
-            AuditLog.log(
-                action='UNAUTHORIZED_PATIENT_ACCESS_ATTEMPT',
-                user_id=user.id,
-                entity_type='patient',
-                entity_id=patient_id,
-                description=f"Unauthorized access attempt by Nurse {user.username} to unassigned patient latest vitals #{patient_id}"
-            )
-            return jsonify({
-                'success': False,
-                'error': 'Permission denied: Access forbidden. You are not assigned to this patient.'
-            }), 403
+    is_auth, err_msg = authorize_patient_access(patient, user)
+    if not is_auth:
+        AuditLog.log(
+            action='UNAUTHORIZED_PATIENT_ACCESS_ATTEMPT',
+            user_id=getattr(user, 'id', None),
+            entity_type='patient',
+            entity_id=patient_id,
+            description=f"Unauthorized vitals submission attempt for patient #{patient_id}"
+        )
+        return jsonify({'success': False, 'error': err_msg}), 403
+
+    user = get_current_authenticated_user()
+    is_auth, err_msg = authorize_patient_access(patient, user, allow_command_center=True)
+    if not is_auth:
+        AuditLog.log(
+            action='UNAUTHORIZED_PATIENT_ACCESS_ATTEMPT',
+            user_id=getattr(user, 'id', None),
+            entity_type='patient',
+            entity_id=patient_id,
+            description=f"Unauthorized access attempt to patient latest vitals #{patient_id}"
+        )
+        return jsonify({'success': False, 'error': err_msg}), 403
 
     vitals = Vitals.get_latest(patient_id)
     if not vitals:
@@ -289,34 +295,28 @@ def get_vitals_history(patient_id):
         return jsonify({'success': False, 'error': f'Patient with ID {patient_id} not found.'}), 404
 
     user = get_current_authenticated_user()
-    if user and getattr(user, 'role', None) == 'doctor':
-        assigned_doc = patient.get('assigned_doctor') if isinstance(patient, dict) else getattr(patient, 'assigned_doctor', None)
-        if assigned_doc is not None and int(assigned_doc) != int(user.id):
-            AuditLog.log(
-                action='UNAUTHORIZED_PATIENT_ACCESS_ATTEMPT',
-                user_id=user.id,
-                entity_type='patient',
-                entity_id=patient_id,
-                description=f"Unauthorized access attempt by Dr. {user.username} to unassigned patient vitals history #{patient_id}"
-            )
-            return jsonify({
-                'success': False,
-                'error': 'Permission denied: Access forbidden. You are not assigned to this patient.'
-            }), 403
-    elif user and getattr(user, 'role', None) == 'nurse':
-        assigned_nurse = patient.get('assigned_nurse') if isinstance(patient, dict) else getattr(patient, 'assigned_nurse', None)
-        if assigned_nurse is not None and int(assigned_nurse) != int(user.id):
-            AuditLog.log(
-                action='UNAUTHORIZED_PATIENT_ACCESS_ATTEMPT',
-                user_id=user.id,
-                entity_type='patient',
-                entity_id=patient_id,
-                description=f"Unauthorized access attempt by Nurse {user.username} to unassigned patient vitals history #{patient_id}"
-            )
-            return jsonify({
-                'success': False,
-                'error': 'Permission denied: Access forbidden. You are not assigned to this patient.'
-            }), 403
+    is_auth, err_msg = authorize_patient_access(patient, user)
+    if not is_auth:
+        AuditLog.log(
+            action='UNAUTHORIZED_PATIENT_ACCESS_ATTEMPT',
+            user_id=getattr(user, 'id', None),
+            entity_type='patient',
+            entity_id=patient_id,
+            description=f"Unauthorized vitals submission attempt for patient #{patient_id}"
+        )
+        return jsonify({'success': False, 'error': err_msg}), 403
+
+    user = get_current_authenticated_user()
+    is_auth, err_msg = authorize_patient_access(patient, user, allow_command_center=True)
+    if not is_auth:
+        AuditLog.log(
+            action='UNAUTHORIZED_PATIENT_ACCESS_ATTEMPT',
+            user_id=getattr(user, 'id', None),
+            entity_type='patient',
+            entity_id=patient_id,
+            description=f"Unauthorized access attempt to patient vitals history #{patient_id}"
+        )
+        return jsonify({'success': False, 'error': err_msg}), 403
 
     limit = request.args.get('limit', 50, type=int)
     history = Vitals.get_history(patient_id, limit=limit)
@@ -338,8 +338,25 @@ def get_vitals_history(patient_id):
 @vitals_bp.route('/critical', methods=['GET'])
 @permission_required('view_vitals')
 def critical_patients():
-    """Get all patients with critical EWS scores."""
-    patients = Vitals.get_critical_patients()
+    """Get critical patients scoped by authenticated role & patient assignment (JS-SEC-008)."""
+    from database.db import db
+    user = get_current_authenticated_user()
+    user_role = (getattr(user, 'role', '') or '').strip().lower()
+    user_id = getattr(user, 'id', None)
+
+    patients = Vitals.get_critical_patients() or []
+    if not (is_admin_user(user) or user_role == 'command_center'):
+        if user_role == 'doctor' and user_id is not None:
+            rows = db.execute_query("SELECT patient_id FROM patients WHERE assigned_doctor = %s", (user_id,), fetch=True) or []
+            allowed_pids = {int(r['patient_id']) for r in rows}
+            patients = [p for p in patients if p.get('patient_id') is not None and int(p['patient_id']) in allowed_pids]
+        elif user_role == 'nurse' and user_id is not None:
+            rows = db.execute_query("SELECT patient_id FROM patients WHERE assigned_nurse = %s", (user_id,), fetch=True) or []
+            allowed_pids = {int(r['patient_id']) for r in rows}
+            patients = [p for p in patients if p.get('patient_id') is not None and int(p['patient_id']) in allowed_pids]
+        else:
+            patients = []
+
     return jsonify({
         'success': True,
         'count': len(patients),
@@ -374,10 +391,34 @@ def submit_patient_vitals(patient_id):
     from database.db import db
     from models.recommendation_model import Recommendation
 
-    # 1. Verify patient exists
+    # 1. Verify patient exists and caller is authorized
     patient = Patient.get_by_id(patient_id)
     if not patient:
         return jsonify({'success': False, 'error': f'Patient with ID {patient_id} not found.'}), 404
+
+    user = get_current_authenticated_user()
+    is_auth, err_msg = authorize_patient_access(patient, user)
+    if not is_auth:
+        AuditLog.log(
+            action='UNAUTHORIZED_PATIENT_ACCESS_ATTEMPT',
+            user_id=getattr(user, 'id', None),
+            entity_type='patient',
+            entity_id=patient_id,
+            description=f"Unauthorized vitals submit attempt for patient #{patient_id}"
+        )
+        return jsonify({'success': False, 'error': err_msg}), 403
+
+    user = get_current_authenticated_user()
+    is_auth, err_msg = authorize_patient_access(patient, user)
+    if not is_auth:
+        AuditLog.log(
+            action='UNAUTHORIZED_PATIENT_ACCESS_ATTEMPT',
+            user_id=getattr(user, 'id', None),
+            entity_type='patient',
+            entity_id=patient_id,
+            description=f"Unauthorized vitals submission attempt for patient #{patient_id}"
+        )
+        return jsonify({'success': False, 'error': err_msg}), 403
 
     # 2. Parse request data
     data = request.get_json(silent=True) or {}
@@ -463,14 +504,21 @@ def get_patient_latest_status(patient_id):
         return jsonify({'success': False, 'error': f'Patient with ID {patient_id} not found.'}), 404
 
     user = get_current_authenticated_user()
-    if user and getattr(user, 'role', None) == 'doctor':
-        assigned_doc = patient.get('assigned_doctor')
-        if assigned_doc is None or int(assigned_doc) != int(user.id):
-            return jsonify({'success': False, 'error': 'Permission denied: Access forbidden. You are not assigned to this patient.'}), 403
-    elif user and getattr(user, 'role', None) == 'nurse':
-        assigned_nurse = patient.get('assigned_nurse')
-        if assigned_nurse is None or int(assigned_nurse) != int(user.id):
-            return jsonify({'success': False, 'error': 'Permission denied: Access forbidden. You are not assigned to this patient.'}), 403
+    is_auth, err_msg = authorize_patient_access(patient, user)
+    if not is_auth:
+        AuditLog.log(
+            action='UNAUTHORIZED_PATIENT_ACCESS_ATTEMPT',
+            user_id=getattr(user, 'id', None),
+            entity_type='patient',
+            entity_id=patient_id,
+            description=f"Unauthorized vitals submission attempt for patient #{patient_id}"
+        )
+        return jsonify({'success': False, 'error': err_msg}), 403
+
+    user = get_current_authenticated_user()
+    is_auth, err_msg = authorize_patient_access(patient, user, allow_command_center=True)
+    if not is_auth:
+        return jsonify({'success': False, 'error': err_msg}), 403
 
     # Get latest vitals
     vitals = Vitals.get_latest(patient_id)
@@ -550,14 +598,21 @@ def get_patient_vitals_history(patient_id):
         return jsonify({'success': False, 'error': f'Patient with ID {patient_id} not found.'}), 404
 
     user = get_current_authenticated_user()
-    if user and getattr(user, 'role', None) == 'doctor':
-        assigned_doc = patient.get('assigned_doctor')
-        if assigned_doc is None or int(assigned_doc) != int(user.id):
-            return jsonify({'success': False, 'error': 'Permission denied: Access forbidden. You are not assigned to this patient.'}), 403
-    elif user and getattr(user, 'role', None) == 'nurse':
-        assigned_nurse = patient.get('assigned_nurse')
-        if assigned_nurse is None or int(assigned_nurse) != int(user.id):
-            return jsonify({'success': False, 'error': 'Permission denied: Access forbidden. You are not assigned to this patient.'}), 403
+    is_auth, err_msg = authorize_patient_access(patient, user)
+    if not is_auth:
+        AuditLog.log(
+            action='UNAUTHORIZED_PATIENT_ACCESS_ATTEMPT',
+            user_id=getattr(user, 'id', None),
+            entity_type='patient',
+            entity_id=patient_id,
+            description=f"Unauthorized vitals submission attempt for patient #{patient_id}"
+        )
+        return jsonify({'success': False, 'error': err_msg}), 403
+
+    user = get_current_authenticated_user()
+    is_auth, err_msg = authorize_patient_access(patient, user, allow_command_center=True)
+    if not is_auth:
+        return jsonify({'success': False, 'error': err_msg}), 403
 
     limit = request.args.get('limit', 50, type=int)
 
@@ -623,6 +678,14 @@ def enter_vitals(patient_id):
     patient = Patient.get_by_id(patient_id)
     if not patient:
         flash('Patient not found.', 'error')
+        return redirect('/Nurse/Nurse_dashboard/Nurse_dashboard.html')
+
+    user = get_current_authenticated_user()
+    is_auth, err_msg = authorize_patient_access(patient, user)
+    if not is_auth:
+        if _is_api_request():
+            return jsonify({'success': False, 'error': err_msg}), 403
+        flash(err_msg, 'error')
         return redirect('/Nurse/Nurse_dashboard/Nurse_dashboard.html')
 
     if request.method == 'POST':

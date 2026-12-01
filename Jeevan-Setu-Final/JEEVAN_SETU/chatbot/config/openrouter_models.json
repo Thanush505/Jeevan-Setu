@@ -1,0 +1,339 @@
+{
+  "schema_version": "1.0",
+  "verified_at": "2026-11-25",
+  "catalog_source": "https://openrouter.ai/api/v1/models",
+  "default_primary_model": "google/gemma-4-31b-it:free",
+  "default_vision_fallback_models": [],
+  "default_text_fallback_models": [],
+  "known_unavailable_models": [
+    "google/gemma-3-27b-it:free",
+    "google/gemma-3-12b-it:free",
+    "google/gemma-3-4b-it:free",
+    "google/gemma-3-1b-it:free",
+    "google/gemini-2.0-flash-exp:free",
+    "nvidia/nemotron-nano-12b-v2-vl:free",
+    "qwen/qwen2.5-vl-32b-instruct:free",
+    "qwen/qwen2.5-vl-72b-instruct:free",
+    "mistralai/mistral-small-3.1-24b-instruct:free"
+  ],
+  "verified_models": {
+    "google/gemma-4-31b-it:free": {
+      "provider": "google",
+      "input_modalities": [
+        "image",
+        "text",
+        "video"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "supports_image_input": true,
+      "supports_text_output": true,
+      "supports_tools": true,
+      "is_free": true
+    },
+    "google/gemma-4-26b-a4b-it:free": {
+      "provider": "google",
+      "input_modalities": [
+        "image",
+        "text",
+        "video"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "supports_image_input": true,
+      "supports_text_output": true,
+      "supports_tools": true,
+      "is_free": true
+    },
+    "nvidia/nemotron-3.5-super-vl:free": {
+      "provider": "nvidia",
+      "input_modalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "supports_image_input": true,
+      "supports_text_output": true,
+      "supports_tools": true,
+      "is_free": true
+    },
+    "inclusionai/ling-3.2-flash:free": {
+      "provider": "inclusionai",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "supports_image_input": true,
+      "supports_text_output": true,
+      "supports_tools": true,
+      "is_free": true
+    },
+    "particle-ai/particle-1:free": {
+      "provider": "particle-ai",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "supports_image_input": true,
+      "supports_text_output": true,
+      "supports_tools": true,
+      "is_free": true
+    },
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": {
+      "provider": "nvidia",
+      "input_modalities": [
+        "text",
+        "audio",
+        "image",
+        "video"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "supports_image_input": true,
+      "supports_text_output": true,
+      "supports_tools": true,
+      "is_free": true
+    },
+    "openrouter/free": {
+      "provider": "openrouter",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "supports_image_input": true,
+      "supports_text_output": true,
+      "supports_tools": true,
+      "is_free": true
+    },
+    "google/gemma-4-31b-it": {
+      "provider": "google",
+      "input_modalities": [
+        "image",
+        "text",
+        "video"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "supports_image_input": true,
+      "supports_text_output": true,
+      "supports_tools": true,
+      "is_free": false
+    },
+    "google/gemma-4-26b-a4b-it": {
+      "provider": "google",
+      "input_modalities": [
+        "image",
+        "text",
+        "video"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "supports_image_input": true,
+      "supports_text_output": true,
+      "supports_tools": true,
+      "is_free": false
+    },
+    "nvidia/nemotron-3.5-super-vl": {
+      "provider": "nvidia",
+      "input_modalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "supports_image_input": true,
+      "supports_text_output": true,
+      "supports_tools": true,
+      "is_free": false
+    },
+    "google/gemma-3-27b-it": {
+      "provider": "google",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "supports_image_input": true,
+      "supports_text_output": true,
+      "supports_tools": true,
+      "is_free": false
+    },
+    "google/gemma-3-12b-it": {
+      "provider": "google",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "supports_image_input": true,
+      "supports_text_output": true,
+      "supports_tools": true,
+      "is_free": false
+    },
+    "google/gemma-3-4b-it": {
+      "provider": "google",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "supports_image_input": true,
+      "supports_text_output": true,
+      "supports_tools": false,
+      "is_free": false
+    },
+    "google/gemini-2.5-flash": {
+      "provider": "google",
+      "input_modalities": [
+        "file",
+        "image",
+        "text",
+        "audio",
+        "video"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "supports_image_input": true,
+      "supports_text_output": true,
+      "supports_tools": true,
+      "is_free": false
+    },
+    "google/gemini-2.5-flash-lite": {
+      "provider": "google",
+      "input_modalities": [
+        "text",
+        "image",
+        "file",
+        "audio",
+        "video"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "supports_image_input": true,
+      "supports_text_output": true,
+      "supports_tools": true,
+      "is_free": false
+    },
+    "qwen/qwen3-vl-30b-a3b-instruct": {
+      "provider": "qwen",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "supports_image_input": true,
+      "supports_text_output": true,
+      "supports_tools": true,
+      "is_free": false
+    },
+    "qwen/qwen3-vl-8b-instruct": {
+      "provider": "qwen",
+      "input_modalities": [
+        "image",
+        "text"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "supports_image_input": true,
+      "supports_text_output": true,
+      "supports_tools": true,
+      "is_free": false
+    },
+    "qwen/qwen2.5-vl-72b-instruct": {
+      "provider": "qwen",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "supports_image_input": true,
+      "supports_text_output": true,
+      "supports_tools": true,
+      "is_free": false
+    },
+    "nvidia/nemotron-3.5-lightning:free": {
+      "provider": "nvidia",
+      "input_modalities": [
+        "text"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "supports_image_input": false,
+      "supports_text_output": true,
+      "supports_tools": true,
+      "is_free": true
+    },
+    "nvidia/nemotron-3-ultra-550b-a55b:free": {
+      "provider": "nvidia",
+      "input_modalities": [
+        "text"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "supports_image_input": false,
+      "supports_text_output": true,
+      "supports_tools": true,
+      "is_free": true
+    },
+    "baidu/ernie-5.5-flash-preview:free": {
+      "provider": "baidu",
+      "input_modalities": [
+        "text"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "supports_image_input": false,
+      "supports_text_output": true,
+      "supports_tools": true,
+      "is_free": true
+    },
+    "liquid/lfm-3-1.7b:free": {
+      "provider": "liquid",
+      "input_modalities": [
+        "text"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "supports_image_input": false,
+      "supports_text_output": true,
+      "supports_tools": true,
+      "is_free": true
+    }
+  }
+}

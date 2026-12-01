@@ -10,12 +10,19 @@ Endpoints:
 """
 
 from flask import Blueprint, request, jsonify
+from database.db import db
 from models.transfer_model import Transfer
 from models.patient_model import Patient
 from models.bed_model import Bed
 from models.ward_model import Ward
 from models.audit_log_model import AuditLog
-from utils.decorators import permission_required, role_required, get_current_authenticated_user
+from utils.decorators import (
+    permission_required,
+    role_required,
+    get_current_authenticated_user,
+    authorize_patient_access,
+    is_admin_user,
+)
 
 transfer_bp = Blueprint('transfer', __name__)
 
@@ -27,11 +34,26 @@ transfer_bp = Blueprint('transfer', __name__)
 @transfer_bp.route('', methods=['GET'])
 @permission_required('view_patients')
 def list_transfers():
-    """List all patient transfer records with optional status filter."""
+    """List patient transfer records scoped strictly by role & patient assignment (JS-SEC-008)."""
     status = request.args.get('status')
     limit = request.args.get('limit', 100, type=int)
 
-    transfers = Transfer.get_all(status=status, limit=limit)
+    user = get_current_authenticated_user()
+    user_role = (getattr(user, 'role', '') or '').strip().lower()
+    user_id = getattr(user, 'id', getattr(user, 'user_id', None))
+
+    transfers = Transfer.get_all(status=status, limit=limit) or []
+    if not (is_admin_user(user) or user_role == 'command_center'):
+        if user_role == 'doctor' and user_id is not None:
+            rows = db.execute_query("SELECT patient_id FROM patients WHERE assigned_doctor = %s", (user_id,), fetch=True) or []
+            allowed_pids = {int(r['patient_id']) for r in rows}
+            transfers = [t for t in transfers if t.get('patient_id') is not None and int(t['patient_id']) in allowed_pids]
+        elif user_role == 'nurse' and user_id is not None:
+            rows = db.execute_query("SELECT patient_id FROM patients WHERE assigned_nurse = %s", (user_id,), fetch=True) or []
+            allowed_pids = {int(r['patient_id']) for r in rows}
+            transfers = [t for t in transfers if t.get('patient_id') is not None and int(t['patient_id']) in allowed_pids]
+        else:
+            transfers = []
 
     return jsonify({
         'success': True,
@@ -46,7 +68,7 @@ def list_transfers():
 # ─────────────────────────────────────────────────────────────
 @transfer_bp.route('/', methods=['POST'])
 @transfer_bp.route('', methods=['POST'])
-@permission_required('edit_patients')
+@role_required('admin', 'doctor')
 def create_transfer_request():
     """
     Create a new transfer request for an admitted patient.
@@ -118,22 +140,19 @@ def create_transfer_request():
     user = get_current_authenticated_user()
     user_id = user.id if user else None
 
-    # Strict Cross-Doctor Authorization (IDOR Prevention)
-    user_role = getattr(user, 'role', '').lower() if user else ''
-    if user_role == 'doctor' and patient and patient.get('assigned_doctor') and int(patient.get('assigned_doctor')) != int(user_id):
+    # Strict Fail-Closed Patient Authorization (IDOR Prevention)
+    is_auth, err_msg = authorize_patient_access(patient, user)
+    if not is_auth:
         AuditLog.log(
             action='UNAUTHORIZED_CROSS_DOCTOR_TRANSFER_REQUEST_ATTEMPT',
             user_id=user_id,
             entity_type='patient',
             entity_id=patient_id,
-            new_value={'attempted_by_doctor_id': user_id, 'assigned_doctor_id': patient.get('assigned_doctor')},
+            new_value={'attempted_by_user_id': user_id, 'assigned_doctor_id': patient.get('assigned_doctor')},
             ip_address=request.remote_addr,
-            description=f"Security Alert: Dr. {getattr(user, 'full_name', 'Unknown')} attempted unauthorized transfer request for Patient {patient.get('name')} assigned to another doctor."
+            description=f"Security Alert: {getattr(user, 'full_name', 'Unknown')} attempted unauthorized transfer request for Patient {patient.get('name')}."
         )
-        return jsonify({
-            'success': False,
-            'error': 'Permission denied: Access forbidden. You are only authorized to request transfers for your assigned patients.'
-        }), 403
+        return jsonify({'success': False, 'error': err_msg}), 403
 
 
     transfer_id = Transfer.request_transfer(
@@ -187,24 +206,20 @@ def get_transfer_by_id(transfer_id):
         return jsonify({'success': False, 'error': f'Transfer #{transfer_id} not found'}), 404
 
     user = get_current_authenticated_user()
-    user_role = getattr(user, 'role', '').lower() if user else ''
     user_id = getattr(user, 'id', getattr(user, 'user_id', None)) if user else None
+    patient_id = transfer.get('patient_id')
+    patient = Patient.get_by_id(patient_id) if patient_id else None
 
-    if user_role == 'doctor':
-        patient_id = transfer.get('patient_id')
-        patient = Patient.get_by_id(patient_id) if patient_id else None
-        if patient and patient.get('assigned_doctor') and int(patient.get('assigned_doctor')) != int(user_id):
-            AuditLog.log(
-                action='UNAUTHORIZED_PATIENT_ACCESS_ATTEMPT',
-                user_id=user_id,
-                entity_type='transfer',
-                entity_id=transfer_id,
-                description=f"Unauthorized transfer view attempt by Dr. {getattr(user, 'username', '')} for unassigned patient #{patient_id}"
-            )
-            return jsonify({
-                'success': False,
-                'error': 'Permission denied: Access forbidden. You are not assigned to this patient.'
-            }), 403
+    is_auth, err_msg = authorize_patient_access(patient, user, allow_command_center=True)
+    if not is_auth:
+        AuditLog.log(
+            action='UNAUTHORIZED_PATIENT_ACCESS_ATTEMPT',
+            user_id=user_id,
+            entity_type='transfer',
+            entity_id=transfer_id,
+            description=f"Unauthorized transfer view attempt by {getattr(user, 'username', '')} for patient #{patient_id}"
+        )
+        return jsonify({'success': False, 'error': err_msg}), 403
 
     return jsonify({
         'success': True,
@@ -263,8 +278,9 @@ def approve_transfer_request(transfer_id):
     if not patient:
         return jsonify({'success': False, 'error': f'Patient #{patient_id} not found'}), 404
 
-    # 2. Strict Cross-Doctor Authorization (IDOR Prevention)
-    if user_role == 'doctor' and patient.get('assigned_doctor') and int(patient.get('assigned_doctor')) != int(user_id):
+    # 2. Strict Cross-Doctor Authorization (IDOR Prevention, NULL fails closed)
+    is_auth, err_msg = authorize_patient_access(patient, user)
+    if not is_auth:
         AuditLog.log(
             action='UNAUTHORIZED_CROSS_DOCTOR_TRANSFER_APPROVAL_ATTEMPT',
             user_id=user_id,
@@ -272,12 +288,9 @@ def approve_transfer_request(transfer_id):
             entity_id=transfer_id,
             new_value={'attempted_by_doctor_id': user_id, 'assigned_doctor_id': patient.get('assigned_doctor')},
             ip_address=request.remote_addr,
-            description=f"Security Alert: Dr. {getattr(user, 'full_name', 'Unknown')} attempted unauthorized transfer approval for Patient {patient.get('name')} assigned to another doctor."
+            description=f"Security Alert: Dr. {getattr(user, 'full_name', 'Unknown')} attempted unauthorized transfer approval for Patient {patient.get('name')}."
         )
-        return jsonify({
-            'success': False,
-            'error': 'Permission denied: Access forbidden. You are only authorized to approve transfers for your assigned patients.'
-        }), 403
+        return jsonify({'success': False, 'error': err_msg}), 403
 
     # 3. Stale State Protection: Verify current patient clinical condition
     current_ews = patient.get('ews_score', 0) or 0
@@ -389,21 +402,19 @@ def reject_transfer_request(transfer_id):
     user_role = getattr(user, 'role', '').lower() if user else ''
     user_id = getattr(user, 'id', getattr(user, 'user_id', None)) if user else None
 
-    # Strict Doctor Authorization Check
+    # Strict Doctor Authorization Check (NULL fails closed)
     patient_id = transfer.get('patient_id')
     patient = Patient.get_by_id(patient_id) if patient_id else None
-    if user_role == 'doctor' and patient and patient.get('assigned_doctor') and int(patient.get('assigned_doctor')) != int(user_id):
+    is_auth, err_msg = authorize_patient_access(patient, user)
+    if not is_auth:
         AuditLog.log(
             action='UNAUTHORIZED_PATIENT_ACCESS_ATTEMPT',
             user_id=user_id,
             entity_type='transfer',
             entity_id=transfer_id,
-            description=f"Unauthorized transfer reject attempt by Dr. {getattr(user, 'username', '')} for unassigned patient #{patient_id}"
+            description=f"Unauthorized transfer reject attempt by Dr. {getattr(user, 'username', '')} for patient #{patient_id}"
         )
-        return jsonify({
-            'success': False,
-            'error': 'Permission denied: Access forbidden. You are only authorized to reject transfers for your assigned patients.'
-        }), 403
+        return jsonify({'success': False, 'error': err_msg}), 403
 
     data = request.get_json(silent=True) or request.form.to_dict() or {}
     remarks = data.get('remarks') or data.get('reason') or 'Rejected by attending doctor'
@@ -463,11 +474,9 @@ def request_info_transfer(transfer_id):
     patient_id = transfer.get('patient_id')
     patient = Patient.get_by_id(patient_id) if patient_id else None
 
-    if user_role == 'doctor' and patient and patient.get('assigned_doctor') and int(patient.get('assigned_doctor')) != int(user_id):
-        return jsonify({
-            'success': False,
-            'error': 'Permission denied: Access forbidden. You are only authorized to request information for your assigned patients.'
-        }), 403
+    is_auth, err_msg = authorize_patient_access(patient, user)
+    if not is_auth:
+        return jsonify({'success': False, 'error': err_msg}), 403
 
     data = request.get_json(silent=True) or request.form.to_dict() or {}
     message = data.get('message') or data.get('inquiry') or 'Attending doctor requested additional clinical information.'

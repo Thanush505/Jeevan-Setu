@@ -45,8 +45,11 @@ class Alert:
             where_clauses.append("p.assigned_doctor = %s")
             params.append(user_id)
         elif role == 'nurse' and user_id:
-            where_clauses.append("p.assigned_nurse = %s")
-            params.append(user_id)
+            where_clauses.append(
+                "(p.assigned_nurse = %s OR EXISTS (SELECT 1 FROM patient_nurse_assignments pna "
+                "WHERE pna.patient_id = p.patient_id AND pna.nurse_id = %s AND pna.assignment_status = 'active'))"
+            )
+            params.extend([user_id, user_id])
         elif role == 'attendant':
             return []
         
@@ -102,8 +105,11 @@ class Alert:
             where_clauses.append("p.assigned_doctor = %s")
             params.append(user_id)
         elif role == 'nurse' and user_id:
-            where_clauses.append("p.assigned_nurse = %s")
-            params.append(user_id)
+            where_clauses.append(
+                "(p.assigned_nurse = %s OR EXISTS (SELECT 1 FROM patient_nurse_assignments pna "
+                "WHERE pna.patient_id = p.patient_id AND pna.nurse_id = %s AND pna.assignment_status = 'active'))"
+            )
+            params.extend([user_id, user_id])
         elif role == 'attendant':
             return []
         
@@ -151,8 +157,11 @@ class Alert:
             where_clauses.append("p.assigned_doctor = %s")
             params.append(user_id)
         elif role == 'nurse' and user_id:
-            where_clauses.append("p.assigned_nurse = %s")
-            params.append(user_id)
+            where_clauses.append(
+                "(p.assigned_nurse = %s OR EXISTS (SELECT 1 FROM patient_nurse_assignments pna "
+                "WHERE pna.patient_id = p.patient_id AND pna.nurse_id = %s AND pna.assignment_status = 'active'))"
+            )
+            params.extend([user_id, user_id])
         elif role == 'attendant':
             return []
         
@@ -320,8 +329,11 @@ class Alert:
             where_clauses.append("p.assigned_doctor = %s")
             params.append(user_id)
         elif role == 'nurse' and user_id:
-            where_clauses.append("p.assigned_nurse = %s")
-            params.append(user_id)
+            where_clauses.append(
+                "(p.assigned_nurse = %s OR EXISTS (SELECT 1 FROM patient_nurse_assignments pna "
+                "WHERE pna.patient_id = p.patient_id AND pna.nurse_id = %s AND pna.assignment_status = 'active'))"
+            )
+            params.extend([user_id, user_id])
         elif role == 'attendant':
             return []
         
@@ -348,8 +360,11 @@ class Alert:
             where_clauses.append("p.assigned_doctor = %s")
             params.append(user_id)
         elif role == 'nurse' and user_id:
-            where_clauses.append("p.assigned_nurse = %s")
-            params.append(user_id)
+            where_clauses.append(
+                "(p.assigned_nurse = %s OR EXISTS (SELECT 1 FROM patient_nurse_assignments pna "
+                "WHERE pna.patient_id = p.patient_id AND pna.nurse_id = %s AND pna.assignment_status = 'active'))"
+            )
+            params.extend([user_id, user_id])
         elif role == 'attendant':
             return {
                 'total_count': 0,
@@ -440,8 +455,11 @@ class Alert:
             where_clauses.append("p.assigned_doctor = %s")
             params.append(user_id)
         elif role == 'nurse' and user_id:
-            where_clauses.append("p.assigned_nurse = %s")
-            params.append(user_id)
+            where_clauses.append(
+                "(p.assigned_nurse = %s OR EXISTS (SELECT 1 FROM patient_nurse_assignments pna "
+                "WHERE pna.patient_id = p.patient_id AND pna.nurse_id = %s AND pna.assignment_status = 'active'))"
+            )
+            params.extend([user_id, user_id])
         elif role == 'attendant':
             return []
 

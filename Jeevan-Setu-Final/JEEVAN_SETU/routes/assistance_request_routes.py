@@ -13,7 +13,7 @@ from models.patient_model import Patient
 from models.notification_model import Notification
 from models.audit_log_model import AuditLog
 from routes.attendant_routes import get_current_attendant_session
-from utils.decorators import get_current_authenticated_user
+from utils.decorators import get_current_authenticated_user, authorize_patient_access
 
 assistance_request_bp = Blueprint('assistance_request', __name__)
 
@@ -339,14 +339,33 @@ def staff_list_assistance_requests():
 @assistance_request_bp.route('/api/v1/assistance-requests/summary', methods=['GET'])
 def staff_assistance_requests_summary():
     """
-    Hospital Staff & Admin: Summary statistics of assistance requests.
-    Exposes operational counts without sensitive clinical patient data.
+    Hospital Staff & Admin: Summary statistics of assistance requests scoped by role & assignment.
     """
     user = get_current_authenticated_user()
     if not user:
         return jsonify({'success': False, 'error': 'Authentication required.'}), 401
 
-    stats = AssistanceRequest.get_summary_stats()
+    role = getattr(user, 'role', '').lower()
+    if role not in ('nurse', 'doctor', 'admin'):
+        return jsonify({'success': False, 'error': 'Access restricted to authorized hospital staff.'}), 403
+
+    if role == 'admin':
+        stats = AssistanceRequest.get_summary_stats()
+    else:
+        scoped_reqs = AssistanceRequest.get_for_staff(
+            limit=1000,
+            nurse_id=(user.id if role == 'nurse' else None),
+            doctor_id=(user.id if role == 'doctor' else None),
+        ) or []
+        stats = {
+            'total': len(scoped_reqs),
+            'pending': sum(1 for r in scoped_reqs if r.get('status') in ('pending', 'submitted')),
+            'acknowledged': sum(1 for r in scoped_reqs if r.get('status') == 'acknowledged'),
+            'in_progress': sum(1 for r in scoped_reqs if r.get('status') == 'in_progress'),
+            'resolved': sum(1 for r in scoped_reqs if r.get('status') == 'resolved'),
+            'rejected': sum(1 for r in scoped_reqs if r.get('status') == 'rejected'),
+        }
+
     return jsonify({
         'success': True,
         'summary': stats
@@ -357,15 +376,24 @@ def staff_assistance_requests_summary():
 @assistance_request_bp.route('/api/v1/assistance-requests/<int:request_id>', methods=['GET'])
 def staff_get_assistance_request(request_id):
     """
-    Hospital Staff: Retrieve details of a specific assistance request.
+    Hospital Staff: Retrieve details of a specific assistance request (patient-scoped).
     """
     user = get_current_authenticated_user()
     if not user:
         return jsonify({'success': False, 'error': 'Authentication required.'}), 401
 
+    role = getattr(user, 'role', '').lower()
+    if role not in ('nurse', 'doctor', 'admin'):
+        return jsonify({'success': False, 'error': 'Access restricted to authorized hospital staff.'}), 403
+
     req_data = AssistanceRequest.get_by_id(request_id)
     if not req_data:
         return jsonify({'success': False, 'error': f'Request #{request_id} not found.'}), 404
+
+    patient = Patient.get_by_id(req_data.get('patient_id'))
+    is_auth, err_msg = authorize_patient_access(patient, user)
+    if not is_auth:
+        return jsonify({'success': False, 'error': err_msg}), 403
 
     return jsonify({
         'success': True,
@@ -391,6 +419,11 @@ def staff_acknowledge_request(request_id):
     req_data = AssistanceRequest.get_by_id(request_id)
     if not req_data:
         return jsonify({'success': False, 'error': f'Request #{request_id} not found.'}), 404
+
+    patient = Patient.get_by_id(req_data.get('patient_id'))
+    is_auth, err_msg = authorize_patient_access(patient, user)
+    if not is_auth:
+        return jsonify({'success': False, 'error': err_msg}), 403
 
     old_status = req_data.get('status')
 
@@ -441,6 +474,11 @@ def staff_start_request(request_id):
     if not req_data:
         return jsonify({'success': False, 'error': f'Request #{request_id} not found.'}), 404
 
+    patient = Patient.get_by_id(req_data.get('patient_id'))
+    is_auth, err_msg = authorize_patient_access(patient, user)
+    if not is_auth:
+        return jsonify({'success': False, 'error': err_msg}), 403
+
     old_status = req_data.get('status')
 
     try:
@@ -490,6 +528,11 @@ def staff_resolve_request(request_id):
     req_data = AssistanceRequest.get_by_id(request_id)
     if not req_data:
         return jsonify({'success': False, 'error': f'Request #{request_id} not found.'}), 404
+
+    patient = Patient.get_by_id(req_data.get('patient_id'))
+    is_auth, err_msg = authorize_patient_access(patient, user)
+    if not is_auth:
+        return jsonify({'success': False, 'error': err_msg}), 403
 
     old_status = req_data.get('status')
 
@@ -543,6 +586,11 @@ def staff_reject_request(request_id):
     req_data = AssistanceRequest.get_by_id(request_id)
     if not req_data:
         return jsonify({'success': False, 'error': f'Request #{request_id} not found.'}), 404
+
+    patient = Patient.get_by_id(req_data.get('patient_id'))
+    is_auth, err_msg = authorize_patient_access(patient, user)
+    if not is_auth:
+        return jsonify({'success': False, 'error': err_msg}), 403
 
     old_status = req_data.get('status')
 

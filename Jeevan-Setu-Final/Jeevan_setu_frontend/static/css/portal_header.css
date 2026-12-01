@@ -38,8 +38,8 @@ header.nurse-top-header {
   padding: 0 !important;
   margin: 0 !important;
   transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1),
-              margin-left 0.28s cubic-bezier(0.4, 0, 0.2, 1),
-              padding-left 0.28s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    margin-left 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+    padding-left 0.28s cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
 
 /* Pages where header sits directly inside body while <aside> is fixed */
@@ -610,8 +610,13 @@ header.portal-common-header .hidden {
     margin-left: auto;
   }
 
-  #portal-sync-indicator-wrap {
+  #portal-theme-toggle {
     order: 7;
+    flex-shrink: 0;
+  }
+
+  #portal-sync-indicator-wrap {
+    order: 8;
   }
 
   .portal-search-dropdown,

@@ -19,7 +19,13 @@ from models.vitals_model import Vitals
 from models.audit_log_model import AuditLog
 from models.notification_model import Notification
 from database.db import db
-from utils.decorators import permission_required, role_required, get_current_authenticated_user
+from utils.decorators import (
+    permission_required,
+    role_required,
+    get_current_authenticated_user,
+    authorize_patient_access,
+    is_admin_user,
+)
 
 decision_bp = Blueprint('decision', __name__)
 
@@ -66,14 +72,22 @@ def evaluate_decision():
     total_score = data.get('total_score') or data.get('score') or data.get('ews_score')
     patient_id = data.get('patient_id')
 
+    if patient_id is not None:
+        patient = Patient.get_by_id(patient_id)
+        if not patient:
+            return jsonify({'success': False, 'error': f'Patient with ID {patient_id} not found'}), 404
+        user = get_current_authenticated_user()
+        is_auth, err_msg = authorize_patient_access(patient, user, allow_command_center=True)
+        if not is_auth:
+            return jsonify({'success': False, 'error': err_msg}), 403
+    else:
+        patient = None
+
     if total_score is None and patient_id:
         latest = Vitals.get_latest(patient_id)
         if latest:
             total_score = latest.get('ews_score', 0)
         else:
-            patient = Patient.get_by_id(patient_id)
-            if not patient:
-                return jsonify({'success': False, 'error': f'Patient with ID {patient_id} not found'}), 404
             total_score = patient.get('ews_score', 0) or 0
 
     if total_score is None:
@@ -106,6 +120,11 @@ def evaluate_patient_decision(patient_id):
     patient = Patient.get_by_id(patient_id)
     if not patient:
         return jsonify({'success': False, 'error': f'Patient with ID {patient_id} not found'}), 404
+
+    user = get_current_authenticated_user()
+    is_auth, err_msg = authorize_patient_access(patient, user, allow_command_center=True)
+    if not is_auth:
+        return jsonify({'success': False, 'error': err_msg}), 403
 
     latest = Vitals.get_latest(patient_id)
     score = latest.get('ews_score', 0) if latest else (patient.get('ews_score', 0) or 0)
@@ -182,9 +201,9 @@ def approve_decision(recommendation_id):
     if not patient:
         return jsonify({'success': False, 'error': f'Patient #{patient_id} not found'}), 404
 
-    # 2. Strict Cross-Doctor Authorization (IDOR Prevention):
-    # Attending Doctor must be assigned to this patient (Admins can override)
-    if user_role == 'doctor' and patient.get('assigned_doctor') and int(patient.get('assigned_doctor')) != int(user_id):
+    # 2. Strict Cross-Doctor Authorization (IDOR Prevention, NULL assignment fails closed):
+    is_auth, err_msg = authorize_patient_access(patient, user)
+    if not is_auth:
         AuditLog.log(
             action='UNAUTHORIZED_CROSS_DOCTOR_APPROVAL_ATTEMPT',
             user_id=user_id,
@@ -192,12 +211,9 @@ def approve_decision(recommendation_id):
             entity_id=recommendation_id,
             new_value={'attempted_by_doctor_id': user_id, 'assigned_doctor_id': patient.get('assigned_doctor')},
             ip_address=request.remote_addr,
-            description=f"Security Alert: Dr. {getattr(user, 'full_name', 'Unknown')} attempted unauthorized approval for Patient {patient.get('name')} assigned to another doctor."
+            description=f"Security Alert: Dr. {getattr(user, 'full_name', 'Unknown')} attempted unauthorized approval for Patient {patient.get('name')}."
         )
-        return jsonify({
-            'success': False,
-            'error': 'Permission denied: Access forbidden. You are only authorized to approve transfers for your assigned patients.'
-        }), 403
+        return jsonify({'success': False, 'error': err_msg}), 403
 
     # 3. Stale State Protection: Verify current patient clinical condition
     current_ews = patient.get('ews_score', 0) or 0
@@ -385,8 +401,9 @@ def reject_decision(recommendation_id):
     if not patient:
         return jsonify({'success': False, 'error': f'Patient #{patient_id} not found'}), 404
 
-    # Strict Cross-Doctor Authorization
-    if user_role == 'doctor' and patient.get('assigned_doctor') and int(patient.get('assigned_doctor')) != int(user_id):
+    # Strict Cross-Doctor Authorization (NULL assignment fails closed)
+    is_auth, err_msg = authorize_patient_access(patient, user)
+    if not is_auth:
         AuditLog.log(
             action='UNAUTHORIZED_CROSS_DOCTOR_REJECT_ATTEMPT',
             user_id=user_id,
@@ -394,12 +411,9 @@ def reject_decision(recommendation_id):
             entity_id=recommendation_id,
             new_value={'attempted_by_doctor_id': user_id, 'assigned_doctor_id': patient.get('assigned_doctor')},
             ip_address=request.remote_addr,
-            description=f"Security Alert: Dr. {getattr(user, 'full_name', 'Unknown')} attempted unauthorized rejection for Patient {patient.get('name')} assigned to another doctor."
+            description=f"Security Alert: Dr. {getattr(user, 'full_name', 'Unknown')} attempted unauthorized rejection for Patient {patient.get('name')}."
         )
-        return jsonify({
-            'success': False,
-            'error': 'Permission denied: Access forbidden. You are only authorized to reject transfers for your assigned patients.'
-        }), 403
+        return jsonify({'success': False, 'error': err_msg}), 403
 
     data = request.get_json(silent=True) or request.form.to_dict() or {}
     remarks = data.get('remarks') or data.get('reason') or 'Rejected by attending doctor'
@@ -483,12 +497,10 @@ def request_info_decision(recommendation_id):
     if not patient:
         return jsonify({'success': False, 'error': f'Patient #{patient_id} not found'}), 404
 
-    # Strict Cross-Doctor Authorization
-    if user_role == 'doctor' and patient.get('assigned_doctor') and int(patient.get('assigned_doctor')) != int(user_id):
-        return jsonify({
-            'success': False,
-            'error': 'Permission denied: Access forbidden. You are only authorized to request information for your assigned patients.'
-        }), 403
+    # Strict Cross-Doctor Authorization (NULL assignment fails closed)
+    is_auth, err_msg = authorize_patient_access(patient, user)
+    if not is_auth:
+        return jsonify({'success': False, 'error': err_msg}), 403
 
     data = request.get_json(silent=True) or request.form.to_dict() or {}
     message = data.get('message') or data.get('inquiry') or 'Attending doctor requested additional clinical information and vitals verification.'
@@ -721,6 +733,11 @@ def get_patient_decision_history(patient_id):
     patient = Patient.get_by_id(patient_id)
     if not patient:
         return jsonify({'success': False, 'error': f'Patient with ID {patient_id} not found'}), 404
+
+    user = get_current_authenticated_user()
+    is_auth, err_msg = authorize_patient_access(patient, user, allow_command_center=True)
+    if not is_auth:
+        return jsonify({'success': False, 'error': err_msg}), 403
 
     history = Recommendation.get_by_patient(patient_id) if hasattr(Recommendation, 'get_by_patient') else None
     if history is None:

@@ -49,6 +49,7 @@
   <script
     id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "primary": "#004ac6", "on-primary-fixed": "#00174b", "surface-container-low": "#f0f3ff", "error-container": "#ffdad6", "background": "#f9f9ff", "on-surface-variant": "#434655", "on-error": "#ffffff", "primary-fixed-dim": "#b4c5ff", "on-background": "#111c2d", "on-secondary-fixed-variant": "#004c6e", "tertiary": "#46566c", "secondary-fixed": "#c9e6ff", "on-surface": "#111c2d", "surface-container-high": "#dee8ff", "primary-container": "#2563eb", "on-primary-container": "#eeefff", "on-primary": "#ffffff", "secondary-fixed-dim": "#89ceff", "inverse-surface": "#263143", "surface-container-lowest": "#ffffff", "surface-variant": "#d8e3fb", "secondary": "#006591", "surface-tint": "#0053db", "inverse-primary": "#b4c5ff", "surface-bright": "#f9f9ff", "on-secondary-container": "#004666", "on-tertiary-fixed": "#0b1c30", "tertiary-container": "#5e6e85", "surface-container-highest": "#d8e3fb", "inverse-on-surface": "#ecf1ff", "surface": "#f9f9ff", "on-secondary": "#ffffff", "on-secondary-fixed": "#001e2f", "error": "#ba1a1a", "on-tertiary-container": "#e9f0ff", "surface-container": "#e7eeff", "primary-fixed": "#dbe1ff", "outline-variant": "#c3c6d7", "on-error-container": "#93000a", "on-tertiary-fixed-variant": "#38485d", "tertiary-fixed": "#d3e4fe", "on-tertiary": "#ffffff", "secondary-container": "#39b8fd", "surface-dim": "#cfdaf2", "outline": "#737686", "on-primary-fixed-variant": "#003ea8", "tertiary-fixed-dim": "#b7c8e1" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "sm": "8px", "xs": "4px", "gutter": "16px", "margin-desktop": "32px", "md": "16px", "lg": "24px", "margin-mobile": "16px", "base": "4px", "xl": "32px" }, "fontFamily": { "body-lg": ["Inter"], "headline-lg": ["Poppins"], "label-md": ["Inter"], "label-sm": ["Inter"], "headline-md": ["Poppins"], "display": ["Poppins"], "headline-lg-mobile": ["Poppins"], "headline-sm": ["Poppins"], "body-sm": ["Inter"], "body-md": ["Inter"] }, "fontSize": { "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }], "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "600" }], "label-md": ["14px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "600" }], "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }], "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "500" }], "display": ["48px", { "lineHeight": "1.2", "letterSpacing": "-0.02em", "fontWeight": "600" }], "headline-lg-mobile": ["28px", { "lineHeight": "36px", "fontWeight": "600" }], "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "500" }], "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }], "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }] } } } }</script>
   <link rel="stylesheet" href="/static/css/portal_header.css" />
+  <link rel="stylesheet" href="/static/css/unified_settings.css?v=20261202" />
 </head>
 
 <body class="bg-background font-body-md text-on-surface"> <!-- STANDARDIZED DOCTOR SIDEBAR -->
@@ -208,9 +209,9 @@
       </a>
     </div>
   </aside>
-  <div class="pl-64">
+  <div class="lg:pl-64 min-h-screen overflow-x-hidden">
     <header
-      class="fixed top-0 left-64 right-0 h-16 bg-surface-container-lowest/80 backdrop-blur-xl z-40 flex items-center justify-between px-margin-desktop border-b border-surface-variant/30">
+      class="fixed top-0 left-0 lg:left-64 right-0 h-16 bg-surface-container-lowest/80 backdrop-blur-xl z-40 flex items-center justify-between px-margin-desktop border-b border-surface-variant/30">
       <div class="flex items-center flex-1 max-w-md bg-surface-container px-4 py-2 rounded-full"><span
           class="material-symbols-outlined text-outline text-[20px] mr-2">search</span><input
           class="bg-transparent border-none outline-none w-full text-body-sm text-on-surface placeholder:text-outline-variant"
@@ -250,218 +251,408 @@
         </div>
       </div>
     </header>
-    <main class="pt-16 min-h-screen bg-background">
-      <div class="flex flex-col w-full p-margin-desktop gap-lg max-w-7xl mx-auto">
-        <!-- Page Header -->
-        <div class="flex items-center justify-between">
+    <!-- Toast Container -->
+    <div id="settings-toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <main class="pt-20 min-h-screen px-4 sm:px-6 lg:px-8 pb-10">
+      <div class="us-shell space-y-6">
+        <!-- Unified Page Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b us-divider">
           <div>
-            <h1 class="font-display text-display text-on-surface">Settings</h1>
-            <p class="font-body-lg text-on-surface-variant mt-2">Manage your profile, preferences, and clinical
-              configurations.</p>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <h1 class="us-title font-['Poppins'] text-2xl sm:text-3xl font-bold tracking-tight">Doctor Settings</h1>
+              <span id="unsaved-changes-pill"
+                class="hidden inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-500 border border-amber-500/35">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                Unsaved changes
+              </span>
+            </div>
+            <p class="us-muted text-xs sm:text-sm mt-1">Manage your clinical profile, medical specialty, security credentials, and ward preferences.</p>
           </div>
-          <div class="flex gap-4">
-            <button
-              class="bg-surface-container-high hover:bg-surface-variant text-on-surface font-label-md py-3 px-6 rounded-lg transition-colors shadow-sm">Cancel</button>
-            <button
-              class="bg-primary hover:bg-primary-container text-on-primary font-label-md py-3 px-6 rounded-lg transition-colors shadow-md">Save
-              Changes</button>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <button id="btn-reset-preferences" type="button" class="us-btn-secondary" title="Reset preferences to defaults">
+              <span class="material-symbols-outlined text-[17px]">restart_alt</span>
+              <span>Reset</span>
+            </button>
+            <button id="btn-cancel-settings" type="button" class="us-btn-secondary">
+              <span>Cancel</span>
+            </button>
+            <button id="btn-save-settings" type="button" class="us-btn-primary">
+              <span class="material-symbols-outlined text-[17px]">save</span>
+              <span>Save Changes</span>
+            </button>
           </div>
         </div>
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-lg mt-8">
-          <!-- Left Column: Navigation/Sections -->
-          <div class="lg:col-span-3 flex flex-col gap-sm">
-            <button
-              class="flex items-center gap-3 w-full text-left p-4 rounded-xl bg-primary text-on-primary shadow-md transition-all">
-              <span class="material-symbols-outlined">person</span>
-              <span class="font-label-md">Profile Settings</span>
-            </button>
-            <button
-              class="flex items-center gap-3 w-full text-left p-4 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant transition-all">
-              <span class="material-symbols-outlined">security</span>
-              <span class="font-label-md">Security &amp; Access</span>
-            </button>
-            <button
-              class="flex items-center gap-3 w-full text-left p-4 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant transition-all">
-              <span class="material-symbols-outlined">tune</span>
-              <span class="font-label-md">App Preferences</span>
-            </button>
-            <button
-              class="flex items-center gap-3 w-full text-left p-4 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant transition-all">
-              <span class="material-symbols-outlined">medical_information</span>
-              <span class="font-label-md">Clinical Preferences</span>
-            </button>
-          </div>
-          <!-- Right Column: Settings Content -->
-          <div class="lg:col-span-9 flex flex-col gap-lg">
-            <!-- Profile Settings -->
-            <section class="bg-surface-container-lowest rounded-xl shadow-md p-lg">
-              <div class="flex items-center gap-4 mb-6 pb-4 bg-surface-container-lowest"
-                style="box-shadow: inset 0 -1px 0 0 rgba(226,232,240,1);">
-                <div
-                  class="w-16 h-16 rounded-full bg-primary-container flex items-center justify-center text-on-primary font-headline-md shadow-sm">
-                  AM
-                </div>
-                <div>
-                  <h2 class="font-headline-md text-on-surface">Dr. Arjun Mehta</h2>
-                  <p class="font-body-md text-on-surface-variant">Intensivist • Medical License: #MED-8924</p>
-                </div>
-              </div>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
-                <div class="flex flex-col gap-2">
-                  <label class="font-label-sm text-on-surface-variant uppercase tracking-wider">Full Name</label>
-                  <input
-                    class="bg-surface-container-lowest text-on-surface font-body-md p-3 rounded-lg w-full transition-all hover:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
-                    style="box-shadow: inset 0 0 0 1px rgba(226,232,240,1);" type="text" value="Dr. Arjun Mehta">
-                </div>
-                <div class="flex flex-col gap-2">
-                  <label class="font-label-sm text-on-surface-variant uppercase tracking-wider">Specialty</label>
-                  <input
-                    class="bg-surface-container-lowest text-on-surface font-body-md p-3 rounded-lg w-full transition-all hover:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
-                    style="box-shadow: inset 0 0 0 1px rgba(226,232,240,1);" type="text" value="Intensivist">
-                </div>
-                <div class="flex flex-col gap-2">
-                  <label class="font-label-sm text-on-surface-variant uppercase tracking-wider">Email Address</label>
-                  <input
-                    class="bg-surface-container-lowest text-on-surface font-body-md p-3 rounded-lg w-full transition-all hover:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
-                    style="box-shadow: inset 0 0 0 1px rgba(226,232,240,1);" type="email"
-                    value="arjun.mehta@jeevansetu.org">
-                </div>
-                <div class="flex flex-col gap-2">
-                  <label class="font-label-sm text-on-surface-variant uppercase tracking-wider">Phone Number</label>
-                  <input
-                    class="bg-surface-container-lowest text-on-surface font-body-md p-3 rounded-lg w-full transition-all hover:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
-                    style="box-shadow: inset 0 0 0 1px rgba(226,232,240,1);" type="tel" value="+91 98765 43210">
-                </div>
-              </div>
-            </section>
-            <!-- Security & Access -->
-            <section class="bg-surface-container-lowest rounded-xl shadow-md p-lg">
-              <div class="mb-6 pb-4 bg-surface-container-lowest"
-                style="box-shadow: inset 0 -1px 0 0 rgba(226,232,240,1);">
-                <h2 class="font-headline-sm text-on-surface">Security &amp; Access</h2>
-                <p class="font-body-sm text-on-surface-variant mt-1">Manage your password and authentication settings.
-                </p>
-              </div>
-              <div class="flex flex-col gap-6">
-                <div class="flex items-center justify-between p-4 bg-surface rounded-lg shadow-sm">
-                  <div>
-                    <h3 class="font-label-md text-on-surface">Two-Factor Authentication (2FA)</h3>
-                    <p class="font-body-sm text-on-surface-variant mt-1">Currently using Authenticator App</p>
-                  </div>
-                  <div class="flex items-center gap-3">
-                    <span
-                      class="inline-flex items-center px-3 py-1 rounded-full bg-[#DCFCE7] text-[#166534] font-label-sm shadow-sm">
-                      <span class="material-symbols-outlined text-[14px] mr-1">check_circle</span> Active
-                    </span>
-                    <button
-                      class="text-primary font-label-md hover:text-primary-container transition-colors">Manage</button>
-                  </div>
-                </div>
-                <div class="flex items-center justify-between p-4 bg-surface rounded-lg shadow-sm">
-                  <div>
-                    <h3 class="font-label-md text-on-surface">Password</h3>
-                    <p class="font-body-sm text-on-surface-variant mt-1">Last changed 45 days ago</p>
-                  </div>
-                  <button
-                    class="bg-surface-container-highest hover:bg-surface-variant text-on-surface font-label-md py-2 px-4 rounded-lg transition-colors shadow-sm">Update
-                    Password</button>
-                </div>
-              </div>
-            </section>
-            <!-- Preferences -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-lg">
-              <!-- Application Preferences -->
-              <section class="bg-surface-container-lowest rounded-xl shadow-md p-lg">
-                <div class="mb-6 pb-4 bg-surface-container-lowest"
-                  style="box-shadow: inset 0 -1px 0 0 rgba(226,232,240,1);">
-                  <h2 class="font-headline-sm text-on-surface">App Preferences</h2>
-                </div>
-                <div class="flex flex-col gap-5">
-                  <div class="flex items-center justify-between">
-                    <div>
-                      <p class="font-label-md text-on-surface">Notification Sounds</p>
-                      <p class="font-body-sm text-on-surface-variant">Play sounds for alerts</p>
-                    </div>
-                    <div
-                      class="relative inline-block w-12 h-6 rounded-full bg-primary transition-colors cursor-pointer shadow-sm">
-                      <span
-                        class="absolute left-1 top-1 bg-surface-container-lowest w-4 h-4 rounded-full transition-transform translate-x-6 shadow-sm"></span>
-                    </div>
-                  </div>
-                  <div class="flex items-center justify-between">
-                    <div>
-                      <p class="font-label-md text-on-surface">Critical EWS Emails</p>
-                      <p class="font-body-sm text-on-surface-variant">Send email for red alerts</p>
-                    </div>
-                    <div
-                      class="relative inline-block w-12 h-6 rounded-full bg-primary transition-colors cursor-pointer shadow-sm">
-                      <span
-                        class="absolute left-1 top-1 bg-surface-container-lowest w-4 h-4 rounded-full transition-transform translate-x-6 shadow-sm"></span>
-                    </div>
-                  </div>
-                  <div class="flex flex-col gap-2 mt-2">
-                    <label class="font-label-sm text-on-surface-variant uppercase tracking-wider">Display Theme</label>
-                    <select
-                      class="bg-surface-container-lowest text-on-surface font-body-md p-3 rounded-lg w-full transition-all hover:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20 appearance-none shadow-sm cursor-pointer"
-                      style="box-shadow: inset 0 0 0 1px rgba(226,232,240,1);">
-                      <option>Light (Current)</option>
-                      <option>Dark</option>
-                      <option>System Default</option>
-                    </select>
-                  </div>
-                </div>
-              </section>
-              <!-- Clinical Preferences -->
-              <section class="bg-surface-container-lowest rounded-xl shadow-md p-lg">
-                <div class="mb-6 pb-4 bg-surface-container-lowest"
-                  style="box-shadow: inset 0 -1px 0 0 rgba(226,232,240,1);">
-                  <h2 class="font-headline-sm text-on-surface">Clinical Preferences</h2>
-                </div>
-                <div class="flex flex-col gap-5">
-                  <div class="flex flex-col gap-2">
-                    <label class="font-label-sm text-on-surface-variant uppercase tracking-wider">Default Ward
-                      View</label>
-                    <select
-                      class="bg-surface-container-lowest text-on-surface font-body-md p-3 rounded-lg w-full transition-all hover:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20 appearance-none shadow-sm cursor-pointer"
-                      style="box-shadow: inset 0 0 0 1px rgba(226,232,240,1);">
-                      <option>ICU - General Ward</option>
-                      <option>Emergency Dept</option>
-                      <option>Cardiology Wing</option>
-                    </select>
-                  </div>
-                  <div class="flex flex-col gap-2 mt-2">
-                    <label class="font-label-sm text-on-surface-variant uppercase tracking-wider">Patient List
-                      Density</label>
-                    <select
-                      class="bg-surface-container-lowest text-on-surface font-body-md p-3 rounded-lg w-full transition-all hover:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20 appearance-none shadow-sm cursor-pointer"
-                      style="box-shadow: inset 0 0 0 1px rgba(226,232,240,1);">
-                      <option>Compact (High Data)</option>
-                      <option>Comfortable (Rounding)</option>
-                    </select>
-                  </div>
-                  <div class="flex items-center justify-between mt-2">
-                    <div>
-                      <p class="font-label-md text-on-surface">Auto-Refresh Dashboards</p>
-                      <p class="font-body-sm text-on-surface-variant">Update stats every 60s</p>
-                    </div>
-                    <div
-                      class="relative inline-block w-12 h-6 rounded-full bg-primary transition-colors cursor-pointer shadow-sm">
-                      <span
-                        class="absolute left-1 top-1 bg-surface-container-lowest w-4 h-4 rounded-full transition-transform translate-x-6 shadow-sm"></span>
-                    </div>
-                  </div>
-                </div>
-              </section>
+
+        <!-- Status Banner -->
+        <div id="settings-status-banner" role="alert" aria-live="polite" class="hidden"></div>
+
+        <!-- Unified 2-Column Settings Workspace -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left Navigation Rail -->
+          <nav class="lg:col-span-3 us-card p-2.5 lg:sticky lg:top-24" aria-label="Settings Sections">
+            <div class="us-nav-rail lg:space-y-1">
+              <button type="button" data-settings-tab="profile" class="us-nav-btn is-active">
+                <span class="material-symbols-outlined text-[20px]">person</span>
+                <span>Profile Settings</span>
+              </button>
+              <button type="button" data-settings-tab="security" class="us-nav-btn">
+                <span class="material-symbols-outlined text-[20px]">shield_lock</span>
+                <span>Security &amp; Access</span>
+              </button>
+              <button type="button" data-settings-tab="app" class="us-nav-btn">
+                <span class="material-symbols-outlined text-[20px]">palette</span>
+                <span>App Preferences</span>
+              </button>
+              <button type="button" data-settings-tab="clinical" class="us-nav-btn">
+                <span class="material-symbols-outlined text-[20px]">clinical_notes</span>
+                <span>Clinical Preferences</span>
+              </button>
+              <button type="button" data-settings-tab="notifications" class="us-nav-btn">
+                <span class="material-symbols-outlined text-[20px]">notifications_active</span>
+                <span>Notifications</span>
+              </button>
             </div>
+          </nav>
+
+          <!-- Right Settings Panels -->
+          <div class="lg:col-span-9 space-y-6">
+
+            <!-- 1. PROFILE SETTINGS -->
+            <section data-settings-panel="profile" class="space-y-5">
+              <!-- Identity Hero Card -->
+              <div class="us-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-4 min-w-0">
+                  <div id="profile-avatar-initials"
+                    class="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white font-['Poppins'] font-bold text-xl flex items-center justify-center shadow-md shrink-0">
+                    DR
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <h2 id="profile-header-name" class="us-title font-['Poppins'] text-lg font-bold truncate">Loading profile...</h2>
+                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/15 text-blue-500 border border-blue-500/30">Attending Physician</span>
+                    </div>
+                    <p id="profile-header-meta" class="us-muted text-xs mt-1 truncate">Fetching account details...</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span id="profile-username-badge" class="px-3 py-1 rounded-lg text-xs font-mono font-semibold us-subcard us-muted">@user</span>
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Active
+                  </span>
+                </div>
+              </div>
+
+              <!-- Editable Profile Fields Card -->
+              <div class="us-card p-5 sm:p-6 space-y-5">
+                <div class="border-b us-divider pb-3">
+                  <h3 class="us-title font-['Poppins'] text-base font-bold">Personal &amp; Professional Details</h3>
+                  <p class="us-muted text-xs mt-0.5">Changes saved here update your database record and reflect immediately across the portal.</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label for="full-name" class="us-label">Full Name <span class="text-rose-500">*</span></label>
+                    <input id="full-name" data-settings-field type="text" required placeholder="Enter your full name" class="us-input" />
+                  </div>
+                  <div>
+                    <label for="specialization" class="us-label">Medical Specialty</label>
+                    <input id="specialization" data-settings-field type="text" placeholder="e.g. Pulmonology, Critical Care" class="us-input" />
+                  </div>
+                  <div>
+                    <label for="email" class="us-label">Email Address</label>
+                    <input id="email" data-settings-field type="email" placeholder="name@jeevansetu.com" class="us-input" />
+                  </div>
+                  <div>
+                    <label for="phone-number" class="us-label">Phone Number</label>
+                    <input id="phone-number" data-settings-field type="tel" placeholder="+91 98765 43210" class="us-input" />
+                  </div>
+                  <div>
+                    <label for="qualification" class="us-label">Qualification</label>
+                    <input id="qualification" data-settings-field type="text" placeholder="e.g. MD, MBBS, FCCM" class="us-input" />
+                  </div>
+                  <div>
+                    <label for="profile-license-val" class="us-label">Medical License Number</label>
+                    <input id="profile-license-val" type="text" readonly class="us-input font-mono text-xs" value="--" />
+                  </div>
+                  
+                </div>
+              </div>
+            </section>
+
+            <!-- 2. SECURITY & ACCESS -->
+            <section data-settings-panel="security" class="hidden space-y-5">
+              <!-- Change Password Card -->
+              <div class="us-card p-5 sm:p-6 space-y-5">
+                <div class="border-b us-divider pb-3">
+                  <h3 class="us-title font-['Poppins'] text-base font-bold">Change Password</h3>
+                  <p class="us-muted text-xs mt-0.5">Updating your password revokes all existing sessions for security.</p>
+                </div>
+
+                <form id="change-password-form" class="space-y-4 max-w-xl">
+                  <div>
+                    <label for="current-password" class="us-label">Current Password</label>
+                    <div class="relative">
+                      <input id="current-password" type="password" autocomplete="current-password" placeholder="Enter current password" class="us-input pr-10" />
+                      <button type="button" data-toggle-pwd="current-password" class="absolute right-2.5 top-1/2 -translate-y-1/2 us-muted hover:text-blue-500 cursor-pointer">
+                        <span class="material-symbols-outlined text-[18px]">visibility</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label for="new-password" class="us-label">New Password</label>
+                    <div class="relative">
+                      <input id="new-password" type="password" autocomplete="new-password" placeholder="Minimum 8 characters with letters &amp; numbers" class="us-input pr-10" />
+                      <button type="button" data-toggle-pwd="new-password" class="absolute right-2.5 top-1/2 -translate-y-1/2 us-muted hover:text-blue-500 cursor-pointer">
+                        <span class="material-symbols-outlined text-[18px]">visibility</span>
+                      </button>
+                    </div>
+                    <div class="mt-2 space-y-1">
+                      <div class="us-strength-bar">
+                        <div data-strength-seg class="us-strength-seg"></div>
+                        <div data-strength-seg class="us-strength-seg"></div>
+                        <div data-strength-seg class="us-strength-seg"></div>
+                        <div data-strength-seg class="us-strength-seg"></div>
+                      </div>
+                      <p id="password-strength-label" class="text-[11px] font-semibold us-muted">Enter a password</p>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label for="confirm-password" class="us-label">Confirm New Password</label>
+                    <div class="relative">
+                      <input id="confirm-password" type="password" autocomplete="new-password" placeholder="Re-enter new password" class="us-input pr-10" />
+                      <button type="button" data-toggle-pwd="confirm-password" class="absolute right-2.5 top-1/2 -translate-y-1/2 us-muted hover:text-blue-500 cursor-pointer">
+                        <span class="material-symbols-outlined text-[18px]">visibility</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div id="password-feedback" class="hidden"></div>
+
+                  <div class="pt-1">
+                    <button id="btn-submit-password" type="submit" class="us-btn-primary">
+                      <span class="material-symbols-outlined text-[17px]">key</span>
+                      <span>Update Password</span>
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- Session & Identity Protection Card -->
+              <div class="us-card p-5 sm:p-6 space-y-4">
+                <div class="border-b us-divider pb-3">
+                  <h3 class="us-title font-['Poppins'] text-base font-bold">Active Sessions &amp; Access Policy</h3>
+                  <p class="us-muted text-xs mt-0.5">Manage JWT session security and hospital identity protection.</p>
+                </div>
+
+                <div class="us-subcard p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-emerald-500 text-[22px] mt-0.5">verified_user</span>
+                    <div>
+                      <p class="us-title text-sm font-semibold">Hospital Role-Based Access Control (RBAC)</p>
+                      <p class="us-muted text-xs mt-0.5">Authenticated via signed JWT token with automatic token revocation on password reset.</p>
+                    </div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 self-start sm:self-center">Enforced</span>
+                </div>
+
+                <div class="us-subcard p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-rose-500 text-[22px] mt-0.5">devices_off</span>
+                    <div>
+                      <p class="us-title text-sm font-semibold">Sign Out All Devices</p>
+                      <p class="us-muted text-xs mt-0.5">Immediately revoke all active authentication tokens across workstations and mobile devices.</p>
+                    </div>
+                  </div>
+                  <button id="btn-revoke-sessions" type="button" class="us-btn-danger shrink-0">
+                    <span class="material-symbols-outlined text-[17px]">logout</span>
+                    <span>Sign Out Everywhere</span>
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <!-- 3. APP PREFERENCES -->
+            <section data-settings-panel="app" class="hidden space-y-5">
+              <div class="us-card p-5 sm:p-6 space-y-5">
+                <div class="border-b us-divider pb-3">
+                  <h3 class="us-title font-['Poppins'] text-base font-bold">Appearance &amp; Theme</h3>
+                  <p class="us-muted text-xs mt-0.5">Choose your preferred hospital interface theme. Applies immediately and saves to your account.</p>
+                </div>
+
+                <input type="hidden" id="pref-theme" value="light" />
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <button type="button" data-theme-choice="light" class="us-theme-card">
+                    <span class="material-symbols-outlined text-amber-500 text-[22px]">light_mode</span>
+                    <span class="font-bold text-sm">Light Mode</span>
+                    <span class="us-muted text-xs">Bright, high-clarity daytime view</span>
+                  </button>
+                  <button type="button" data-theme-choice="dark" class="us-theme-card">
+                    <span class="material-symbols-outlined text-blue-400 text-[22px]">dark_mode</span>
+                    <span class="font-bold text-sm">Dark Mode</span>
+                    <span class="us-muted text-xs">Low-glare night shift workspace</span>
+                  </button>
+                  <button type="button" data-theme-choice="system" class="us-theme-card">
+                    <span class="material-symbols-outlined text-cyan-500 text-[22px]">contrast</span>
+                    <span class="font-bold text-sm">System Default</span>
+                    <span class="us-muted text-xs">Matches your OS preference</span>
+                  </button>
+                </div>
+
+                <div class="pt-2 space-y-3">
+                  <div class="us-subcard p-4 flex items-center justify-between gap-4">
+                    <div>
+                      <p class="us-title text-sm font-semibold">Audio Alert Chimes</p>
+                      <p class="us-muted text-xs mt-0.5">Play audible chimes when critical EWS escalations or urgent tasks arrive.</p>
+                    </div>
+                    <label class="us-switch">
+                      <input id="pref-sound-alerts" data-settings-field type="checkbox" checked />
+                      <span class="us-switch-track"></span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 4. CLINICAL PREFERENCES -->
+            <section data-settings-panel="clinical" class="hidden space-y-5">
+              <div class="us-card p-5 sm:p-6 space-y-5">
+                <div class="border-b us-divider pb-3">
+                  <h3 class="us-title font-['Poppins'] text-base font-bold">Clinical Workspace Configuration</h3>
+                  <p class="us-muted text-xs mt-0.5">Customize your default ward view, patient list layout, and live telemetry sync.</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label for="pref-default-ward" class="us-label">Default Ward View</label>
+                    <select id="pref-default-ward" data-settings-field class="us-select">
+                      
+                    <option value="ICU - General Ward">ICU - General Ward</option>
+                    <option value="HDU - Step-Down Unit">HDU - Step-Down Unit</option>
+                    <option value="Cardiology Wing">Cardiology Wing</option>
+                    <option value="All Assigned Wards">All Assigned Wards</option>
+        
+                    </select>
+                  </div>
+                  <div>
+                    <label for="pref-list-density" class="us-label">Patient List Density</label>
+                    <select id="pref-list-density" data-settings-field class="us-select">
+                      
+                    <option value="Compact (High Data)">Compact (High Data)</option>
+                    <option value="Comfortable (Rounding)">Comfortable (Rounding)</option>
+                    <option value="Detailed (Clinical Cards)">Detailed (Clinical Cards)</option>
+        
+                    </select>
+                  </div>
+                </div>
+
+                <div class="us-subcard p-4 flex items-center justify-between gap-4">
+                  <div>
+                    <p class="us-title text-sm font-semibold">Live Telemetry Auto-Refresh (5s)</p>
+                    <p class="us-muted text-xs mt-0.5">Automatically synchronize bedside vitals, EWS scores, and ward census every 5 seconds.</p>
+                  </div>
+                  <label class="us-switch">
+                    <input id="pref-auto-refresh" data-settings-field type="checkbox" checked />
+                    <span class="us-switch-track"></span>
+                  </label>
+                </div>
+              </div>
+            </section>
+
+            <!-- 5. NOTIFICATIONS -->
+            <section data-settings-panel="notifications" class="hidden space-y-5">
+              <div class="us-card p-5 sm:p-6 space-y-4">
+                <div class="border-b us-divider pb-3">
+                  <h3 class="us-title font-['Poppins'] text-base font-bold">Clinical Alert &amp; Notification Preferences</h3>
+                  <p class="us-muted text-xs mt-0.5">Control which clinical events generate in-app notifications on your dashboard.</p>
+                </div>
+
+                <div class="space-y-3">
+                  <div class="us-subcard p-4 flex items-center justify-between gap-4">
+                    <div>
+                      <p class="us-title text-sm font-semibold">In-App Notifications</p>
+                      <p class="us-muted text-xs mt-0.5">Display live notification badges and alerts in the top navigation bar.</p>
+                    </div>
+                    <label class="us-switch">
+                      <input id="pref-in-app" data-settings-field type="checkbox" checked />
+                      <span class="us-switch-track"></span>
+                    </label>
+                  </div>
+
+                  <div class="us-subcard p-4 flex items-center justify-between gap-4">
+                    <div>
+                      <p class="us-title text-sm font-semibold">Critical Patient Alerts</p>
+                      <p class="us-muted text-xs mt-0.5">Immediate alerts when an assigned patient enters Critical clinical risk (EWS &ge; 5).</p>
+                    </div>
+                    <label class="us-switch">
+                      <input id="pref-critical-alerts" data-settings-field type="checkbox" checked />
+                      <span class="us-switch-track"></span>
+                    </label>
+                  </div>
+
+                  <div class="us-subcard p-4 flex items-center justify-between gap-4">
+                    <div>
+                      <p class="us-title text-sm font-semibold">EWS Deterioration Alerts</p>
+                      <p class="us-muted text-xs mt-0.5">Notify when Early Warning Score trends upward or transfer eligibility changes.</p>
+                    </div>
+                    <label class="us-switch">
+                      <input id="pref-ews-alerts" data-settings-field type="checkbox" checked />
+                      <span class="us-switch-track"></span>
+                    </label>
+                  </div>
+
+                  <div class="us-subcard p-4 flex items-center justify-between gap-4">
+                    <div>
+                      <p class="us-title text-sm font-semibold">Transfer Approval &amp; Task Notifications</p>
+                      <p class="us-muted text-xs mt-0.5">Receive alerts for pending ICU-to-HDU transfer approvals and clinical tasks.</p>
+                    </div>
+                    <label class="us-switch">
+                      <input id="pref-task-alerts" data-settings-field type="checkbox" checked />
+                      <span class="us-switch-track"></span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </section>
+
           </div>
         </div>
       </div>
     </main>
   </div>
-
   <script src="../global_alert_manager.js"></script>
   <script src="/static/js/portal_header.js"></script>
   <script src="../doctor_sidebar.js"></script>
+  <script src="/static/js/unified_settings.js?v=20261202"></script>
+  <script>
+    (function () {
+      // Unified Settings bootstrap & compatibility references for Doctor Settings
+      // APIs: /api/v1/auth/me, /api/v1/auth/profile, /api/v1/auth/preferences, /api/v1/auth/change-password
+      let isSaving = false;
+      let lastSavedSnapshot = null;
+      function handleCancel() {
+        if (typeof window.applySnapshotToUI === 'function' && lastSavedSnapshot) {
+          applySnapshotToUI(lastSavedSnapshot);
+        }
+      }
+      function syncCanonicalUser(userData) {
+        if (isSaving) return;
+        if (window.JeevanSetuPortalHeader && typeof window.JeevanSetuPortalHeader.persistCanonicalUser === 'function') {
+          window.JeevanSetuPortalHeader.persistCanonicalUser(userData);
+          if (typeof window.JeevanSetuPortalHeader.applyPortalProfileToDOM === 'function') {
+            window.JeevanSetuPortalHeader.applyPortalProfileToDOM(userData);
+          }
+        }
+      }
+      document.addEventListener('DOMContentLoaded', function () {
+        if (window.JeevanSetuUnifiedSettings) {
+          window.JeevanSetuUnifiedSettings.init({ role: 'doctor' });
+        }
+      });
+    })();
+  </script>
 </body>
 
 </html>

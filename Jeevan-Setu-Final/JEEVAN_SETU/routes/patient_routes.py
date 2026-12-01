@@ -20,7 +20,14 @@ from models.vitals_model import Vitals
 from models.audit_log_model import AuditLog
 from models.qr_token_model import PatientQRToken
 from modules.scoring_engine import get_risk_level
-from utils.decorators import permission_required, get_current_authenticated_user, _is_api_request
+from utils.decorators import (
+    permission_required,
+    role_required,
+    get_current_authenticated_user,
+    is_admin_user,
+    authorize_patient_access,
+    _is_api_request,
+)
 from utils.validators import validate_patient_data
 
 patient_bp = Blueprint('patient', __name__)
@@ -65,43 +72,27 @@ def list_patients():
     page = request.args.get('page', 1, type=int)
     limit = request.args.get('limit', 20, type=int)
 
-    # Role-based scoping:
-    # - Admin: full hospital-wide visibility across ICU, HDU, General, and all doctors/nurses
-    #   (only filtered if explicit doctor_id/nurse_id/ward/status params are requested)
-    # - Nurse: strictly scoped to assigned patients
-    # - Doctor: default to assigned patients unless hospital-wide directory search/scope=all
+    # Fail-closed Role-Based Scoping (JS-SEC-008):
+    # - Admin / Command Center: full hospital-wide visibility
+    # - Doctor: ALWAYS strictly scoped to assigned_doctor == user.id (no scope=all/search bypass)
+    # - Nurse: ALWAYS strictly scoped to assigned_nurse == user.id (no scope=all/search bypass)
     user = get_current_authenticated_user()
     user_role = getattr(user, 'role', '').lower() if user else ''
-    scope = (request.args.get('scope') or '').strip().lower()
-    view_all = (
-        user_role == 'admin' or
-        scope == 'all' or
-        request.args.get('all') in ('true', '1') or
-        str(doctor_id).lower() == 'all' or
-        str(nurse_id).lower() == 'all' or
-        bool(search)
-    )
+    user_id = getattr(user, 'id', getattr(user, 'user_id', None)) if user else None
 
-    if user_role == 'nurse' and user and scope != 'all':
-        nurse_id = user.id
-    elif user_role == 'admin':
+    if is_admin_user(user) or user_role == 'command_center':
         if str(doctor_id).lower() in ('all', 'none', ''):
             doctor_id = None
         if str(nurse_id).lower() in ('all', 'none', ''):
             nurse_id = None
-    elif view_all:
-        if str(doctor_id).lower() == 'all':
-            doctor_id = None
-        if str(nurse_id).lower() == 'all':
-            nurse_id = None
+    elif user_role == 'doctor' and user_id is not None:
+        doctor_id = user_id
+        nurse_id = None
+    elif user_role == 'nurse' and user_id is not None:
+        nurse_id = user_id
+        doctor_id = None
     else:
-        if str(doctor_id).lower() == 'my' and user:
-            doctor_id = user.id
-        elif user_role == 'doctor' and not doctor_id:
-            doctor_id = user.id
-
-        if str(nurse_id).lower() == 'my' and user:
-            nurse_id = user.id
+        return jsonify({'success': False, 'error': 'Access forbidden: Insufficient role permissions.'}), 403
 
     result = Patient.get_filtered(
         search=search,
@@ -155,10 +146,20 @@ def search_patients():
     query = request.args.get('q') or request.args.get('search') or request.args.get('query') or ''
     results = Patient.search(query) if query else []
 
-    if user_role == 'doctor' and user_id:
-        results = [p for p in results if p.get('assigned_doctor') and int(p.get('assigned_doctor')) == int(user_id)]
-    elif user_role == 'nurse' and user_id:
-        results = [p for p in results if (p.get('assigned_nurse') and int(p.get('assigned_nurse')) == int(user_id)) or (p.get('created_by') and int(p.get('created_by')) == int(user_id))]
+    if is_admin_user(user) or user_role == 'command_center':
+        pass
+    elif user_role == 'doctor' and user_id is not None:
+        results = [p for p in results if p.get('assigned_doctor') is not None and int(p.get('assigned_doctor')) == int(user_id)]
+    elif user_role == 'nurse' and user_id is not None:
+        from models.patient_nurse_assignment_model import PatientNurseAssignment
+        assigned_pids = PatientNurseAssignment.get_assigned_patient_ids(user_id)
+        results = [
+            p for p in results
+            if (p.get('assigned_nurse') is not None and int(p.get('assigned_nurse')) == int(user_id))
+            or int(p.get('patient_id')) in assigned_pids
+        ]
+    else:
+        return jsonify({'success': False, 'error': 'Access forbidden: Insufficient role permissions.'}), 403
 
     return jsonify({
         'success': True,
@@ -172,11 +173,20 @@ def search_patients():
 # 2b. GET /patients/nurse-search & /api/v1/patients/nurse-search
 # ─────────────────────────────────────────────────────────────
 @patient_bp.route('/nurse-search', methods=['GET'])
+@permission_required('view_patients')
 def nurse_patient_search():
     """
-    Role-aware patient search for Nurse Portal top header.
-    Filters to admitted patients matching query (Name, UHID, Ward, Bed, Diagnosis).
+    Role-aware patient search for authenticated clinical staff (JS-SEC-006).
+    Strictly requires authentication and enforces patient assignment scoping.
     """
+    user = get_current_authenticated_user()
+    if not user:
+        return jsonify({'success': False, 'error': 'Authentication required'}), 401
+    user_role = getattr(user, 'role', '').lower()
+    user_id = getattr(user, 'id', getattr(user, 'user_id', None))
+    if not (is_admin_user(user) or user_role in ('nurse', 'doctor', 'command_center')):
+        return jsonify({'success': False, 'error': 'Access forbidden: Insufficient role permissions.'}), 403
+
     query = (request.args.get('q') or request.args.get('search') or request.args.get('query') or '').strip()
     if not query:
         return jsonify({
@@ -187,13 +197,18 @@ def nurse_patient_search():
         }), 200
 
     results = Patient.search(query)
-    user = get_current_authenticated_user()
-    user_role = getattr(user, 'role', '').lower() if user else ''
-    user_id = getattr(user, 'id', getattr(user, 'user_id', None)) if user else None
-    if user_role == 'nurse' and user_id:
-        results = [p for p in results if p.get('assigned_nurse') and int(p.get('assigned_nurse')) == int(user_id)]
-    elif user_role == 'doctor' and user_id:
-        results = [p for p in results if p.get('assigned_doctor') and int(p.get('assigned_doctor')) == int(user_id)]
+    if user_role == 'nurse' and user_id is not None:
+        from models.patient_nurse_assignment_model import PatientNurseAssignment
+        assigned_pids = PatientNurseAssignment.get_assigned_patient_ids(user_id)
+        results = [
+            p for p in results
+            if (p.get('assigned_nurse') is not None and int(p.get('assigned_nurse')) == int(user_id))
+            or int(p.get('patient_id')) in assigned_pids
+        ]
+    elif user_role == 'doctor' and user_id is not None:
+        results = [p for p in results if p.get('assigned_doctor') is not None and int(p.get('assigned_doctor')) == int(user_id)]
+    elif not (is_admin_user(user) or user_role == 'command_center'):
+        results = []
     formatted = []
     for p in results[:8]:
         formatted.append({
@@ -237,30 +252,19 @@ def get_patient(patient_id):
         flash('Patient not found.', 'error')
         return redirect(url_for('patient.dashboard'))
 
-    # Strict Doctor and Nurse IDOR check
-    if user_role == 'doctor' and (not patient.get('assigned_doctor') or int(patient.get('assigned_doctor')) != int(user_id)):
+    # Strict fail-closed IDOR enforcement (JS-SEC-008)
+    is_auth, err_msg = authorize_patient_access(patient, user, allow_command_center=True)
+    if not is_auth:
         AuditLog.log(
             'UNAUTHORIZED_PATIENT_ACCESS_ATTEMPT',
             user_id=user_id,
             entity_type='Patient',
             entity_id=patient_id,
-            description=f"Security Alert: Dr. {getattr(user, 'full_name', 'Unknown')} attempted unauthorized access to Patient #{patient_id} ({patient.get('name')})"
+            description=f"Security Alert: {user_role} {getattr(user, 'full_name', 'Unknown')} attempted unauthorized access to Patient #{patient_id} ({patient.get('name')})"
         )
         return jsonify({
             'success': False,
-            'error': 'Permission denied: Access forbidden. You are not assigned to this patient.'
-        }), 403
-    elif user_role == 'nurse' and (not patient.get('assigned_nurse') or int(patient.get('assigned_nurse')) != int(user_id)):
-        AuditLog.log(
-            'UNAUTHORIZED_PATIENT_ACCESS_ATTEMPT',
-            user_id=user_id,
-            entity_type='Patient',
-            entity_id=patient_id,
-            description=f"Security Alert: Nurse {getattr(user, 'full_name', 'Unknown')} attempted unauthorized access to Patient #{patient_id} ({patient.get('name')})"
-        )
-        return jsonify({
-            'success': False,
-            'error': 'Permission denied: Access forbidden. You are not assigned to this patient.'
+            'error': err_msg
         }), 403
 
     return jsonify({
@@ -274,7 +278,7 @@ def get_patient(patient_id):
 # ─────────────────────────────────────────────────────────────
 @patient_bp.route('/admission-options', methods=['GET'])
 @patient_bp.route('/admission-meta', methods=['GET'])
-@permission_required('edit_patients')
+@role_required('admin')
 def get_admission_options():
     """
     Fetch dynamically generated metadata for patient admission:
@@ -326,7 +330,12 @@ def get_admission_options():
             SELECT u.user_id, n.nurse_id, u.full_name, n.specialization, n.ward_assignment,
                    n.shift, u.is_active,
                    (SELECT n2.availability FROM nurses n2 WHERE n2.user_id = u.user_id OR (n2.user_id IS NULL AND n2.username = u.username) ORDER BY (n2.user_id = u.user_id) DESC LIMIT 1) AS availability,
-                   (SELECT COUNT(*) FROM patients p WHERE p.assigned_nurse = u.user_id AND p.status = 'admitted') AS workload
+                   (SELECT COUNT(DISTINCT p.patient_id)
+                    FROM patients p
+                    LEFT JOIN patient_nurse_assignments pna
+                      ON pna.patient_id = p.patient_id AND pna.assignment_status = 'active'
+                    WHERE p.status = 'admitted'
+                      AND (pna.nurse_id = u.user_id OR p.assigned_nurse = u.user_id)) AS workload
             FROM users u
             LEFT JOIN nurses n ON u.user_id = n.user_id
             WHERE u.role = 'nurse' AND u.is_active = 1
@@ -352,7 +361,7 @@ def get_admission_options():
 # 4B. POST /admit & /api/v1/patients/admit — Transactional Patient Admission
 # ─────────────────────────────────────────────────────────────
 @patient_bp.route('/admit', methods=['POST'])
-@permission_required('edit_patients')
+@role_required('admin')
 def admit_patient():
     """
     Transaction-backed complete patient admission:
@@ -509,7 +518,7 @@ def admit_patient():
                     VALUES (%s, %s, %s, %s, 4, 'attendant', NULL, 1)
                 """, (
                     att_username,
-                    generate_password_hash('Attendant@123'),
+                    generate_password_hash(secrets.token_urlsafe(24)),
                     attendant_name,
                     f"{att_username}@jeevansetu.in"
                 ))
@@ -544,7 +553,12 @@ def admit_patient():
             except Exception:
                 pass
 
-        # Transaction committed successfully. Fetch enriched patient object
+        # Transaction committed successfully. Sync multi-nurse assignments if provided
+        from models.patient_nurse_assignment_model import PatientNurseAssignment
+        extra_nurses = data.get('assigned_nurses') if isinstance(data.get('assigned_nurses'), list) else []
+        all_nurse_ids = [nurse_user_id] + [nid for nid in extra_nurses if str(nid) != str(nurse_user_id)]
+        PatientNurseAssignment.assign_nurses(patient_id, all_nurse_ids, admin_user_id=user_id, replace=True)
+
         created_patient = Patient.get_by_id(patient_id)
 
         return jsonify({
@@ -576,7 +590,7 @@ def admit_patient():
 # ─────────────────────────────────────────────────────────────
 @patient_bp.route('/', methods=['POST'])
 @patient_bp.route('', methods=['POST'])
-@permission_required('edit_patients')
+@role_required('admin')
 def create_patient():
     """
     Register and admit a new patient.
@@ -669,25 +683,45 @@ def create_patient():
 # 5. PUT /patients/{id} — Update Patient Details
 # ─────────────────────────────────────────────────────────────
 @patient_bp.route('/<int:patient_id>', methods=['PUT'])
-@permission_required('edit_patients')
+@role_required('admin', 'doctor')
 def update_patient(patient_id):
     """
-    Update patient details (demographics, diagnosis, doctor/nurse assignment, bed/ward reallocation, status)
-    with server-side validation and transactional bed-allocation integrity.
+    Update patient details with strict RBAC & assignment scoping (JS-SEC-005 / JS-SEC-008):
+    - Admin: full administrative & clinical field updates (assignments, ward/bed, status).
+    - Assigned Doctor: clinical & contact updates only (cannot reassign doctor/nurse, ward/bed, discharge status, or patient_code).
+    - Nurse / Unassigned Doctor: denied (403).
     """
+    user = get_current_authenticated_user()
     patient = Patient.get_by_id(patient_id)
     if not patient:
         return jsonify({'success': False, 'error': f'Patient with ID {patient_id} not found'}), 404
 
+    is_auth, err_msg = authorize_patient_access(patient, user)
+    if not is_auth:
+        return jsonify({'success': False, 'error': err_msg}), 403
+
     data = request.get_json(silent=True) or request.form.to_dict() or {}
     updates = {}
 
-    allowed_fields = [
-        'name', 'age', 'gender', 'blood_group', 'contact_number',
-        'ward_type', 'bed_number', 'diagnosis', 'status', 'assigned_doctor',
-        'assigned_nurse', 'discharge_date', 'patient_code', 'emergency_contact',
-        'ward_id', 'bed_id'
-    ]
+    if is_admin_user(user):
+        allowed_fields = [
+            'name', 'age', 'gender', 'blood_group', 'contact_number',
+            'ward_type', 'bed_number', 'diagnosis', 'status', 'assigned_doctor',
+            'assigned_nurse', 'discharge_date', 'patient_code', 'emergency_contact',
+            'ward_id', 'bed_id'
+        ]
+    else:
+        admin_only_fields = {
+            'assigned_doctor', 'assigned_nurse', 'ward_id', 'bed_id',
+            'ward_type', 'bed_number', 'status', 'discharge_date', 'patient_code'
+        }
+        attempted_admin_fields = sorted(k for k in admin_only_fields if k in data and data[k] is not None)
+        if attempted_admin_fields:
+            return jsonify({
+                'success': False,
+                'error': f"Administrator role is required to modify restricted fields: {', '.join(attempted_admin_fields)}"
+            }), 403
+        allowed_fields = ['diagnosis', 'blood_group', 'contact_number', 'emergency_contact']
 
     for k in allowed_fields:
         if k in data and data[k] is not None:
@@ -822,6 +856,13 @@ def update_patient(patient_id):
         description=f"Updated details for patient {patient.get('name')} (ID: {patient_id})"
     )
 
+    if is_admin_user(user):
+        from models.patient_nurse_assignment_model import PatientNurseAssignment
+        if isinstance(data.get('assigned_nurses'), list):
+            PatientNurseAssignment.assign_nurses(patient_id, data['assigned_nurses'], admin_user_id=user_id, replace=True)
+        elif 'assigned_nurse' in updates and updates['assigned_nurse']:
+            PatientNurseAssignment.assign_nurses(patient_id, [updates['assigned_nurse']], admin_user_id=user_id, replace=False)
+
     updated_patient = Patient.get_by_id(patient_id)
     return jsonify({
         'success': True,
@@ -834,7 +875,7 @@ def update_patient(patient_id):
 # 5A. POST /patients/bulk-action — Atomic Admin Bulk Operations
 # ─────────────────────────────────────────────────────────────
 @patient_bp.route('/bulk-action', methods=['POST'])
-@permission_required('edit_patients')
+@role_required('admin')
 def bulk_patient_action():
     """
     Transactional bulk patient management for Administrators:
@@ -966,7 +1007,7 @@ def bulk_patient_action():
 # 6. DELETE /patients/{id} — Discharge Patient
 # ─────────────────────────────────────────────────────────────
 @patient_bp.route('/<int:patient_id>', methods=['DELETE'])
-@permission_required('edit_patients')
+@role_required('admin')
 def delete_patient(patient_id):
     """
     Discharge patient and release allocated bed.
@@ -1012,10 +1053,9 @@ def get_patient_history(patient_id):
     if not patient:
         return jsonify({'success': False, 'error': f'Patient with ID {patient_id} not found'}), 404
 
-    if user_role == 'doctor' and (not patient.get('assigned_doctor') or int(patient.get('assigned_doctor')) != int(user_id)):
-        return jsonify({'success': False, 'error': 'Permission denied: Access forbidden. You are not assigned to this patient.'}), 403
-    elif user_role == 'nurse' and (not patient.get('assigned_nurse') or int(patient.get('assigned_nurse')) != int(user_id)):
-        return jsonify({'success': False, 'error': 'Permission denied: Access forbidden. You are not assigned to this patient.'}), 403
+    is_auth, err_msg = authorize_patient_access(patient, user, allow_command_center=True)
+    if not is_auth:
+        return jsonify({'success': False, 'error': err_msg}), 403
 
     history = Patient.get_history_timeline(patient_id)
     if not history:
@@ -1044,10 +1084,9 @@ def get_patient_transfers(patient_id):
     user_role = getattr(user, 'role', '').lower() if user else ''
     user_id = getattr(user, 'id', getattr(user, 'user_id', None)) if user else None
 
-    if user_role == 'doctor' and (not patient.get('assigned_doctor') or int(patient.get('assigned_doctor')) != int(user_id)):
-        return jsonify({'success': False, 'error': 'Permission denied: Access forbidden. You are not assigned to this patient.'}), 403
-    elif user_role == 'nurse' and (not patient.get('assigned_nurse') or int(patient.get('assigned_nurse')) != int(user_id)):
-        return jsonify({'success': False, 'error': 'Permission denied: Access forbidden. You are not assigned to this patient.'}), 403
+    is_auth, err_msg = authorize_patient_access(patient, user, allow_command_center=True)
+    if not is_auth:
+        return jsonify({'success': False, 'error': err_msg}), 403
 
     from models.transfer_model import Transfer
     transfers = Transfer.get_by_patient(patient_id)
@@ -1092,7 +1131,7 @@ def patient_table():
 
 
 @patient_bp.route('/add', methods=['GET', 'POST'])
-@permission_required('edit_patients')
+@role_required('admin')
 def add_patient():
     """Web form for registering patient."""
     if request.method == 'POST':
@@ -1101,7 +1140,7 @@ def add_patient():
 
 
 @patient_bp.route('/<int:patient_id>/edit', methods=['POST'])
-@permission_required('edit_patients')
+@role_required('admin', 'doctor')
 def edit_patient_form(patient_id):
     """Web edit patient details."""
     update_patient(patient_id)
@@ -1109,9 +1148,116 @@ def edit_patient_form(patient_id):
 
 
 @patient_bp.route('/<int:patient_id>/discharge', methods=['POST'])
-@permission_required('edit_patients')
+@role_required('admin')
 def discharge_patient_form(patient_id):
     """Web discharge patient."""
     delete_patient(patient_id)
     flash("Patient discharged successfully.", 'success')
     return redirect(url_for('patient.dashboard'))
+
+
+# ─────────────────────────────────────────────────────────────
+# Multi-Nurse Patient Assignment Endpoints
+# ─────────────────────────────────────────────────────────────
+@patient_bp.route('/<int:patient_id>/nurses', methods=['GET'])
+@permission_required('view_patients')
+def get_patient_nurses(patient_id):
+    """Return all nurses assigned to a patient."""
+    patient = Patient.get_by_id(patient_id)
+    if not patient:
+        return jsonify({'success': False, 'error': 'Patient not found'}), 404
+    user = get_current_authenticated_user()
+    authorized, err_msg = authorize_patient_access(patient, user)
+    if not authorized:
+        return jsonify({'success': False, 'error': err_msg}), 403
+    from models.patient_nurse_assignment_model import PatientNurseAssignment
+    include_inactive = request.args.get('include_inactive', '').lower() in ('1', 'true')
+    nurses = PatientNurseAssignment.get_assigned_nurses(patient_id, include_inactive=include_inactive)
+    return jsonify({'success': True, 'patient_id': patient_id, 'count': len(nurses), 'data': nurses}), 200
+
+
+@patient_bp.route('/<int:patient_id>/nurses', methods=['POST', 'PUT'])
+@role_required('admin')
+def assign_patient_nurses(patient_id):
+    """Admin assigns one or more nurses to a patient (POST adds, PUT replaces)."""
+    data = request.get_json(silent=True) or {}
+    nurse_ids = data.get('nurse_ids')
+    if nurse_ids is None and data.get('nurse_id') is not None:
+        nurse_ids = [data.get('nurse_id')]
+    if not isinstance(nurse_ids, list):
+        return jsonify({'success': False, 'error': 'nurse_ids must be a list of nurse user IDs.'}), 400
+    replace = bool(data.get('replace', request.method == 'PUT'))
+    user = get_current_authenticated_user()
+    admin_uid = user.id if user else None
+    from models.patient_nurse_assignment_model import PatientNurseAssignment
+    nurses, err = PatientNurseAssignment.assign_nurses(
+        patient_id,
+        nurse_ids,
+        admin_user_id=admin_uid,
+        replace=replace,
+        shift_coverage=data.get('shift_coverage'),
+        notes=data.get('notes'),
+    )
+    if err:
+        return jsonify({'success': False, 'error': err}), 400 if 'not found' not in err.lower() else 404
+    return jsonify({
+        'success': True,
+        'message': 'Nurse assignments updated successfully.',
+        'patient_id': patient_id,
+        'count': len(nurses),
+        'data': nurses,
+    }), 200
+
+
+@patient_bp.route('/<int:patient_id>/nurses/<int:nurse_id>', methods=['DELETE'])
+@role_required('admin')
+def remove_patient_nurse(patient_id, nurse_id):
+    """Admin removes an assigned nurse from a patient, checking active medication orders first."""
+    from models.patient_nurse_assignment_model import PatientNurseAssignment
+    confirm = request.args.get('confirm', '').lower() in ('1', 'true') or (
+        (request.get_json(silent=True) or {}).get('confirm') is True
+    )
+    active_med_count = PatientNurseAssignment.get_active_medication_count(patient_id, nurse_id)
+    if active_med_count > 0 and not confirm:
+        return jsonify({
+            'success': False,
+            'requires_confirmation': True,
+            'active_med_count': active_med_count,
+            'error': (
+                f"This nurse has {active_med_count} active medication order assignment(s) for this patient. "
+                "Confirm removal to also unassign those medication responsibilities."
+            ),
+        }), 409
+
+    user = get_current_authenticated_user()
+    admin_uid = user.id if user else None
+    nurses, err = PatientNurseAssignment.remove_nurse(
+        patient_id, nurse_id, admin_user_id=admin_uid, deactivate_med_assignments=True
+    )
+    if err:
+        return jsonify({'success': False, 'error': err}), 404
+    return jsonify({
+        'success': True,
+        'message': 'Nurse removed from patient.',
+        'patient_id': patient_id,
+        'count': len(nurses),
+        'data': nurses,
+    }), 200
+
+
+@patient_bp.route('/nurses/<int:nurse_id>/patients', methods=['GET'])
+@permission_required('view_patients')
+def get_nurse_assigned_patients(nurse_id):
+    """Return all patients actively assigned to a specific nurse (Admin or that Nurse)."""
+    user = get_current_authenticated_user()
+    role = str(getattr(user, 'role', '') or '').lower()
+    uid = getattr(user, 'id', getattr(user, 'user_id', None))
+    if not is_admin_user(user) and not (role == 'nurse' and uid is not None and int(uid) == int(nurse_id)):
+        return jsonify({'success': False, 'error': 'Forbidden: You can only view your own assigned patients.'}), 403
+    res = Patient.get_filtered(nurse_id=nurse_id, status=request.args.get('status', 'admitted'), limit=100)
+    return jsonify({
+        'success': True,
+        'nurse_id': nurse_id,
+        'count': len(res.get('patients', [])),
+        'data': res.get('patients', []),
+    }), 200

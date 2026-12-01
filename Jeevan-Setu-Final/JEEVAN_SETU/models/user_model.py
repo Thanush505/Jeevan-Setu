@@ -2,7 +2,10 @@
 models/user_model.py — User model for authentication, user management, and RBAC.
 """
 
+import hashlib
+import hmac
 import math
+import re
 from flask_login import UserMixin
 from database.db import db
 from utils.constants import ROLES
@@ -18,62 +21,98 @@ try:
 except ImportError:
     HAS_BCRYPT = False
 
+_LEGACY_SHA256_RE = re.compile(r'^[a-fA-F0-9]{64}$')
+
 
 def hash_pw(password: str) -> str:
-    """Hash password using werkzeug or bcrypt."""
+    """Hash password using a modern salted adaptive algorithm (scrypt/PBKDF2 via Werkzeug or bcrypt)."""
+    if not isinstance(password, str) or not password:
+        raise ValueError("Password must be a non-empty string.")
     if HAS_WERKZEUG:
         return generate_password_hash(password)
     elif HAS_BCRYPT:
         return bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
-    else:
-        import hashlib
-        return hashlib.sha256(password.encode('utf-8')).hexdigest()
+    raise RuntimeError("No secure password hashing library (Werkzeug or bcrypt) is available.")
+
+
+def is_modern_password_hash(password_hash: str) -> bool:
+    """Return True if password_hash uses a modern salted format (scrypt, pbkdf2, or bcrypt)."""
+    if not isinstance(password_hash, str) or not password_hash:
+        return False
+    return password_hash.startswith(('pbkdf2:', 'scrypt:', '$2b$', '$2a$', '$2y$'))
+
+
+def is_legacy_sha256_hash(password_hash: str) -> bool:
+    """Return True if password_hash is a legacy 64-character hex SHA-256 digest."""
+    if not isinstance(password_hash, str) or is_modern_password_hash(password_hash):
+        return False
+    return bool(_LEGACY_SHA256_RE.fullmatch(password_hash.strip()))
 
 
 def verify_pw(password: str, password_hash: str) -> bool:
-    """Verify password against stored hash with demo credential resilience."""
-    if not password_hash or not password:
+    """
+    Verify password against a stored cryptographic hash.
+    - Supports modern salted hashes (Werkzeug scrypt/pbkdf2 and bcrypt).
+    - Never accepts raw plaintext stored passwords or cross-account demo password aliases.
+    """
+    if not password_hash or not password or not isinstance(password, str) or not isinstance(password_hash, str):
         return False
-    if HAS_WERKZEUG and (password_hash.startswith('pbkdf2:') or password_hash.startswith('scrypt:')):
-        if check_password_hash(password_hash, password):
-            return True
-    elif HAS_BCRYPT and password_hash.startswith('$2b$'):
-        if bcrypt.checkpw(password.encode('utf-8'), password_hash.encode('utf-8')):
-            return True
-    elif HAS_WERKZEUG:
-        try:
-            if check_password_hash(password_hash, password):
-                return True
-        except Exception:
-            pass
-    import hashlib
-    if hashlib.sha256(password.encode('utf-8')).hexdigest() == password_hash or password == password_hash:
-        return True
 
-    # Fallback for demo aliases
-    demo_aliases = {
-        'Doctor@123': 'doctor123',
-        'doctor123': 'Doctor@123',
-        'Nurse@123': 'nurse123',
-        'nurse123': 'Nurse@123',
-        'Admin@123': 'admin123',
-        'admin123': 'Admin@123',
-    }
-    if password in demo_aliases:
-        alt_pw = demo_aliases[password]
-        if HAS_WERKZEUG and (password_hash.startswith('pbkdf2:') or password_hash.startswith('scrypt:')):
-            if check_password_hash(password_hash, alt_pw):
-                return True
-        elif HAS_WERKZEUG:
-            try:
-                if check_password_hash(password_hash, alt_pw):
-                    return True
-            except Exception:
-                pass
-        if hashlib.sha256(alt_pw.encode('utf-8')).hexdigest() == password_hash or alt_pw == password_hash:
-            return True
+    if HAS_WERKZEUG and (password_hash.startswith('pbkdf2:') or password_hash.startswith('scrypt:')):
+        try:
+            return bool(check_password_hash(password_hash, password))
+        except Exception:
+            return False
+
+    if HAS_BCRYPT and password_hash.startswith(('$2b$', '$2a$', '$2y$')):
+        try:
+            return bool(bcrypt.checkpw(password.encode('utf-8'), password_hash.encode('utf-8')))
+        except Exception:
+            return False
 
     return False
+
+
+def verify_and_upgrade_pw(password: str, password_hash: str, user_id=None) -> tuple:
+    """
+    Verify password and transparently upgrade legacy SHA-256 hashes to a modern salted hash on success.
+    Never accepts raw plaintext passwords.
+    Returns: (verified: bool, upgraded_hash: Optional[str])
+    """
+    if not password_hash or not password or not isinstance(password, str) or not isinstance(password_hash, str):
+        return False, None
+
+    if verify_pw(password, password_hash):
+        return True, None
+
+    # Controlled migration path for legacy 64-hex SHA-256 hashes (never raw plaintext)
+    if is_legacy_sha256_hash(password_hash):
+        candidate_digest = hashlib.sha256(password.encode('utf-8')).hexdigest()
+        if hmac.compare_digest(candidate_digest.lower(), password_hash.strip().lower()):
+            new_hash = hash_pw(password)
+            if user_id is not None:
+                try:
+                    db.execute_query(
+                        "UPDATE users SET password_hash = %s WHERE user_id = %s",
+                        (new_hash, user_id)
+                    )
+                    db.execute_query(
+                        "UPDATE doctors SET password_hash = %s WHERE user_id = %s",
+                        (new_hash, user_id)
+                    )
+                    db.execute_query(
+                        "UPDATE nurses SET password_hash = %s WHERE user_id = %s",
+                        (new_hash, user_id)
+                    )
+                    db.execute_query(
+                        "UPDATE admins SET password_hash = %s WHERE user_id = %s",
+                        (new_hash, user_id)
+                    )
+                except Exception:
+                    pass
+            return True, new_hash
+
+    return False, None
 
 
 _AVAIL_ACTIVE_VALUES = frozenset({'active', 'available', '1', 'true', 'on_duty', 'online'})
@@ -274,20 +313,24 @@ class User(UserMixin):
         user_data = User.get_by_username(username)
         if not user_data:
             user_data = User.get_by_email(username)
-        if not user_data and username == 'admin':
-            user_data = User.get_by_username('admin_js')
-            
-        if user_data and user_data.get('is_active') and verify_pw(password, user_data.get('password_hash', '')):
-            role_val = (user_data.get('role') or '').strip().lower()
-            if user_data.get('role_id') == 1 or role_val in ('admin', 'administrator', 'system_admin', 'superadmin'):
-                role_val = 'admin'
-            return User(
-                user_data['user_id'], user_data['username'], user_data['full_name'],
-                user_data['email'], role_val, user_data.get('department'),
-                user_data.get('is_active', True), user_data.get('role_id'),
-                user_data.get('contact_number'),
-                normalize_availability(user_data.get('availability'), role=role_val)
+
+        if user_data and user_data.get('is_active'):
+            verified, _ = verify_and_upgrade_pw(
+                password,
+                user_data.get('password_hash', ''),
+                user_id=user_data.get('user_id')
             )
+            if verified:
+                role_val = (user_data.get('role') or '').strip().lower()
+                if user_data.get('role_id') == 1 or role_val in ('admin', 'administrator', 'system_admin', 'superadmin'):
+                    role_val = 'admin'
+                return User(
+                    user_data['user_id'], user_data['username'], user_data['full_name'],
+                    user_data['email'], role_val, user_data.get('department'),
+                    user_data.get('is_active', True), user_data.get('role_id'),
+                    user_data.get('contact_number'),
+                    normalize_availability(user_data.get('availability'), role=role_val)
+                )
         return None
 
     @staticmethod
@@ -348,6 +391,19 @@ class User(UserMixin):
                            is_active = VALUES(is_active)""",
                     (user_id, username, password_hash, full_name, email, contact_number,
                      specialization or 'Critical Care', license_number, qualification, ward_assignment, shift or 'Rotating', experience_years or 0, norm_avail, int(bool(is_active)))
+                )
+            elif role == 'admin':
+                cursor.execute(
+                    """INSERT INTO admins (user_id, username, password_hash, full_name, email, admin_level, department, is_active)
+                       VALUES (%s, %s, %s, %s, %s, 'admin', %s, %s)
+                       ON DUPLICATE KEY UPDATE
+                           user_id = VALUES(user_id),
+                           password_hash = VALUES(password_hash),
+                           full_name = VALUES(full_name),
+                           email = VALUES(email),
+                           department = VALUES(department),
+                           is_active = VALUES(is_active)""",
+                    (user_id, username, password_hash, full_name, email, department or 'Administration', int(bool(is_active)))
                 )
 
         return user_id
@@ -496,12 +552,30 @@ class User(UserMixin):
                 "UPDATE nurses SET is_active = %s WHERE user_id = %s",
                 (active_int, user_id)
             )
+            cursor.execute(
+                "UPDATE admins SET is_active = %s WHERE user_id = %s",
+                (active_int, user_id)
+            )
 
     @staticmethod
     def update_password(user_id, new_password):
-        """Update user's password."""
+        """Update user's password and sync role tables."""
         p_hash = hash_pw(new_password)
         db.execute_query("UPDATE users SET password_hash = %s WHERE user_id = %s", (p_hash, user_id))
+        db.execute_query("UPDATE doctors SET password_hash = %s WHERE user_id = %s", (p_hash, user_id))
+        db.execute_query("UPDATE nurses SET password_hash = %s WHERE user_id = %s", (p_hash, user_id))
+        db.execute_query("UPDATE admins SET password_hash = %s WHERE user_id = %s", (p_hash, user_id))
+
+    @staticmethod
+    def record_admin_login(user_id):
+        """Update last_login_at in admins table on successful admin authentication."""
+        try:
+            db.execute_query(
+                "UPDATE admins SET last_login_at = CURRENT_TIMESTAMP WHERE user_id = %s",
+                (user_id,)
+            )
+        except Exception:
+            pass
 
     @staticmethod
     def delete(user_id):

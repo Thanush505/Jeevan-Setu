@@ -15,7 +15,9 @@ __pycache__/
 
 # Environments & IDE
 .env
+.env.*
 !.env.example
+!**/.env.example
 .venv/
 .venv*/
 **/.venv*/
@@ -32,3 +34,42 @@ _quarantine*/
 # OS generated files
 .DS_Store
 Thumbs.db
+
+# TLS private keys & certificates (JS-SEC-021 / Checkpoint 3)
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+cert.pem
+key.pem
+
+# Database dumps & backups (never ignore legitimate schema/migrations)
+JEEVAN_SETU/database/backups/
+**/database/backups/
+database/backups/
+*.sql.gz
+*.dump
+*.bak
+*backup*.sql
+*dump*.sql
+!database/schema.sql
+!**/database/schema.sql
+!database/migrations/*.sql
+!**/database/migrations/*.sql
+
+# Runtime sensitive storage, logs, dev outbox & temp artifacts
+JEEVAN_SETU/secure_storage/
+**/secure_storage/
+secure_storage/
+JEEVAN_SETU/vector_storage/
+**/vector_storage/
+vector_storage/
+JEEVAN_SETU/logs/
+**/logs/
+*.log
+dev_mail_outbox/
+**/dev_mail_outbox/
+*.tmp
+*.temp
+*.swp

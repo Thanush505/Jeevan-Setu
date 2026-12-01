@@ -26,6 +26,41 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
+  // Early zero-flicker theme initialization across all portal pages
+  (function initThemeEarly() {
+    try {
+      if (typeof document === 'undefined' || !document.documentElement) return;
+      var root = document.documentElement;
+      var saved = null;
+      try {
+        saved = localStorage.getItem('jeevan_setu_theme');
+      } catch (_) { }
+      var path = (typeof window !== 'undefined' && window.location && window.location.pathname || '').toLowerCase();
+      var fallback = (path.indexOf('/attendant/') !== -1 && !root.classList.contains('dark')) ? 'light' : 'dark';
+      var theme = (saved === 'light' || saved === 'dark') ? saved : fallback;
+      root.classList.remove('dark', 'light');
+      root.classList.add(theme);
+      root.setAttribute('data-theme', theme);
+      root.style.colorScheme = theme;
+
+      if (document.head) {
+        if (!document.getElementById('jeevan-theme-css')) {
+          var tCss = document.createElement('link');
+          tCss.id = 'jeevan-theme-css';
+          tCss.rel = 'stylesheet';
+          tCss.href = '/static/css/theme.css';
+          document.head.appendChild(tCss);
+        }
+        if (!document.getElementById('jeevan-theme-js') && !(typeof window !== 'undefined' && window.JeevanSetuTheme)) {
+          var tJs = document.createElement('script');
+          tJs.id = 'jeevan-theme-js';
+          tJs.src = '/static/js/theme_manager.js';
+          document.head.appendChild(tJs);
+        }
+      }
+    } catch (_) { }
+  })();
+
   var DEFAULT_INTERVAL = 5000; // Authoritative 5-second interval
   var tasks = new Map();
   var isVisibilityListenerAttached = false;

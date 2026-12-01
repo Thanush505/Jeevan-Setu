@@ -106,7 +106,7 @@
       deviceId: 'JS-ICU-SIM-001',
       samplingInterval: parseInt(el.selectInterval.value, 10),
       apiBase: '/api/v1/vitals',
-      patientApi: '/api/v1/developer/telemetry-simulator/patients',
+      patientApi: '/api/v1/developer/telemetry-simulator/db-patients',
       onPatientUpdate: handlePatientUpdate,
       onMetricsUpdate: handleMetricsUpdate,
       onAlert: (msg) => alert(msg)
@@ -115,6 +115,8 @@
 
   function getAuthHeaders() {
     const token = (
+      localStorage.getItem('jeevan_setu_admin_token') ||
+      sessionStorage.getItem('jeevan_setu_admin_token') ||
       localStorage.getItem('jeevan_setu_token') ||
       localStorage.getItem('auth_token') ||
       sessionStorage.getItem('jeevan_setu_token') ||
@@ -134,18 +136,18 @@
       });
       if (res.ok) {
         const json = await res.json();
-        if (json.success && json.data) {
-          if (json.data.authenticated) {
-            if (el.userDisplayName) el.userDisplayName.textContent = json.data.full_name || json.data.username;
-            if (el.userDisplayRole) el.userDisplayRole.textContent = `ROLE: ${(json.data.role || 'USER').toUpperCase()}`;
-          } else {
-            if (el.userDisplayName) el.userDisplayName.textContent = 'Developer / Guest';
-            if (el.userDisplayRole) el.userDisplayRole.textContent = 'MODE: PUBLIC TESTING';
-          }
+        if (json.success && json.data && json.data.authenticated) {
+          if (el.userDisplayName) el.userDisplayName.textContent = json.data.full_name || json.data.username;
+          if (el.userDisplayRole) el.userDisplayRole.textContent = `ROLE: ${(json.data.role || 'DEVELOPER').toUpperCase()} • SIMULATION ONLY`;
+          return true;
         }
       }
+      if (el.userDisplayName) el.userDisplayName.textContent = 'Developer Sandbox';
+      if (el.userDisplayRole) el.userDisplayRole.textContent = 'DEVELOPER • SIMULATION ONLY';
+      return true;
     } catch (e) {
       console.warn('Access verification check:', e);
+      return false;
     }
   }
 
@@ -184,10 +186,10 @@
       el.patientListContainer.innerHTML = `
         <div class="p-6 text-center text-slate-400 text-xs flex flex-col items-center gap-2 col-span-full">
           <span class="material-symbols-outlined animate-spin text-[24px] text-cyan-400">autorenew</span>
-          <span>Loading simulator patients from database...</span>
+          <span>Loading real patients from database...</span>
         </div>`;
 
-      const res = await fetch('/api/v1/developer/telemetry-simulator/patients?limit=100', {
+      const res = await fetch('/api/v1/developer/telemetry-simulator/db-patients?limit=100', {
         headers: getAuthHeaders(),
         credentials: 'same-origin'
       });
@@ -246,8 +248,9 @@
       } else {
         const errJson = await res.json().catch(() => ({}));
         el.patientListContainer.innerHTML = `
-          <div class="p-4 text-center text-rose-400 text-xs col-span-full">
-            Failed to load simulator patients (HTTP ${res.status}${errJson.error ? ': ' + escapeHtml(errJson.error) : ''}).
+          <div class="p-4 text-center text-rose-400 text-xs col-span-full space-y-2">
+            <div>Failed to load simulator patients (HTTP ${res.status}${errJson.error ? ': ' + escapeHtml(errJson.error) : ''}).</div>
+            <button type="button" onclick="window.location.reload()" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-semibold cursor-pointer">Retry</button>
           </div>`;
       }
     } catch (e) {

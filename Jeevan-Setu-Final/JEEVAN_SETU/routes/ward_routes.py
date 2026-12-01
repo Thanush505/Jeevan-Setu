@@ -12,7 +12,7 @@ from flask import Blueprint, request, jsonify, render_template, redirect, url_fo
 from models.ward_model import Ward
 from models.bed_model import Bed
 from models.audit_log_model import AuditLog
-from utils.decorators import permission_required, get_current_authenticated_user, _is_api_request
+from utils.decorators import permission_required, role_required, get_current_authenticated_user, _is_api_request
 
 ward_bp = Blueprint('ward', __name__)
 
@@ -73,7 +73,7 @@ def get_ward(ward_id):
 # ─────────────────────────────────────────────────────────────
 @ward_bp.route('/', methods=['POST'])
 @ward_bp.route('', methods=['POST'])
-@permission_required('edit_patients')
+@role_required('admin')
 def create_ward():
     """
     Create a new ward.
@@ -144,7 +144,7 @@ def create_ward():
 # 4. PUT /wards/{id} & /api/v1/wards/{id} — Update Ward
 # ─────────────────────────────────────────────────────────────
 @ward_bp.route('/<int:ward_id>', methods=['PUT'])
-@permission_required('edit_patients')
+@role_required('admin')
 def update_ward(ward_id):
     """
     Update ward configuration.
@@ -213,7 +213,7 @@ def update_ward(ward_id):
 # 5. DELETE /wards/{id} & /api/v1/wards/{id} — Delete / Deactivate Ward
 # ─────────────────────────────────────────────────────────────
 @ward_bp.route('/<int:ward_id>', methods=['DELETE'])
-@permission_required('edit_patients')
+@role_required('admin')
 def delete_ward(ward_id):
     """
     Deactivate a ward (only allowed if no occupied beds).

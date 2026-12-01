@@ -111,11 +111,15 @@ def _format_and_sanitize_chunks(
         source = str(c.get("source") or meta.get("source") or "unknown_source")
         category = str(c.get("category") or meta.get("category") or "general")
         document_version = str(c.get("document_version") or meta.get("document_version") or "1.0")
-        page_number = c.get("page_number") if c.get("page_number") is not None else meta.get("page_number", 1)
-        try:
-            page_number = max(1, int(page_number))
-        except (ValueError, TypeError):
-            page_number = 1
+        raw_page = c.get("page_number") if c.get("page_number") is not None else meta.get("page_number")
+        page_number: Optional[int] = None
+        if raw_page is not None and not isinstance(raw_page, bool):
+            try:
+                parsed_p = int(raw_page)
+                if parsed_p >= 1:
+                    page_number = parsed_p
+            except (ValueError, TypeError):
+                page_number = None
 
         rel_score = c.get("relevance_score")
         if rel_score is None:

@@ -8,7 +8,8 @@ from models.user_model import User
 from models.audit_log_model import AuditLog
 from services.auth_service import AuthService
 from utils.decorators import role_required
-from utils.validators import validate_email, validate_username
+from utils.security import rate_limit, is_safe_redirect_url, get_client_ip
+from utils.validators import validate_email, validate_username, validate_password_strength
 
 auth_bp = Blueprint('auth', __name__)
 
@@ -18,6 +19,7 @@ auth_bp = Blueprint('auth', __name__)
 # ─────────────────────────────────────────────
 
 @auth_bp.route('/login', methods=['GET', 'POST'])
+@rate_limit(limit=10, window_seconds=60, methods=('POST',), include_identifier=True)
 def login():
     """Handle user login and redirect to role-specific dashboard."""
     if current_user.is_authenticated:
@@ -40,21 +42,24 @@ def login():
             return render_template('Login/Login.html')
 
         user, err = AuthService.authenticate_credentials(username, password)
-        if err:
-            flash(err, 'error')
+        if err or not user:
+            flash('Invalid username or password.', 'error')
             return render_template('Login/Login.html')
 
         login_user(user)
         AuditLog.log(
             action='login',
             user_id=user.id,
-            ip_address=request.remote_addr,
+            ip_address=get_client_ip(request),
             description=f'User {username} logged in'
         )
         flash(f'Welcome back, {user.full_name}!', 'success')
-        next_page = request.args.get('next')
-        if next_page and not next_page.endswith('/patients/dashboard') and not next_page.endswith('/patients/'):
-            return redirect(next_page)
+        next_page = request.args.get('next') or request.form.get('next')
+        if next_page:
+            if not is_safe_redirect_url(next_page):
+                return jsonify({'success': False, 'error': 'Invalid or unsafe redirect target.'}), 400
+            if not next_page.endswith('/patients/dashboard') and not next_page.endswith('/patients/'):
+                return redirect(next_page)
         if user.role == 'admin':
             return redirect('/Admin/Administrator_dashboard_/Administrator_dashboard_.html')
         elif user.role == 'doctor':
@@ -63,9 +68,7 @@ def login():
             return redirect('/Nurse/Nurse_dashboard/Nurse_dashboard.html')
         elif user.role == 'attendant':
             return redirect('/Attendant/patient_update_mobile_view_replica/patient_update_mobile_view_replica.html')
-            return redirect('/Doctor/Doctor_dashboard_/Doctor_dashboard_.html')
-        else:
-            flash('Invalid username or password.', 'error')
+        return redirect('/Doctor/Doctor_dashboard_/Doctor_dashboard_.html')
 
     return render_template('Login/Login.html')
 
@@ -126,8 +129,9 @@ def register():
         errors = []
         if not username or not validate_username(username):
             errors.append('Username must be 3-50 alphanumeric characters.')
-        if not password or len(password) < 6:
-            errors.append('Password must be at least 6 characters.')
+        is_strong, pw_errors = validate_password_strength(password)
+        if not is_strong:
+            errors.extend(pw_errors)
         if not full_name or len(full_name) < 2:
             errors.append('Full name is required (min 2 characters).')
         if not email or not validate_email(email):

@@ -14,17 +14,18 @@ from utils.constants import ROLES
 def get_current_authenticated_user():
     """
     Retrieve authenticated user from:
-    1. Bearer token in Authorization header or query param
+    1. Bearer token in Authorization header (query-string JWTs are rejected per JS-SEC-017)
     2. Flask g.current_user (if already decoded for this token/session)
     3. Flask-Login current_user session
     """
-    # 1. Check Authorization Header & Query Param Token
+    # 1. Check Authorization Header Only (Never accept JWTs in URL query parameters)
     auth_header = request.headers.get('Authorization', '')
     token = None
     if auth_header.startswith('Bearer '):
         token = auth_header.split(' ', 1)[1].strip()
     elif request.args.get('token'):
-        token = request.args.get('token')
+        # Explicitly reject query-string JWT authentication on protected endpoints
+        return None
 
     if token:
         # Check if already decoded for this specific token
@@ -45,27 +46,22 @@ def get_current_authenticated_user():
             except (ValueError, TypeError):
                 pass
 
-        # Fallback by username from payload if sub wasn't an integer or user not found by ID
-        if not user and payload.get('username'):
-            user_row = User.get_by_username(payload['username'])
-            if user_row:
-                role_val = (user_row.get('role') or '').strip().lower()
-                if user_row.get('role_id') == 1 or role_val in ('admin', 'administrator', 'system_admin', 'superadmin'):
-                    role_val = 'admin'
-                user = User(
-                    user_row['user_id'], user_row['username'], user_row['full_name'],
-                    user_row['email'], role_val, user_row.get('department'),
-                    user_row.get('is_active', True), user_row.get('role_id'),
-                    user_row.get('contact_number'), user_row.get('availability')
-                )
-
         if not user:
             return None
 
-        # If token claims admin or user has role_id 1, ensure user.role is normalized to 'admin'
-        token_role = (payload.get('role') or '').strip().lower()
-        if token_role in ('admin', 'administrator', 'system_admin', 'superadmin') or getattr(user, 'role_id', None) == 1:
+        # Enforce authoritative database role; never allow untrusted JWT role claims to override user.role (JS-SEC-014)
+        db_role = (getattr(user, 'role', '') or '').strip().lower()
+        if getattr(user, 'role_id', None) == 1 or db_role in ('admin', 'administrator', 'system_admin', 'superadmin'):
+            db_role = 'admin'
             user.role = 'admin'
+
+        token_role = (payload.get('role') or '').strip().lower()
+        if token_role in ('admin', 'administrator', 'system_admin', 'superadmin'):
+            token_role = 'admin'
+        if token_role and db_role and token_role != db_role:
+            # Reject tokens with manipulated or mismatched role claims
+            return None
+
         g.current_user = user
         g.jwt_payload = payload
         g.jwt_token = token
@@ -85,6 +81,73 @@ def get_current_authenticated_user():
 
     # 4. Never silently fall back to a hardcoded/default System Administrator account.
     return None
+
+
+def is_admin_user(user):
+    """Return True strictly for active users whose authoritative DB role is admin."""
+    if not user:
+        return False
+    user_role = (getattr(user, 'role', '') or '').strip().lower()
+    user_role_id = getattr(user, 'role_id', None)
+    return user_role in ('admin', 'administrator', 'system_admin', 'superadmin') or user_role_id == 1
+
+
+def authorize_patient_access(patient, user, allow_command_center=False):
+    """
+    Centralized fail-closed patient-level authorization (JS-SEC-008):
+    - Admin: full access
+    - Command Center (if allow_command_center=True): read-only access
+    - Doctor: strictly requires patient.assigned_doctor == user.id (NULL denies)
+    - Nurse: strictly requires patient.assigned_nurse == user.id (NULL denies)
+    - Attendant / Unknown: denied on staff patient endpoints
+    Returns (is_authorized: bool, error_message: str).
+    """
+    if not user or not getattr(user, 'is_active', True):
+        return False, 'Authentication required.'
+
+    if is_admin_user(user):
+        return True, ''
+
+    user_role = (getattr(user, 'role', '') or '').strip().lower()
+    user_id = getattr(user, 'id', getattr(user, 'user_id', None))
+
+    if allow_command_center and user_role == 'command_center':
+        return True, ''
+
+    if not patient:
+        return False, 'Patient not found.'
+
+    get_field = patient.get if isinstance(patient, dict) else lambda k: getattr(patient, k, None)
+
+    if user_role == 'doctor':
+        assigned_doc = get_field('assigned_doctor')
+        if assigned_doc is not None and user_id is not None:
+            try:
+                if int(assigned_doc) == int(user_id):
+                    return True, ''
+            except (ValueError, TypeError):
+                pass
+        return False, 'Permission denied: Access forbidden. You are not assigned to this patient.'
+
+    if user_role == 'nurse':
+        assigned_nurse = get_field('assigned_nurse')
+        if assigned_nurse is not None and user_id is not None:
+            try:
+                if int(assigned_nurse) == int(user_id):
+                    return True, ''
+            except (ValueError, TypeError):
+                pass
+        pid = get_field('patient_id') or get_field('id')
+        if pid is not None and user_id is not None:
+            try:
+                from models.patient_nurse_assignment_model import PatientNurseAssignment
+                if PatientNurseAssignment.is_nurse_assigned(pid, user_id):
+                    return True, ''
+            except Exception:
+                pass
+        return False, 'Permission denied: Access forbidden. You are not assigned to this patient.'
+
+    return False, 'Permission denied: Access forbidden. Insufficient permissions for this patient.'
 
 
 def has_permission(user, permission):

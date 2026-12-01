@@ -18,8 +18,8 @@ from models.role_model import Role
 from models.patient_model import Patient
 from models.audit_log_model import AuditLog
 from utils.constants import ROLES
-from utils.decorators import role_required, permission_required, get_current_authenticated_user
-from utils.validators import validate_email, validate_username
+from utils.decorators import role_required, permission_required, get_current_authenticated_user, is_admin_user
+from utils.validators import validate_email, validate_username, validate_password_strength
 
 user_mgmt_bp = Blueprint('user_mgmt', __name__)
 
@@ -256,8 +256,9 @@ def create_user():
         errors.append('Invalid contact number format. Please enter 7-20 digits with optional + country code.')
     if not username or not validate_username(username):
         errors.append('Username must be 3-50 alphanumeric characters (letters, numbers, underscores).')
-    if not password or len(password) < 6:
-        errors.append('Password must be at least 6 characters long.')
+    is_strong, pw_errors = validate_password_strength(password)
+    if not is_strong:
+        errors.extend(pw_errors)
     if confirm_password and password != confirm_password:
         errors.append('Passwords do not match.')
     if not full_name or len(full_name) < 2:
@@ -413,6 +414,12 @@ def update_user(user_id):
             db.execute_query(
                 "UPDATE doctors SET full_name = COALESCE(%s, full_name), email = COALESCE(%s, email) WHERE user_id = %s",
                 (updates.get('full_name'), updates.get('email'), user_id)
+            )
+    elif target_role == 'admin':
+        if 'full_name' in updates or 'email' in updates or 'department' in updates:
+            db.execute_query(
+                "UPDATE admins SET full_name = COALESCE(%s, full_name), email = COALESCE(%s, email), department = COALESCE(%s, department) WHERE user_id = %s",
+                (updates.get('full_name'), updates.get('email'), updates.get('department'), user_id)
             )
 
     audit_new_val = dict(updates)
@@ -657,11 +664,14 @@ def admin_reset_password(user_id):
     data = request.get_json(silent=True) or request.form.to_dict() or {}
     new_password = data.get('new_password', '')
 
-    if not new_password or len(new_password) < 6:
-        return jsonify({'success': False, 'error': 'New password must be at least 6 characters long'}), 422
+    is_strong, pw_errors = validate_password_strength(new_password)
+    if not is_strong:
+        return jsonify({'success': False, 'error': pw_errors[0], 'errors': pw_errors}), 422
 
     current_admin = get_current_authenticated_user()
     User.update_password(user_id, new_password)
+    from services.auth_service import AuthService
+    AuthService.revoke_user_tokens(user_id)
 
     AuditLog.log(
         action='admin_reset_user_password',
@@ -703,13 +713,17 @@ def admin_global_search():
             'total': 0
         }), 200
 
-    # 1. Search Patients (scoped for doctor/nurse, hospital-wide for admin)
+    # 1. Search Patients (strictly scoped for doctor/nurse, hospital-wide for admin)
     try:
         patients = Patient.search(q)
-        if user_role == 'doctor' and user_id:
-            patients = [p for p in patients if p.get('assigned_doctor') and int(p.get('assigned_doctor')) == int(user_id)]
-        elif user_role == 'nurse' and user_id:
-            patients = [p for p in patients if p.get('assigned_nurse') and int(p.get('assigned_nurse')) == int(user_id)]
+        if is_admin_user(user) or user_role == 'command_center':
+            pass
+        elif user_role == 'doctor' and user_id is not None:
+            patients = [p for p in patients if p.get('assigned_doctor') is not None and int(p.get('assigned_doctor')) == int(user_id)]
+        elif user_role == 'nurse' and user_id is not None:
+            patients = [p for p in patients if p.get('assigned_nurse') is not None and int(p.get('assigned_nurse')) == int(user_id)]
+        else:
+            patients = []
         patients = patients[:10]
         formatted_patients = []
         for p in patients:
@@ -726,22 +740,23 @@ def admin_global_search():
     except Exception as e:
         formatted_patients = []
 
-    # 2. Search Users & Staff
-    try:
-        users = User.search(q)[:6]
-        formatted_users = []
-        for u in users:
-            formatted_users.append({
-                'id': u.get('user_id') or u.get('id'),
-                'name': u.get('full_name') or u.get('username'),
-                'username': u.get('username'),
-                'role': u.get('role'),
-                'department': u.get('department') or 'General',
-                'is_active': u.get('is_active'),
-                'availability': u.get('availability')
-            })
-    except Exception as e:
-        formatted_users = []
+    # 2. Search Users & Staff (Admin-only to prevent non-admin staff enumeration per JS-SEC-015)
+    formatted_users = []
+    if is_admin_user(user):
+        try:
+            users = User.search(q)[:6]
+            for u in users:
+                formatted_users.append({
+                    'id': u.get('user_id') or u.get('id'),
+                    'name': u.get('full_name') or u.get('username'),
+                    'username': u.get('username'),
+                    'role': u.get('role'),
+                    'department': u.get('department') or 'General',
+                    'is_active': u.get('is_active'),
+                    'availability': u.get('availability')
+                })
+        except Exception as e:
+            formatted_users = []
 
     # 3. Search Beds & Wards
     try:
@@ -802,7 +817,7 @@ def get_admin_system_settings():
         db_latency_ms = round((time.perf_counter() - start_t) * 1000, 2)
         db_connected = bool(ping and ping.get('ok') == 1)
 
-        for tbl in ('patients', 'users', 'doctors', 'nurses', 'wards', 'beds', 'vitals', 'audit_logs', 'token_blacklist', 'password_reset_tokens'):
+        for tbl in ('patients', 'users', 'admins', 'doctors', 'nurses', 'wards', 'beds', 'vitals', 'audit_logs', 'token_blacklist', 'password_reset_tokens'):
             row = db.execute_query(f"SELECT COUNT(*) AS cnt FROM `{tbl}`", fetch='one')
             db_counts[tbl] = int((row or {}).get('cnt') or 0)
 

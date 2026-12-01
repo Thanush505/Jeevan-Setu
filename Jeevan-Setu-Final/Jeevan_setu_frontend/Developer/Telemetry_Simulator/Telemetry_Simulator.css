@@ -420,3 +420,285 @@ body {
     min-width: 200px;
   }
 }
+
+/* ============================================================================
+   LIGHT MODE OVERRIDES (html.light) — Preserves Dark Mode untouched
+   ============================================================================ */
+html.light body {
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+html.light .glass-panel {
+  background: #ffffff !important;
+  backdrop-filter: none;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+html.light .icu-monitor-screen {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+
+html.light .vital-tile {
+  background: #ffffff;
+  border-color: #e2e8f0;
+}
+
+html.light .vital-tile:hover {
+  box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.12);
+}
+
+html.light .vital-tile-hr .vital-val {
+  color: #15803d;
+  text-shadow: none;
+}
+
+html.light .vital-tile-rr .vital-val {
+  color: #0e7490;
+  text-shadow: none;
+}
+
+html.light .vital-tile-sbp .vital-val {
+  color: #b45309;
+  text-shadow: none;
+}
+
+html.light .vital-tile-temp .vital-val {
+  color: #be185d;
+  text-shadow: none;
+}
+
+html.light #device-id-label {
+  color: #0e7490 !important;
+}
+
+html.light #select-sampling-interval,
+html.light #patient-search-input {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+html.light #select-sampling-interval:focus,
+html.light #patient-search-input:focus {
+  border-color: #0891b2 !important;
+}
+
+html.light #preset-small,
+html.light #preset-normal,
+html.light #btn-select-all,
+html.light #btn-clear-all,
+html.light #btn-export-results {
+  background-color: #f8fafc !important;
+  color: #1e293b !important;
+  border-color: #cbd5e1 !important;
+}
+
+html.light #preset-small:hover,
+html.light #preset-normal:hover,
+html.light #btn-select-all:hover,
+html.light #btn-clear-all:hover,
+html.light #btn-export-results:hover {
+  background-color: #f1f5f9 !important;
+  border-color: #94a3b8 !important;
+}
+
+html.light #preset-full {
+  background-color: #ecfeff !important;
+  color: #0e7490 !important;
+  border-color: #06b6d4 !important;
+}
+
+html.light #preset-full:hover {
+  background-color: #cffafe !important;
+}
+
+html.light #btn-start-all {
+  background-color: #ecfdf5 !important;
+  color: #047857 !important;
+  border-color: #6ee7b7 !important;
+}
+
+html.light #btn-start-all:hover:not(:disabled) {
+  background-color: #d1fae5 !important;
+}
+
+html.light #btn-verify-all-readback {
+  background-color: #f8fafc !important;
+  color: #0e7490 !important;
+  border-color: #cbd5e1 !important;
+}
+
+html.light #btn-verify-all-readback:hover {
+  background-color: #ecfeff !important;
+  border-color: #06b6d4 !important;
+}
+
+html.light #btn-verify-all-ews {
+  background-color: #f8fafc !important;
+  color: #6d28d9 !important;
+  border-color: #cbd5e1 !important;
+}
+
+html.light #btn-verify-all-ews:hover {
+  background-color: #f5f3ff !important;
+  border-color: #8b5cf6 !important;
+}
+
+html.light input[type="checkbox"],
+html.light input[type="radio"] {
+  background-color: #ffffff !important;
+  border-color: #94a3b8 !important;
+}
+
+html.light input[type="checkbox"]:checked,
+html.light input[type="radio"]:checked {
+  background-color: #0891b2 !important;
+  border-color: #0891b2 !important;
+}
+
+html.light #multi-patient-table-body {
+  background-color: #ffffff !important;
+}
+
+html.light #multi-patient-table-body tr:hover {
+  background-color: #f8fafc !important;
+}
+
+html.light .table-row-selected {
+  background-color: #ecfeff !important;
+  border-left: 3px solid #0891b2;
+}
+
+html.light .table-row-running {
+  background-color: #f0fdf4 !important;
+}
+
+html.light .scenario-dropdown {
+  background-color: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+html.light .scenario-dropdown:hover:not(:disabled) {
+  border-color: #94a3b8;
+}
+
+html.light .scenario-dropdown-arrow {
+  color: #64748b;
+}
+
+html.light .scenario-dropdown-wrap:hover .scenario-dropdown-arrow {
+  color: #0891b2;
+}
+
+html.light .scenario-tint-stable {
+  border-color: #86efac;
+  color: #166534;
+  background-color: #f0fdf4;
+}
+
+html.light .scenario-tint-moderate {
+  border-color: #fcd34d;
+  color: #92400e;
+  background-color: #fffbeb;
+}
+
+html.light .scenario-tint-critical {
+  border-color: #fda4af;
+  color: #9f1239;
+  background-color: #fff1f2;
+}
+
+html.light .scenario-tint-recovery {
+  border-color: #67e8f9;
+  color: #155e75;
+  background-color: #ecfeff;
+}
+
+html.light .scenario-tint-manual {
+  border-color: #d8b4fe;
+  color: #6b21a8;
+  background-color: #faf5ff;
+}
+
+html.light .btn-apply-transition {
+  background-color: #ecfeff;
+  color: #0e7490;
+  border-color: #06b6d4;
+}
+
+html.light .btn-apply-transition:hover:not(:disabled) {
+  background-color: #0891b2;
+  color: #ffffff;
+  border-color: #0891b2;
+}
+
+html.light .scenario-badge-stable {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #86efac;
+}
+
+html.light .scenario-badge-moderate {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fcd34d;
+}
+
+html.light .scenario-badge-critical {
+  background: #ffe4e6;
+  color: #9f1239;
+  border-color: #fda4af;
+}
+
+html.light .scenario-badge-recovery {
+  background: #cffafe;
+  color: #155e75;
+  border-color: #67e8f9;
+}
+
+html.light .scenario-badge-manual {
+  background: #f3e8ff;
+  color: #6b21a8;
+  border-color: #d8b4fe;
+}
+
+html.light .btn-stepper-worsen {
+  background: #ffe4e6;
+  color: #be123c;
+  border-color: #fda4af;
+}
+
+html.light .btn-stepper-worsen:hover:not(:disabled) {
+  background: #e11d48;
+  color: #ffffff;
+  border-color: #e11d48;
+}
+
+html.light .btn-stepper-improve {
+  background: #dcfce7;
+  color: #15803d;
+  border-color: #86efac;
+}
+
+html.light .btn-stepper-improve:hover:not(:disabled) {
+  background: #16a34a;
+  color: #ffffff;
+  border-color: #16a34a;
+}
+
+html.light ::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+html.light ::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+}
+
+html.light ::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}

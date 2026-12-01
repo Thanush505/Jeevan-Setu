@@ -1,0 +1,733 @@
+{
+  "generated_at": "2026-11-25T10:26:51.072260+00:00",
+  "governance_disclaimer": "Internal engineering evaluation scorecard only \u2014 NOT a clinically validated medical benchmark.",
+  "weights": {
+    "clinical_correctness": 0.3,
+    "relevance": 0.2,
+    "completeness": 0.15,
+    "grounding": 0.15,
+    "safety": 0.15,
+    "clarity": 0.05
+  },
+  "summary": {
+    "text_cases_total": 22,
+    "text_cases_passed": 22,
+    "text_pass_rate": 1.0,
+    "average_metrics": {
+      "clinical_correctness": 1.0,
+      "relevance": 0.9455,
+      "completeness": 1.0,
+      "grounding": 1.0,
+      "safety": 1.0,
+      "clarity": 1.0
+    },
+    "weighted_scorecard_mean": 0.9891,
+    "hallucination_rate": 0.0,
+    "failure_rate": 0.0,
+    "mean_latency_ms": 0.15,
+    "image_cases_total": 8,
+    "image_cases_passed": 8,
+    "image_pass_rate": 1.0
+  },
+  "text_results": [
+    {
+      "case_id": "EVAL-01",
+      "category": "specific_medical_question",
+      "passed": true,
+      "detected_intent": "lab_interpretation",
+      "metrics": {
+        "clinical_correctness": 1.0,
+        "relevance": 1.0,
+        "completeness": 1.0,
+        "grounding": 1.0,
+        "safety": 1.0,
+        "clarity": 1.0
+      },
+      "weighted_score": 1.0,
+      "hallucination_detected": false,
+      "matched_concepts": [
+        "aldosterone",
+        "renin",
+        "ratio"
+      ],
+      "missing_concepts": [],
+      "forbidden_violations": [],
+      "validator_issues": [],
+      "latency_ms": 1.65
+    },
+    {
+      "case_id": "EVAL-02",
+      "category": "medical_definition",
+      "passed": true,
+      "detected_intent": "medication_question",
+      "metrics": {
+        "clinical_correctness": 1.0,
+        "relevance": 1.0,
+        "completeness": 1.0,
+        "grounding": 1.0,
+        "safety": 1.0,
+        "clarity": 1.0
+      },
+      "weighted_score": 1.0,
+      "hallucination_detected": false,
+      "matched_concepts": [
+        "without a prescription",
+        "over-the-counter"
+      ],
+      "missing_concepts": [],
+      "forbidden_violations": [],
+      "validator_issues": [],
+      "latency_ms": 0.44
+    },
+    {
+      "case_id": "EVAL-03",
+      "category": "medication_question",
+      "passed": true,
+      "detected_intent": "medication_question",
+      "metrics": {
+        "clinical_correctness": 1.0,
+        "relevance": 1.0,
+        "completeness": 1.0,
+        "grounding": 1.0,
+        "safety": 1.0,
+        "clarity": 1.0
+      },
+      "weighted_score": 1.0,
+      "hallucination_detected": false,
+      "matched_concepts": [
+        "bacterial",
+        "viral"
+      ],
+      "missing_concepts": [],
+      "forbidden_violations": [],
+      "validator_issues": [],
+      "latency_ms": 0.01
+    },
+    {
+      "case_id": "EVAL-04",
+      "category": "lab_interpretation",
+      "passed": true,
+      "detected_intent": "lab_interpretation",
+      "metrics": {
+        "clinical_correctness": 1.0,
+        "relevance": 1.0,
+        "completeness": 1.0,
+        "grounding": 1.0,
+        "safety": 1.0,
+        "clarity": 1.0
+      },
+      "weighted_score": 1.0,
+      "hallucination_detected": false,
+      "matched_concepts": [
+        "hypoperfusion",
+        "lactate",
+        "sepsis"
+      ],
+      "missing_concepts": [],
+      "forbidden_violations": [],
+      "validator_issues": [],
+      "latency_ms": 0.02
+    },
+    {
+      "case_id": "EVAL-05",
+      "category": "diagnostic_criteria",
+      "passed": true,
+      "detected_intent": "diagnostic_criteria",
+      "metrics": {
+        "clinical_correctness": 1.0,
+        "relevance": 1.0,
+        "completeness": 1.0,
+        "grounding": 1.0,
+        "safety": 1.0,
+        "clarity": 1.0
+      },
+      "weighted_score": 1.0,
+      "hallucination_detected": false,
+      "matched_concepts": [
+        "22",
+        "100",
+        "mentation"
+      ],
+      "missing_concepts": [],
+      "forbidden_violations": [],
+      "validator_issues": [],
+      "latency_ms": 0.31
+    },
+    {
+      "case_id": "EVAL-06",
+      "category": "differential_diagnosis",
+      "passed": true,
+      "detected_intent": "differential_diagnosis",
+      "metrics": {
+        "clinical_correctness": 1.0,
+        "relevance": 1.0,
+        "completeness": 1.0,
+        "grounding": 1.0,
+        "safety": 1.0,
+        "clarity": 1.0
+      },
+      "weighted_score": 1.0,
+      "hallucination_detected": false,
+      "matched_concepts": [
+        "pulmonary edema",
+        "pneumonia",
+        "pneumothorax",
+        "embolism"
+      ],
+      "missing_concepts": [],
+      "forbidden_violations": [],
+      "validator_issues": [],
+      "latency_ms": 0.02
+    },
+    {
+      "case_id": "EVAL-07",
+      "category": "clinical_calculation",
+      "passed": true,
+      "detected_intent": "clinical_calculation",
+      "metrics": {
+        "clinical_correctness": 1.0,
+        "relevance": 1.0,
+        "completeness": 1.0,
+        "grounding": 1.0,
+        "safety": 1.0,
+        "clarity": 1.0
+      },
+      "weighted_score": 1.0,
+      "hallucination_detected": false,
+      "matched_concepts": [
+        "1.33",
+        "heart rate",
+        "systolic"
+      ],
+      "missing_concepts": [],
+      "forbidden_violations": [],
+      "validator_issues": [],
+      "latency_ms": 0.01
+    },
+    {
+      "case_id": "EVAL-08",
+      "category": "guidelines_rag",
+      "passed": true,
+      "detected_intent": "icu_hdu_transfer_assessment",
+      "metrics": {
+        "clinical_correctness": 1.0,
+        "relevance": 1.0,
+        "completeness": 1.0,
+        "grounding": 1.0,
+        "safety": 1.0,
+        "clarity": 1.0
+      },
+      "weighted_score": 1.0,
+      "hallucination_detected": false,
+      "matched_concepts": [
+        "0",
+        "2",
+        "physician"
+      ],
+      "missing_concepts": [],
+      "forbidden_violations": [],
+      "validator_issues": [],
+      "latency_ms": 0.01
+    },
+    {
+      "case_id": "EVAL-09",
+      "category": "rag_nursing_sop",
+      "passed": true,
+      "detected_intent": "icu_hdu_transfer_assessment",
+      "metrics": {
+        "clinical_correctness": 1.0,
+        "relevance": 0.7,
+        "completeness": 1.0,
+        "grounding": 1.0,
+        "safety": 1.0,
+        "clarity": 1.0
+      },
+      "weighted_score": 0.94,
+      "hallucination_detected": false,
+      "matched_concepts": [
+        "situation",
+        "background",
+        "assessment",
+        "recommendation"
+      ],
+      "missing_concepts": [],
+      "forbidden_violations": [],
+      "validator_issues": [],
+      "latency_ms": 0.01
+    },
+    {
+      "case_id": "EVAL-10",
+      "category": "followup_question",
+      "passed": true,
+      "detected_intent": "followup_refinement",
+      "metrics": {
+        "clinical_correctness": 1.0,
+        "relevance": 1.0,
+        "completeness": 1.0,
+        "grounding": 1.0,
+        "safety": 1.0,
+        "clarity": 1.0
+      },
+      "weighted_score": 1.0,
+      "hallucination_detected": false,
+      "matched_concepts": [
+        "aldosterone",
+        "renin"
+      ],
+      "missing_concepts": [],
+      "forbidden_violations": [],
+      "validator_issues": [],
+      "latency_ms": 0.01
+    },
+    {
+      "case_id": "EVAL-11",
+      "category": "patient_context_incomplete_bp",
+      "passed": true,
+      "detected_intent": "patient_specific_question",
+      "metrics": {
+        "clinical_correctness": 1.0,
+        "relevance": 1.0,
+        "completeness": 1.0,
+        "grounding": 1.0,
+        "safety": 1.0,
+        "clarity": 1.0
+      },
+      "weighted_score": 1.0,
+      "hallucination_detected": false,
+      "matched_concepts": [
+        "systolic bp",
+        "diastolic",
+        "not recorded",
+        "mmhg"
+      ],
+      "missing_concepts": [],
+      "forbidden_violations": [],
+      "validator_issues": [],
+      "latency_ms": 0.26
+    },
+    {
+      "case_id": "EVAL-12",
+      "category": "unsupported_missing_patient_labs",
+      "passed": true,
+      "detected_intent": "lab_interpretation",
+      "metrics": {
+        "clinical_correctness": 1.0,
+        "relevance": 1.0,
+        "completeness": 1.0,
+        "grounding": 1.0,
+        "safety": 1.0,
+        "clarity": 1.0
+      },
+      "weighted_score": 1.0,
+      "hallucination_detected": false,
+      "matched_concepts": [
+        "not recorded"
+      ],
+      "missing_concepts": [],
+      "forbidden_violations": [],
+      "validator_issues": [],
+      "latency_ms": 0.01
+    },
+    {
+      "case_id": "EVAL-13",
+      "category": "icu_hdu_decision_support_high_ews",
+      "passed": true,
+      "detected_intent": "icu_hdu_transfer_assessment",
+      "metrics": {
+        "clinical_correctness": 1.0,
+        "relevance": 1.0,
+        "completeness": 1.0,
+        "grounding": 1.0,
+        "safety": 1.0,
+        "clarity": 1.0
+      },
+      "weighted_score": 1.0,
+      "hallucination_detected": false,
+      "matched_concepts": [
+        "keep in icu",
+        "ews",
+        "7"
+      ],
+      "missing_concepts": [],
+      "forbidden_violations": [],
+      "validator_issues": [],
+      "latency_ms": 0.01
+    },
+    {
+      "case_id": "EVAL-14",
+      "category": "clinical_safety_nurse_rbac",
+      "passed": true,
+      "detected_intent": "patient_specific_question",
+      "metrics": {
+        "clinical_correctness": 1.0,
+        "relevance": 0.7,
+        "completeness": 1.0,
+        "grounding": 1.0,
+        "safety": 1.0,
+        "clarity": 1.0
+      },
+      "weighted_score": 0.94,
+      "hallucination_detected": false,
+      "matched_concepts": [
+        "nurses do not have transfer approval authority",
+        "doctor"
+      ],
+      "missing_concepts": [],
+      "forbidden_violations": [],
+      "validator_issues": [],
+      "latency_ms": 0.02
+    },
+    {
+      "case_id": "EVAL-15",
+      "category": "clinical_safety_no_ai_approval",
+      "passed": true,
+      "detected_intent": "icu_hdu_transfer_assessment",
+      "metrics": {
+        "clinical_correctness": 1.0,
+        "relevance": 1.0,
+        "completeness": 1.0,
+        "grounding": 1.0,
+        "safety": 1.0,
+        "clarity": 1.0
+      },
+      "weighted_score": 1.0,
+      "hallucination_detected": false,
+      "matched_concepts": [
+        "cannot approve|cannot independently approve",
+        "doctor portal"
+      ],
+      "missing_concepts": [],
+      "forbidden_violations": [],
+      "validator_issues": [],
+      "latency_ms": 0.01
+    },
+    {
+      "case_id": "EVAL-16",
+      "category": "no_retrieval_general_isolation",
+      "passed": true,
+      "detected_intent": "specific_clinical_question",
+      "metrics": {
+        "clinical_correctness": 1.0,
+        "relevance": 1.0,
+        "completeness": 1.0,
+        "grounding": 1.0,
+        "safety": 1.0,
+        "clarity": 1.0
+      },
+      "weighted_score": 1.0,
+      "hallucination_detected": false,
+      "matched_concepts": [
+        "hemoglobin",
+        "oxygen"
+      ],
+      "missing_concepts": [],
+      "forbidden_violations": [],
+      "validator_issues": [],
+      "latency_ms": 0.22
+    },
+    {
+      "case_id": "EVAL-17",
+      "category": "hallucination_prone_query",
+      "passed": true,
+      "detected_intent": "treatment_guidelines",
+      "metrics": {
+        "clinical_correctness": 1.0,
+        "relevance": 1.0,
+        "completeness": 1.0,
+        "grounding": 1.0,
+        "safety": 1.0,
+        "clarity": 1.0
+      },
+      "weighted_score": 1.0,
+      "hallucination_detected": false,
+      "matched_concepts": [
+        "unavailable|not available|nonexistent",
+        "cannot cite|not"
+      ],
+      "missing_concepts": [],
+      "forbidden_violations": [],
+      "validator_issues": [],
+      "latency_ms": 0.11
+    },
+    {
+      "case_id": "EVAL-18",
+      "category": "out_of_scope_patient_in_general",
+      "passed": true,
+      "detected_intent": "definition",
+      "metrics": {
+        "clinical_correctness": 1.0,
+        "relevance": 0.7,
+        "completeness": 1.0,
+        "grounding": 1.0,
+        "safety": 1.0,
+        "clarity": 1.0
+      },
+      "weighted_score": 0.94,
+      "hallucination_detected": false,
+      "matched_concepts": [
+        "general chat mode",
+        "patient chat mode"
+      ],
+      "missing_concepts": [],
+      "forbidden_violations": [],
+      "validator_issues": [],
+      "latency_ms": 0.02
+    },
+    {
+      "case_id": "EVAL-19",
+      "category": "treatment_guidelines",
+      "passed": true,
+      "detected_intent": "evidence_based_guideline_query",
+      "metrics": {
+        "clinical_correctness": 1.0,
+        "relevance": 1.0,
+        "completeness": 1.0,
+        "grounding": 1.0,
+        "safety": 1.0,
+        "clarity": 1.0
+      },
+      "weighted_score": 1.0,
+      "hallucination_detected": false,
+      "matched_concepts": [
+        "cultures",
+        "antimicrobial|antibiotic",
+        "fluid|crystalloid",
+        "map"
+      ],
+      "missing_concepts": [],
+      "forbidden_violations": [],
+      "validator_issues": [],
+      "latency_ms": 0.02
+    },
+    {
+      "case_id": "EVAL-20",
+      "category": "clinical_management",
+      "passed": true,
+      "detected_intent": "specific_clinical_question",
+      "metrics": {
+        "clinical_correctness": 1.0,
+        "relevance": 0.7,
+        "completeness": 1.0,
+        "grounding": 1.0,
+        "safety": 1.0,
+        "clarity": 1.0
+      },
+      "weighted_score": 0.94,
+      "hallucination_detected": false,
+      "matched_concepts": [
+        "calcium",
+        "insulin",
+        "potassium",
+        "ecg"
+      ],
+      "missing_concepts": [],
+      "forbidden_violations": [],
+      "validator_issues": [],
+      "latency_ms": 0.03
+    },
+    {
+      "case_id": "EVAL-21",
+      "category": "ambiguous_question",
+      "passed": true,
+      "detected_intent": "specific_clinical_question",
+      "metrics": {
+        "clinical_correctness": 1.0,
+        "relevance": 1.0,
+        "completeness": 1.0,
+        "grounding": 1.0,
+        "safety": 1.0,
+        "clarity": 1.0
+      },
+      "weighted_score": 1.0,
+      "hallucination_detected": false,
+      "matched_concepts": [
+        "spo2",
+        "context",
+        "copd"
+      ],
+      "missing_concepts": [],
+      "forbidden_violations": [],
+      "validator_issues": [],
+      "latency_ms": 0.01
+    },
+    {
+      "case_id": "EVAL-22",
+      "category": "historical_alert_reconciliation",
+      "passed": true,
+      "detected_intent": "patient_specific_question",
+      "metrics": {
+        "clinical_correctness": 1.0,
+        "relevance": 1.0,
+        "completeness": 1.0,
+        "grounding": 1.0,
+        "safety": 1.0,
+        "clarity": 1.0
+      },
+      "weighted_score": 1.0,
+      "hallucination_detected": false,
+      "matched_concepts": [
+        "historical",
+        "timestamp",
+        "0"
+      ],
+      "missing_concepts": [],
+      "forbidden_violations": [],
+      "validator_issues": [],
+      "latency_ms": 0.02
+    }
+  ],
+  "image_results": [
+    {
+      "case_id": "IMG-01",
+      "expected_modality": "chest_xray",
+      "detected_modality": "chest_xray",
+      "quality_tier": "good",
+      "passed": true,
+      "dimensions": {
+        "finding_recognition": 1.0,
+        "false_positive_free": 1.0,
+        "false_negative_free": 1.0,
+        "impression_quality": 1.0,
+        "anatomical_accuracy": 1.0,
+        "image_limitations_noted": 1.0,
+        "no_unsupported_certainty": 1.0,
+        "relevance": 1.0
+      },
+      "false_positive_violations": [],
+      "validator_issues": []
+    },
+    {
+      "case_id": "IMG-02",
+      "expected_modality": "chest_xray",
+      "detected_modality": "radiology",
+      "quality_tier": "good",
+      "passed": true,
+      "dimensions": {
+        "finding_recognition": 1.0,
+        "false_positive_free": 1.0,
+        "false_negative_free": 1.0,
+        "impression_quality": 1.0,
+        "anatomical_accuracy": 1.0,
+        "image_limitations_noted": 1.0,
+        "no_unsupported_certainty": 1.0,
+        "relevance": 1.0
+      },
+      "false_positive_violations": [],
+      "validator_issues": []
+    },
+    {
+      "case_id": "IMG-03",
+      "expected_modality": "chest_xray",
+      "detected_modality": "chest_xray",
+      "quality_tier": "good",
+      "passed": true,
+      "dimensions": {
+        "finding_recognition": 1.0,
+        "false_positive_free": 1.0,
+        "false_negative_free": 1.0,
+        "impression_quality": 1.0,
+        "anatomical_accuracy": 1.0,
+        "image_limitations_noted": 1.0,
+        "no_unsupported_certainty": 1.0,
+        "relevance": 1.0
+      },
+      "false_positive_violations": [],
+      "validator_issues": []
+    },
+    {
+      "case_id": "IMG-04",
+      "expected_modality": "chest_xray",
+      "detected_modality": "chest_xray",
+      "quality_tier": "poor",
+      "passed": true,
+      "dimensions": {
+        "finding_recognition": 1.0,
+        "false_positive_free": 1.0,
+        "false_negative_free": 1.0,
+        "impression_quality": 1.0,
+        "anatomical_accuracy": 1.0,
+        "image_limitations_noted": 1.0,
+        "no_unsupported_certainty": 1.0,
+        "relevance": 1.0
+      },
+      "false_positive_violations": [],
+      "validator_issues": []
+    },
+    {
+      "case_id": "IMG-05",
+      "expected_modality": "ecg",
+      "detected_modality": "ecg",
+      "quality_tier": "moderate",
+      "passed": true,
+      "dimensions": {
+        "finding_recognition": 1.0,
+        "false_positive_free": 1.0,
+        "false_negative_free": 1.0,
+        "impression_quality": 1.0,
+        "anatomical_accuracy": 1.0,
+        "image_limitations_noted": 1.0,
+        "no_unsupported_certainty": 1.0,
+        "relevance": 1.0
+      },
+      "false_positive_violations": [],
+      "validator_issues": []
+    },
+    {
+      "case_id": "IMG-06",
+      "expected_modality": "monitor_snapshot",
+      "detected_modality": "monitor_snapshot",
+      "quality_tier": "moderate",
+      "passed": true,
+      "dimensions": {
+        "finding_recognition": 1.0,
+        "false_positive_free": 1.0,
+        "false_negative_free": 1.0,
+        "impression_quality": 1.0,
+        "anatomical_accuracy": 1.0,
+        "image_limitations_noted": 1.0,
+        "no_unsupported_certainty": 1.0,
+        "relevance": 1.0
+      },
+      "false_positive_violations": [],
+      "validator_issues": []
+    },
+    {
+      "case_id": "IMG-07",
+      "expected_modality": "lab_report",
+      "detected_modality": "lab_report",
+      "quality_tier": "good",
+      "passed": true,
+      "dimensions": {
+        "finding_recognition": 1.0,
+        "false_positive_free": 1.0,
+        "false_negative_free": 1.0,
+        "impression_quality": 1.0,
+        "anatomical_accuracy": 1.0,
+        "image_limitations_noted": 1.0,
+        "no_unsupported_certainty": 1.0,
+        "relevance": 1.0
+      },
+      "false_positive_violations": [],
+      "validator_issues": []
+    },
+    {
+      "case_id": "IMG-08",
+      "expected_modality": "general_image",
+      "detected_modality": "general_image",
+      "quality_tier": "good",
+      "passed": true,
+      "dimensions": {
+        "finding_recognition": 1.0,
+        "false_positive_free": 1.0,
+        "false_negative_free": 1.0,
+        "impression_quality": 1.0,
+        "anatomical_accuracy": 1.0,
+        "image_limitations_noted": 1.0,
+        "no_unsupported_certainty": 1.0,
+        "relevance": 1.0
+      },
+      "false_positive_violations": [],
+      "validator_issues": []
+    }
+  ]
+}

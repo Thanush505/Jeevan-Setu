@@ -306,35 +306,25 @@
       </div>
 
       <!-- ========================================================= -->
-      <!-- TAB 1: MANUAL ATTENDANT LOGIN -->
+      <!-- TAB 1: ACCESS CODE ATTENDANT LOGIN -->
       <!-- ========================================================= -->
       <div id="tab-content-manual" class="space-y-3.5">
         <form id="manual-login-form" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3.5"
           onsubmit="handleManualLoginSubmit(event)">
 
-          <!-- 1. Patient Name / Search -->
+          <!-- 1. Hospital-Issued Patient Access Code -->
           <div class="relative">
-            <label for="input-patient-name"
+            <label for="input-access-code"
               class="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
-              <span><span data-i18n="access.patient_label">Patient Name / UHID</span> <span
-                  class="text-red-500">*</span></span>
-              <span class="text-[10px] text-slate-400 font-normal" data-i18n="access.patient_hint">e.g. Rajesh
-                Kumar</span>
+              <span><span>Patient Access Code</span> <span class="text-red-500">*</span></span>
+              <span class="text-[10px] text-slate-400 font-normal">8-character bedside pass</span>
             </label>
             <div
               class="relative flex items-center mobile-input bg-slate-50 border border-slate-200 rounded-xl transition-all">
-              <span class="material-symbols-outlined text-slate-400 text-lg pl-3 pointer-events-none">search</span>
-              <input type="text" id="input-patient-name" name="patient_name" required minlength="2" maxlength="100"
-                placeholder="Search patient name or UHID..." data-i18n-placeholder="access.patient_placeholder"
-                autocomplete="off" oninput="handlePatientSearchInput(event)"
-                class="w-full pl-2 pr-8 py-2.5 bg-transparent text-xs sm:text-sm text-textMain placeholder:text-slate-400 focus:outline-none font-medium">
-              <span id="patient-search-spinner"
-                class="hidden absolute right-3 material-symbols-outlined text-primary text-base animate-spin-custom">progress_activity</span>
-            </div>
-
-            <!-- Auto-Suggestions Dropdown Popover -->
-            <div id="patient-suggestions"
-              class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white rounded-2xl shadow-xl border border-slate-200 z-30 max-h-52 overflow-y-auto divide-y divide-slate-100">
+              <span class="material-symbols-outlined text-slate-400 text-lg pl-3 pointer-events-none">key</span>
+              <input type="text" id="input-access-code" name="access_code" required minlength="6" maxlength="20"
+                placeholder="Enter 8-character Access Code (e.g. A1B2C3D4)" autocomplete="off"
+                class="w-full pl-2 pr-3 py-2.5 bg-transparent text-xs sm:text-sm text-textMain uppercase tracking-wider font-mono placeholder:normal-case placeholder:tracking-normal placeholder:font-sans placeholder:text-slate-400 focus:outline-none font-bold">
             </div>
           </div>
 
@@ -587,18 +577,8 @@
               </label>
             </div>
 
-            <!-- Demo Scan & Manual Token Buttons -->
+            <!-- Manual Token Button -->
             <div class="flex items-center justify-center gap-1.5 pt-1 flex-wrap">
-              <button type="button" onclick="triggerDemoScan(7)"
-                class="text-[11px] bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-blue-300 font-semibold px-2.5 py-1.5 rounded-lg transition-all border border-slate-700/80 flex items-center gap-1">
-                <span class="material-symbols-outlined text-xs text-blue-400">bolt</span>
-                <span>Amit (P7)</span>
-              </button>
-              <button type="button" onclick="triggerDemoScan(1)"
-                class="text-[11px] bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-blue-300 font-semibold px-2.5 py-1.5 rounded-lg transition-all border border-slate-700/80 flex items-center gap-1">
-                <span class="material-symbols-outlined text-xs text-blue-400">bolt</span>
-                <span>Rajesh (P1)</span>
-              </button>
               <button type="button" onclick="toggleManualTokenBox()"
                 class="text-[11px] bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-slate-300 font-semibold px-2.5 py-1.5 rounded-lg transition-all border border-slate-700/80 flex items-center gap-1">
                 <span class="material-symbols-outlined text-xs">dialpad</span>
@@ -900,93 +880,33 @@
     }
 
     // =========================================================
-    // 1. MANUAL SEARCH LOGIC
+    // 1. ACCESS CODE ATTENDANT LOGIN
     // =========================================================
-    function handlePatientSearchInput(e) {
-      const q = e.target.value.trim();
-      const suggestionsEl = document.getElementById('patient-suggestions');
-      const spinner = document.getElementById('patient-search-spinner');
-
-      clearTimeout(searchDebounceTimer);
-
-      if (q.length < 2) {
-        suggestionsEl.classList.add('hidden');
-        suggestionsEl.innerHTML = '';
-        return;
-      }
-
-      spinner.classList.remove('hidden');
-
-      searchDebounceTimer = setTimeout(async () => {
-        try {
-          const res = await fetch(`/api/v1/attendant/search-patients?q=${encodeURIComponent(q)}`);
-          const data = await res.json();
-          spinner.classList.add('hidden');
-
-          if (data.success && data.patients && data.patients.length > 0) {
-            suggestionsEl.innerHTML = data.patients.map(p => `
-              <div 
-                onclick="selectPatientSuggestion(${p.patient_id}, '${escapeHtml(p.name)}', '${p.patient_code || ''}', '${p.ward_type || 'ICU'}', '${p.bed_number || '--'}')" 
-                class="p-3 hover:bg-blue-50/80 active:bg-blue-100 cursor-pointer flex items-center justify-between transition-colors"
-              >
-                <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-full ${p.ward_type === 'ICU' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'} flex items-center justify-center font-bold text-[10px]">
-                    ${p.ward_type || 'ICU'}
-                  </div>
-                  <div>
-                    <div class="font-bold text-xs text-textMain">${escapeHtml(p.name)}</div>
-                    <div class="text-[10px] text-slate-500">${p.patient_code || 'UHID-'} · Bed ${p.bed_number || '--'}</div>
-                  </div>
-                </div>
-                <span class="material-symbols-outlined text-primary text-sm">arrow_forward</span>
-              </div>
-            `).join('');
-            suggestionsEl.classList.remove('hidden');
-          } else {
-            suggestionsEl.classList.add('hidden');
-          }
-        } catch (err) {
-          console.warn('Search error:', err);
-          spinner.classList.add('hidden');
-        }
-      }, 250);
-    }
-
-    function selectPatientSuggestion(id, name, code, ward, bed) {
-      document.getElementById('selected-patient-id').value = id;
-      document.getElementById('input-patient-name').value = name;
-      document.getElementById('patient-suggestions').classList.add('hidden');
-
-      document.getElementById('selected-patient-title').textContent = name;
-      document.getElementById('selected-patient-sub').textContent = `${code || 'UHID-'} · ${ward} (Bed ${bed})`;
-      document.getElementById('selected-patient-pill').classList.remove('hidden');
-
-      document.getElementById('input-manual-attendant-name').focus();
-    }
-
     function clearSelectedPatient() {
-      document.getElementById('selected-patient-id').value = '';
-      document.getElementById('input-patient-name').value = '';
-      document.getElementById('selected-patient-pill').classList.add('hidden');
-      document.getElementById('input-patient-name').focus();
+      const codeInput = document.getElementById('input-access-code');
+      if (codeInput) {
+        codeInput.value = '';
+        codeInput.focus();
+      }
+      const pill = document.getElementById('selected-patient-pill');
+      if (pill) pill.classList.add('hidden');
     }
 
-    // Submit Manual Login
+    // Submit Access Code Login
     async function handleManualLoginSubmit(e) {
       e.preventDefault();
 
-      const patientName = document.getElementById('input-patient-name').value.trim();
+      const accessCode = (document.getElementById('input-access-code').value || '').trim().toUpperCase();
       const attendantName = document.getElementById('input-manual-attendant-name').value.trim();
       const relationship = document.getElementById('select-relationship').value;
-      const patientId = document.getElementById('selected-patient-id').value;
 
       const errorBox = document.getElementById('manual-error-msg');
       const matchesBox = document.getElementById('multiple-matches-box');
       errorBox.classList.add('hidden');
       matchesBox.classList.add('hidden');
 
-      if (!patientName || patientName.length < 2) {
-        showManualError("Please enter the patient's name or UHID.");
+      if (!accessCode || accessCode.length < 6) {
+        showManualError("Please enter the hospital-issued Patient Access Code.");
         return;
       }
       if (!attendantName || attendantName.length < 2) {
@@ -997,17 +917,14 @@
       const btn = document.getElementById('btn-manual-submit');
       const btnText = document.getElementById('btn-manual-submit-text');
       btn.disabled = true;
-      btnText.innerHTML = '<span class="material-symbols-outlined text-sm animate-spin-custom inline-block mr-1">sync</span> Connecting...';
+      btnText.innerHTML = '<span class="material-symbols-outlined text-sm animate-spin-custom inline-block mr-1">sync</span> Verifying Pass...';
 
       try {
         const payload = {
-          patient_name: patientName,
+          access_code: accessCode,
           attendant_name: attendantName,
           relationship: relationship
         };
-        if (patientId) {
-          payload.patient_id = patientId;
-        }
 
         const res = await fetch('/api/v1/attendant/manual-login', {
           method: 'POST',
@@ -1017,15 +934,8 @@
 
         const data = await res.json();
 
-        if (data.multiple_matches && data.matches) {
-          btn.disabled = false;
-          btnText.textContent = 'Enter Patient Dashboard';
-          showMultipleMatches(data.matches, attendantName, relationship);
-          return;
-        }
-
         if (!res.ok || !data.success) {
-          throw new Error(data.error || 'Unable to complete attendant login.');
+          throw new Error(data.error || 'Unable to verify patient access code.');
         }
 
         // Store access session
@@ -1047,7 +957,7 @@
         }, 300);
 
       } catch (err) {
-        console.error('Manual login error:', err);
+        console.error('Access code login error:', err);
         showManualError(err.message || 'Error communicating with the hospital server.');
         btn.disabled = false;
         btnText.textContent = 'Enter Patient Dashboard';
@@ -1798,13 +1708,13 @@
           return;
         }
 
-        // Token is valid
+        // Token is valid (minimal pre-auth response — patient details load only after authenticated login)
         const nameEl = document.getElementById('badge-patient-name');
         if (nameEl) {
-          nameEl.textContent = data.patient_name || data.name || `Patient #${data.patient_id}`;
+          nameEl.textContent = data.patient_name || data.name || 'Verified Patient Access Pass';
         }
-        document.getElementById('badge-patient-code').textContent = data.patient_code || `UHID-${String(data.patient_id).padStart(5, '0')}`;
-        document.getElementById('badge-bed-val').textContent = data.bed_number ? `${data.ward_type || 'ICU'} · Bed ${data.bed_number}` : (data.ward_type || 'Inpatient');
+        document.getElementById('badge-patient-code').textContent = data.patient_code || 'PASS VERIFIED';
+        document.getElementById('badge-bed-val').textContent = data.bed_number ? `${data.ward_type || 'ICU'} · Bed ${data.bed_number}` : (data.ward_type || 'Active Admission');
 
         qrForm.classList.remove('hidden');
 

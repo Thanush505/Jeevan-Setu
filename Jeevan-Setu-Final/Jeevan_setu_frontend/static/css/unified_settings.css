@@ -1,0 +1,319 @@
+/* ============================================================================
+   unified_settings.css — Shared Doctor & Nurse Settings Design System
+   Supports both Light Mode (html.light) and Dark Mode (html.dark / default)
+   ============================================================================ */
+
+:root {
+  --us-bg: #070e1b;
+  --us-surface: #0f172a;
+  --us-surface-subtle: #111c2e;
+  --us-surface-elevated: #162338;
+  --us-border: #1e293b;
+  --us-border-strong: #334155;
+  --us-text: #f1f5f9;
+  --us-text-muted: #94a3b8;
+  --us-accent: #2563eb;
+  --us-accent-hover: #1d4ed8;
+  --us-accent-soft: rgba(37, 99, 235, 0.16);
+  --us-accent-text: #60a5fa;
+  --us-input-bg: #0b1324;
+  --us-input-border: #334155;
+  --us-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.35);
+}
+
+html.light {
+  --us-bg: #f1f5f9;
+  --us-surface: #ffffff;
+  --us-surface-subtle: #f8fafc;
+  --us-surface-elevated: #f1f5f9;
+  --us-border: #e2e8f0;
+  --us-border-strong: #cbd5e1;
+  --us-text: #0f172a;
+  --us-text-muted: #475569;
+  --us-accent: #0b57d0;
+  --us-accent-hover: #0842a0;
+  --us-accent-soft: #eff6ff;
+  --us-accent-text: #0b57d0;
+  --us-input-bg: #ffffff;
+  --us-input-border: #cbd5e1;
+  --us-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 6px 18px -6px rgba(15, 23, 42, 0.06);
+}
+
+.us-shell {
+  color: var(--us-text);
+  max-width: 1120px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.us-card {
+  background-color: var(--us-surface);
+  border: 1px solid var(--us-border);
+  border-radius: 1rem;
+  box-shadow: var(--us-shadow);
+}
+
+.us-subcard {
+  background-color: var(--us-surface-subtle);
+  border: 1px solid var(--us-border);
+  border-radius: 0.875rem;
+}
+
+.us-title {
+  color: var(--us-text);
+}
+
+.us-muted {
+  color: var(--us-text-muted);
+}
+
+.us-divider {
+  border-color: var(--us-border);
+}
+
+/* Settings Navigation Rail / Tabs */
+.us-nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--us-text-muted);
+  border: 1px solid transparent;
+  background: transparent;
+  transition: all 0.16s ease;
+  cursor: pointer;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.us-nav-btn:hover {
+  background-color: var(--us-surface-subtle);
+  color: var(--us-text);
+}
+
+.us-nav-btn.is-active {
+  background-color: var(--us-accent);
+  color: #ffffff;
+  box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.35);
+}
+
+.us-nav-btn.is-active .material-symbols-outlined {
+  color: #ffffff;
+}
+
+/* Inputs & Selects */
+.us-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--us-text-muted);
+  margin-bottom: 0.4rem;
+}
+
+.us-input,
+.us-select {
+  width: 100%;
+  min-height: 42px;
+  padding: 0.6rem 0.85rem;
+  border-radius: 0.75rem;
+  background-color: var(--us-input-bg);
+  border: 1px solid var(--us-input-border);
+  color: var(--us-text);
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  outline: none;
+}
+
+.us-input:focus,
+.us-select:focus {
+  border-color: var(--us-accent);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
+
+.us-input:disabled,
+.us-input[readonly] {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+/* Buttons */
+.us-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0.55rem 1.15rem;
+  border-radius: 0.75rem;
+  background-color: var(--us-accent);
+  color: #ffffff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.us-btn-primary:hover:not(:disabled) {
+  background-color: var(--us-accent-hover);
+}
+
+.us-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.us-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0.55rem 1rem;
+  border-radius: 0.75rem;
+  background-color: var(--us-surface-subtle);
+  color: var(--us-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border: 1px solid var(--us-border-strong);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.us-btn-secondary:hover:not(:disabled) {
+  background-color: var(--us-surface-elevated);
+}
+
+.us-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0.55rem 1rem;
+  border-radius: 0.75rem;
+  background-color: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.us-btn-danger:hover:not(:disabled) {
+  background-color: #ef4444;
+  color: #ffffff;
+}
+
+/* Accessible Toggle Switch */
+.us-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.us-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+
+.us-switch-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background-color: var(--us-border-strong);
+  transition: background-color 0.2s ease;
+}
+
+.us-switch-track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s ease;
+}
+
+.us-switch input:checked + .us-switch-track {
+  background-color: var(--us-accent);
+}
+
+.us-switch input:checked + .us-switch-track::after {
+  transform: translateX(20px);
+}
+
+.us-switch input:focus-visible + .us-switch-track {
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.3);
+}
+
+/* Theme Option Cards */
+.us-theme-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  padding: 0.9rem 1rem;
+  border-radius: 0.875rem;
+  border: 1.5px solid var(--us-border);
+  background-color: var(--us-surface-subtle);
+  color: var(--us-text);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: left;
+}
+
+.us-theme-card:hover {
+  border-color: var(--us-border-strong);
+}
+
+.us-theme-card.is-selected {
+  border-color: var(--us-accent);
+  background-color: var(--us-accent-soft);
+}
+
+/* Password Strength Meter */
+.us-strength-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.35rem;
+  height: 6px;
+}
+
+.us-strength-seg {
+  border-radius: 9999px;
+  background-color: var(--us-border);
+  transition: background-color 0.2s ease;
+}
+
+/* Mobile horizontal tab scroll */
+@media (max-width: 1023px) {
+  .us-nav-rail {
+    display: flex;
+    overflow-x: auto;
+    gap: 0.5rem;
+    padding-bottom: 0.25rem;
+  }
+
+  .us-nav-btn {
+    width: auto;
+    flex-shrink: 0;
+  }
+}

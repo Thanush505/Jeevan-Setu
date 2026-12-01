@@ -327,6 +327,96 @@ def encode_image_to_data_url(
     return f"data:{mime_type};base64,{b64_str}"
 
 
+def assess_image_quality(image_info: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Deterministic, lightweight visual quality & technical limitation analyzer
+    using Pillow grayscale statistics (no heavy external CV dependencies).
+
+    Detects:
+      - Low spatial resolution (`min(width, height) < 256` or total pixels `< 65536`)
+      - Very low contrast / flat dynamic range (`std_luminance < 14.0`)
+      - Extreme underexposure (`mean_luminance < 22.0`) or overexposure (`mean_luminance > 238.0`)
+      - Extreme aspect ratios (`max(w/h, h/w) > 4.5`)
+      - Non-DICOM 8-bit raster format constraints
+    """
+    if not isinstance(image_info, dict) or not image_info.get("valid") or "pil_image" not in image_info:
+        return {
+            "quality_tier": "unknown",
+            "is_low_resolution": True,
+            "is_low_contrast": False,
+            "is_underexposed": False,
+            "is_overexposed": False,
+            "mean_luminance": None,
+            "std_luminance": None,
+            "limitations": [
+                "Non-DICOM raster image without calibrated radiological windowing.",
+                "Image metadata could not be verified for spatial quality.",
+            ],
+        }
+
+    pil_img: Image.Image = image_info["pil_image"]
+    width = int(image_info.get("width") or pil_img.size[0])
+    height = int(image_info.get("height") or pil_img.size[1])
+
+    # Downsample to <= 256x256 grayscale for fast (<1ms) luminance & contrast statistics
+    gray = pil_img.convert("L")
+    sample = gray.copy()
+    sample.thumbnail((256, 256), Image.Resampling.BILINEAR)
+    raw_px = sample.get_flattened_data() if hasattr(sample, "get_flattened_data") else sample.getdata()
+    pixels = list(raw_px)
+    n_px = max(1, len(pixels))
+    mean_lum = sum(pixels) / n_px
+    variance = sum((p - mean_lum) ** 2 for p in pixels) / n_px
+    std_lum = variance ** 0.5
+    min_px, max_px = (min(pixels), max(pixels)) if pixels else (0, 255)
+    dyn_range = max_px - min_px
+
+    is_low_res = min(width, height) < 220 or (width * height) < 60_000
+    is_low_contrast = std_lum < 12.0 or dyn_range < 45
+    is_underexposed = mean_lum < 20.0
+    is_overexposed = mean_lum > 240.0
+    aspect_ratio = max(width / max(1, height), height / max(1, width))
+
+    limitations: List[str] = []
+    if is_low_res:
+        limitations.append(
+            f"Low spatial resolution ({width}x{height} px) limits reliable evaluation of subtle parenchymal, linear, or fine waveform detail."
+        )
+    if is_low_contrast:
+        limitations.append(
+            "Low grayscale contrast / narrow dynamic range limits differentiation of subtle soft-tissue or air-space densities."
+        )
+    if is_underexposed:
+        limitations.append("Markedly dark / underexposed image reduces visibility in dense regions.")
+    elif is_overexposed:
+        limitations.append("Markedly bright / overexposed image may obscure subtle markings.")
+    if aspect_ratio > 4.5:
+        limitations.append("Extreme aspect ratio suggests a cropped strip or partial view.")
+
+    limitations.append(
+        "Single 2D non-DICOM raster image (PNG/JPEG/WebP) without calibrated window/level controls or multi-view correlation."
+    )
+
+    if is_low_res or is_low_contrast or is_underexposed or is_overexposed:
+        quality_tier = "poor" if (is_low_res and is_low_contrast) or min(width, height) < 128 else "limited"
+    else:
+        quality_tier = "good" if min(width, height) >= 512 else "moderate"
+
+    return {
+        "quality_tier": quality_tier,
+        "width": width,
+        "height": height,
+        "is_low_resolution": is_low_res,
+        "is_low_contrast": is_low_contrast,
+        "is_underexposed": is_underexposed,
+        "is_overexposed": is_overexposed,
+        "mean_luminance": round(mean_lum, 2),
+        "std_luminance": round(std_lum, 2),
+        "dynamic_range": int(dyn_range),
+        "limitations": limitations,
+    }
+
+
 __all__ = [
     "ALLOWED_EXTENSIONS",
     "DEFAULT_MAX_DIMENSION",
@@ -334,6 +424,7 @@ __all__ = [
     "DEFAULT_MAX_PIXELS",
     "DEFAULT_MIN_DIMENSION",
     "SUPPORTED_IMAGE_FORMATS",
+    "assess_image_quality",
     "detect_magic_mime_and_format",
     "encode_image_to_data_url",
     "load_and_validate_image_bytes",

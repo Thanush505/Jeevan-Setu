@@ -95,12 +95,24 @@ ROLES = {
     ],
     'nurse': [
         'view_patients',
-        'edit_patients',
         'view_vitals',
         'record_vitals',
+        'view_decisions',
         'view_alerts',
         'acknowledge_alerts',
-        'use_chatbot'
+        'use_chatbot',
+        'view_reports'
+    ],
+    'command_center': [
+        'view_patients',
+        'view_vitals',
+        'view_alerts',
+        'view_analytics',
+        'view_decisions',
+        'view_explanations'
+    ],
+    'developer': [
+        'use_telemetry_simulator'
     ],
     'attendant': [
         'view_patient_status',

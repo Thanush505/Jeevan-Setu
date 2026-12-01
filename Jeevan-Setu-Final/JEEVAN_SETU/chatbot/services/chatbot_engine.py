@@ -25,23 +25,38 @@ from datetime import datetime
 # OpenRouter AI Integration
 try:
     from chatbot.services.openrouter_service import (
-        query_openrouter_gemini,
-        is_ai_configured,
+        UNCONFIGURED_USER_MESSAGE,
+        build_controlled_patient_context,
+        classify_medical_query_intent,
+        get_ai_connection_status,
         get_openrouter_model,
-        build_controlled_patient_context
+        is_ai_configured,
+        is_demo_mode_enabled,
+        query_openrouter_gemini,
     )
 except ImportError:
     try:
         from .openrouter_service import (
-            query_openrouter_gemini,
-            is_ai_configured,
+            UNCONFIGURED_USER_MESSAGE,
+            build_controlled_patient_context,
+            classify_medical_query_intent,
+            get_ai_connection_status,
             get_openrouter_model,
-            build_controlled_patient_context
+            is_ai_configured,
+            is_demo_mode_enabled,
+            query_openrouter_gemini,
         )
     except ImportError:
+        UNCONFIGURED_USER_MESSAGE = (
+            "Dr. Setu AI is currently unavailable because no AI provider has been configured. "
+            "Please configure an AI provider to enable live AI responses."
+        )
         def is_ai_configured(): return False
-        def get_openrouter_model(): return "google/gemini-2.0-flash-exp:free"
-        def query_openrouter_gemini(*args, **kwargs): return False, "", {}
+        def is_demo_mode_enabled(): return False
+        def get_ai_connection_status(verify_live=False): return {"status": "not_configured", "configured": False}
+        def classify_medical_query_intent(q, h=None): return "simple_medical_question"
+        def get_openrouter_model(): return "google/gemma-4-31b-it:free"
+        def query_openrouter_gemini(*args, **kwargs): return False, UNCONFIGURED_USER_MESSAGE, {"error": "missing_api_key"}
         def build_controlled_patient_context(*args, **kwargs): return ""
 
 # Safe imports with robust fallbacks for standalone execution
@@ -970,10 +985,45 @@ def calculate_composite_stability_index(vitals_latest, vitals_history, ews_score
 
 class ConversationMemory:
     """
-    Session-level conversational context memory for multi-turn clinical rounds.
-    Maintains active patient, topics, parameters, trajectories, and turn history.
+    Session-level conversational context memory for multi-turn clinical rounds and
+    general medical inquiries. Maintains scoped turn history per `(user_id, mode, patient_id)`
+    and never stores failed/error responses as assistant answers.
     """
     _sessions = {}
+    _scoped_turns = {}
+
+    @classmethod
+    def clear_all(cls):
+        cls._sessions.clear()
+        cls._scoped_turns.clear()
+
+    @classmethod
+    def _scope_key(cls, user_id, mode="patient", patient_id=None):
+        uid = str(user_id or 1)
+        m = str(mode or "patient").strip().lower()
+        pid = "none" if (m == "general" or patient_id is None) else str(patient_id)
+        return f"{uid}:{m}:{pid}"
+
+    @classmethod
+    def get_recent_turns(cls, user_id, mode="patient", patient_id=None, limit=4):
+        key = cls._scope_key(user_id, mode=mode, patient_id=patient_id)
+        turns = cls._scoped_turns.get(key) or []
+        return list(turns[-max(1, int(limit)):])
+
+    @classmethod
+    def record_scoped_turn(cls, user_id, user_query, bot_response, mode="patient", patient_id=None, topic=None):
+        if not user_query or not bot_response:
+            return
+        key = cls._scope_key(user_id, mode=mode, patient_id=patient_id)
+        bucket = cls._scoped_turns.setdefault(key, [])
+        bucket.append({
+            "user": str(user_query).strip(),
+            "bot": str(bot_response).strip(),
+            "topic": topic,
+            "time": datetime.now(),
+        })
+        if len(bucket) > 15:
+            bucket.pop(0)
 
     @classmethod
     def get_state(cls, user_id):
@@ -1021,8 +1071,11 @@ class ConversationMemory:
         if user_id is not None:
             uid = str(user_id)
             cls._sessions.pop(uid, None)
+            for k in [k for k in cls._scoped_turns if k.startswith(f"{uid}:")]:
+                cls._scoped_turns.pop(k, None)
         else:
             cls._sessions.clear()
+            cls._scoped_turns.clear()
 
 
 # =============================================================================
@@ -1031,20 +1084,26 @@ class ConversationMemory:
 
 def verify_user_patient_access(user, patient_id):
     """
-    Verify RBAC authorization for accessing a patient's clinical data:
+    Verify RBAC authorization for accessing a patient's clinical data (fail-closed):
     - Admin / Superadmin: full access to all patients
-    - Doctor: access if assigned_doctor == user.id or doctor has general physician ward/hospital access
-    - Nurse: access if assigned_nurse == user.id or patient in nurse's ward
+    - Command Center: read-only access
+    - Doctor: strictly requires assigned_doctor == user.id (NULL denies)
+    - Nurse: strictly requires assigned_nurse == user.id (NULL denies)
     - Attendant: access strictly to their linked patient_id
     Returns: (is_authorized: bool, error_message: str)
     """
-    if not user:
+    if not user or not getattr(user, 'is_active', True):
         return False, "Authentication required."
 
-    role = getattr(user, 'role', '') or (user.get('role') if isinstance(user, dict) else '')
-    uid = getattr(user, 'id', None) or (user.get('user_id') or user.get('id') if isinstance(user, dict) else None)
+    role = str(getattr(user, 'role', '') or (user.get('role') if isinstance(user, dict) else '')).strip().lower()
+    uid = getattr(user, 'id', None)
+    if uid is None and isinstance(user, dict):
+        uid = user.get('user_id') or user.get('id')
 
-    if str(role).lower() in ('admin', 'superadmin') or (uid is not None and str(uid).isdigit() and int(uid) == 1):
+    if role in ('admin', 'administrator', 'system_admin', 'superadmin') or getattr(user, 'role_id', None) == 1:
+        return True, ""
+
+    if role == 'command_center':
         return True, ""
 
     try:
@@ -1068,35 +1127,37 @@ def verify_user_patient_access(user, patient_id):
             pass
         return False, "Access forbidden. Attendant is not authorized for this patient."
 
-    # Doctor: verify assigned doctor strictly
+    # Doctor: verify assigned doctor strictly (NULL assignment fails closed)
     if role == 'doctor':
         try:
             if db:
                 patient_row = db.execute_query("SELECT assigned_doctor, ward_type, ward_id FROM patients WHERE patient_id = %s", (pid,), fetch=True)
                 if patient_row:
                     assigned_doc = patient_row[0].get('assigned_doctor')
-                    if assigned_doc is None or (uid is not None and int(assigned_doc) == int(uid)):
+                    if assigned_doc is not None and uid is not None and int(assigned_doc) == int(uid):
                         return True, ""
                     return False, "Access forbidden. Doctor is not authorized for this patient."
                 return False, "Patient not found."
         except Exception as e:
             print(f"[AUTH VERIFY DOCTOR ERROR] {e}")
 
-        # Fallback ONLY when database is offline/None
         if not db:
             k = _resolve_pid_key(pid)
             if k:
                 return True, ""
         return False, "Access forbidden. Doctor is not authorized for this patient."
 
-    # Nurse: verify assigned nurse strictly
+    # Nurse: verify assigned nurse strictly via multi-nurse assignment or legacy column (NULL denies)
     if role == 'nurse':
         try:
             if db:
                 patient_row = db.execute_query("SELECT assigned_nurse, ward_type, ward_id FROM patients WHERE patient_id = %s", (pid,), fetch=True)
                 if patient_row:
                     assigned_nurse = patient_row[0].get('assigned_nurse')
-                    if assigned_nurse is None or (uid is not None and int(assigned_nurse) == int(uid)):
+                    if assigned_nurse is not None and uid is not None and int(assigned_nurse) == int(uid):
+                        return True, ""
+                    from models.patient_nurse_assignment_model import PatientNurseAssignment
+                    if uid is not None and PatientNurseAssignment.is_nurse_assigned(pid, uid):
                         return True, ""
                     return False, "Access forbidden. Nurse is not authorized for this patient."
                 return False, "Patient not found."
@@ -1109,26 +1170,29 @@ def verify_user_patient_access(user, patient_id):
                 return True, ""
         return False, "Access forbidden. Nurse is not authorized for this patient."
 
-    return True, ""
+    return False, "Access forbidden. Role is not authorized for patient access."
 
 
 def get_authorized_patients_for_user(user):
     """
-    Retrieve list of authorized patients for the user based on RBAC rules.
+    Retrieve list of authorized patients for the user based strictly on authoritative RBAC role.
     """
-    role = getattr(user, 'role', 'doctor') if user else 'doctor'
-    uid = getattr(user, 'id', 1) if user else 1
+    if not user or not getattr(user, 'is_active', True):
+        return []
+
+    role = str(getattr(user, 'role', '') or '').strip().lower()
+    uid = getattr(user, 'id', getattr(user, 'user_id', None))
 
     patients = []
     try:
         if Patient:
-            if str(role).lower() in ('admin', 'superadmin') or (uid is not None and str(uid).isdigit() and int(uid) == 1):
+            if role in ('admin', 'administrator', 'system_admin', 'superadmin', 'command_center') or getattr(user, 'role_id', None) == 1:
                 res = Patient.get_filtered(status='admitted', limit=100)
                 patients = res.get('patients', []) if isinstance(res, dict) else (res or [])
-            elif role == 'doctor':
+            elif role == 'doctor' and uid is not None:
                 res = Patient.get_filtered(status='admitted', doctor_id=uid, limit=100)
                 patients = res.get('patients', []) if isinstance(res, dict) else (res or [])
-            elif role == 'nurse':
+            elif role == 'nurse' and uid is not None:
                 res = Patient.get_filtered(status='admitted', nurse_id=uid, limit=100)
                 patients = res.get('patients', []) if isinstance(res, dict) else (res or [])
             elif role == 'attendant':
@@ -1440,9 +1504,19 @@ def classify_question_intent(message, session_state=None):
     if q_clean in help_phrases:
         return 'HELP', None
 
+    # ── 1b. Conversational Follow-Up Refinement on Previous Medical Turn ──
+    followup_refinement_phrases = (
+        'explain that more simply', 'explain more simply', 'more simply', 'simplify that',
+        'in simpler terms', 'in simple words', 'explain in simple words', 'explain like im 5',
+        'eli5', 'summarize that', 'give me an example of that', 'give an example',
+    )
+    if any(p in q for p in followup_refinement_phrases):
+        if last_topic in ('GENERAL_MEDICAL_CONCEPT', 'OPEN_CLINICAL_QUERY', 'FOLLOWUP_REFINEMENT') or state.get('turns'):
+            return 'FOLLOWUP_REFINEMENT', last_param
+
     # ── 2. Concise Briefing / Short Version ──
     concise_phrases = [
-        'short version', 'short summary', 'quick version', 'in simple terms',
+        'short version', 'short summary', 'quick version',
         'brief version', 'give me the short version', 'give me a short summary',
         'quick update', 'tldr', 'tl dr', 'summarize briefly', 'in brief',
         'brief me', 'brief update', 'one liner', 'one line summary',
@@ -1454,6 +1528,8 @@ def classify_question_intent(message, session_state=None):
         'just the basics', 'quick overview', 'fast update'
     ]
     if any(p in q for p in concise_phrases):
+        if last_topic in ('GENERAL_MEDICAL_CONCEPT', 'FOLLOWUP_REFINEMENT'):
+            return 'FOLLOWUP_REFINEMENT', last_param
         return 'CONCISE_SUMMARY', last_param
 
     # ── 3. Expansion / Detail Request ──
@@ -1467,11 +1543,12 @@ def classify_question_intent(message, session_state=None):
         'what do you mean', 'can you explain', 'please explain',
         'i dont understand', 'i don t understand', 'clarify', 'clarify that',
         'what does that mean', 'be more specific', 'more specific',
-        'explain in simple words', 'explain like im 5', 'eli5',
         'expand', 'full explanation', 'detailed version', 'long version',
         'complete details', 'go on', 'continue', 'keep going'
     ]
     if any(p in q for p in detail_phrases):
+        if last_topic in ('GENERAL_MEDICAL_CONCEPT', 'FOLLOWUP_REFINEMENT'):
+            return 'FOLLOWUP_REFINEMENT', last_param
         return 'EXPAND_DETAIL', last_param
 
     # ── 4. Contextual Elliptical Follow-ups ──
@@ -1494,15 +1571,16 @@ def classify_question_intent(message, session_state=None):
 
     # ── 4b. General Medical Conceptual Query Priority ──
     general_query_starters = [
-        'what is ', 'what are ', 'what causes ', 'what can cause ', 'causes of ',
-        'define ', 'definition of ', 'explain ', 'meaning of ', 'how to treat ',
-        'treatment for ', 'treatment of ', 'symptoms of ', 'side effects of ',
-        'normal range of ', 'normal value of ', 'how does ', 'pathophysiology of '
+        'what is ', 'what are ', 'what do ', 'what does ', 'what causes ', 'what can cause ',
+        'what lab ', 'which lab ', 'causes of ', 'define ', 'definition of ', 'explain ',
+        'meaning of ', 'how to treat ', 'treatment for ', 'treatment of ', 'symptoms of ',
+        'side effects of ', 'normal range of ', 'normal value of ', 'how does ', 'how do ',
+        'pathophysiology of '
     ]
     patient_indicators = {
-        'his', 'her', 'he', 'she', 'patient', 'patients', "patient's", 'him', 'this', 'current',
-        'the', 'documented', 'diagnosis', 'condition', 'vitals', 'vital', 'ews', 'score', 'recommendation',
-        'transfer', 'bed', 'ward', 'admission', 'admitted', 'history', 'trends', 'trajectory', 'latest'
+        'his', 'her', 'he', 'she', 'patient', 'patients', "patient's", 'him', 'current',
+        'documented', 'vitals', 'vital', 'ews', 'recommendation',
+        'transfer', 'bed', 'ward', 'admission', 'admitted', 'trends', 'trajectory', 'latest'
     }
     if any(q.startswith(p) for p in general_query_starters) and not any(w in words for w in patient_indicators):
         return 'GENERAL_MEDICAL_CONCEPT', None
@@ -2836,46 +2914,94 @@ def reason_general_medical_query(query, context=None):
                 'SpO₂ <92%: Hypoxemia requiring supplemental oxygen.',
                 'SpO₂ <88%: Severe hypoxemia risking tissue hypoxia, lactic acidosis, and cardiac ischemia.'
             ]
-        }
+        },
+        'antibiotics': {
+            'title': 'Antibiotics (Antibacterial Medications)',
+            'direct_answer': (
+                'Antibiotics treat infections caused by susceptible **bacteria** by either killing bacterial cells '
+                '(bactericidal, e.g., penicillins, cephalosporins, fluoroquinolones) or inhibiting their growth and '
+                'replication (bacteriostatic, e.g., tetracyclines, macrolides). Common bacterial indications include '
+                'bacterial pneumonia, urinary tract infections (UTIs), streptococcal pharyngitis, bacterial meningitis, '
+                'cellulitis, and bacterial sepsis.\n\n'
+                '• **Important Limitation:** Antibiotics do **not** treat viral infections such as the common cold, '
+                'influenza, COVID-19, or most acute viral bronchitis.\n'
+                '• **Clinical Stewardship:** Unnecessary or incomplete antibiotic use drives antimicrobial resistance, '
+                '*Clostridioides difficile* colitis, and drug adverse effects.'
+            )
+        },
+        'otc medication': {
+            'title': 'Over-the-Counter (OTC) Medication',
+            'direct_answer': (
+                'An **OTC (over-the-counter) medication** is a medicine that can be purchased directly without a '
+                'clinician\'s prescription, subject to national regulatory schedules. Common examples include standard '
+                'formulations of **paracetamol (acetaminophen)**, **ibuprofen**, **cetirizine/loratadine** (antihistamines), '
+                'and **antacids**.\n\n'
+                '• **Safety Caveats:** Although available without a prescription, OTC medicines still have maximum daily '
+                'dose limits, contraindications (e.g., NSAIDs in renal disease, peptic ulcer disease, or heart failure; '
+                'acetaminophen in severe liver disease), drug–drug interactions, and potential side effects.'
+            )
+        },
+        'primary aldosteronism': {
+            'title': 'Screening Lab Pattern for Primary Aldosteronism',
+            'direct_answer': (
+                'Screening for **primary aldosteronism** in resistant hypertension relies on paired morning measurement of '
+                '**plasma aldosterone concentration (PAC)** and **plasma renin activity (PRA)** (or direct renin concentration, DRC) '
+                'to calculate the **aldosterone-to-renin ratio (ARR)**:\n\n'
+                '• **Classic Screening Pattern:** Inappropriately **elevated plasma aldosterone** (typically PAC ≥10–15 ng/dL) '
+                'paired with **suppressed renin** (PRA <1.0 ng/mL/h or low DRC), yielding an **elevated aldosterone-to-renin ratio (ARR)** '
+                '(commonly ARR >20–30 when PAC is in ng/dL and PRA in ng/mL/h, depending on laboratory assay units).\n'
+                '• **Clinical & Pre-Analytical Caveats:**\n'
+                '  - **Normokalemia is common:** Hypokalemia and mild metabolic alkalosis support the diagnosis when present, '
+                'but most patients with primary aldosteronism have normal serum potassium; hypokalemia should be corrected prior to testing because low K⁺ suppresses aldosterone secretion.\n'
+                '  - **Medication interference:** Mineralocorticoid receptor antagonists (spironolactone, eplerenone) and potassium-wasting diuretics markedly alter renin/aldosterone and typically require washout (e.g., 4 weeks) when clinically safe; beta-blockers can falsely elevate ARR by suppressing renin, whereas ACE inhibitors/ARBs can raise renin.\n'
+                '  - **Confirmatory testing:** A positive ARR screen requires confirmatory testing (such as IV saline infusion, oral sodium loading, fludrocortisone suppression, or captopril challenge) followed by adrenal CT and/or adrenal venous sampling for subtype localization.'
+            )
+        },
     }
 
-    # ── Knowledge Base Lookup ──
+    # Normalize common synonyms before exact/curated lookup
+    synonym_key = None
+    if re.search(r'\bantibiotics?\b', q_clean):
+        synonym_key = 'antibiotics'
+    elif re.search(r'\b(otc|over the counter)\b', q_clean):
+        synonym_key = 'otc medication'
+    elif re.search(r'\b(primary aldosteronism|hyperaldosteronism|aldosterone to renin|conn s syndrome|conns syndrome)\b', q_clean):
+        synonym_key = 'primary aldosteronism'
+
+    # ── Knowledge Base Lookup (strictly requires specific topic match, never partial noise) ──
     def find_kb_entry(query_text):
-        """Search the knowledge base for a matching entry."""
+        if synonym_key and synonym_key in MEDICAL_KB:
+            return MEDICAL_KB[synonym_key]
+        # Prevent specific lab-screening questions (e.g. primary aldosteronism in resistant hypertension)
+        # from accidentally matching a generic comorbidities word like 'hypertension'
         q_words = set(query_text.split())
         best_match = None
         best_score = 0
 
-        for key, entry in MEDICAL_KB.items():
+        for key, kb_item in MEDICAL_KB.items():
             score = 0
             key_words = set(key.lower().split())
-            title_words = set(entry['title'].lower().split()) if 'title' in entry else set()
-
-            # Exact key match
-            if key in query_text:
+            if re.search(r'\b' + re.escape(key) + r'\b', query_text):
                 score += 15
-            # Title words match
-            for tw in title_words:
-                if tw in q_words and len(tw) > 2:
-                    score += 3
-            # Key words match
             for kw in key_words:
                 if kw in q_words and len(kw) > 2:
                     score += 5
-            # Abbreviation match
             if key.upper() in query_text.upper().split():
                 score += 8
 
             if score > best_score:
                 best_score = score
-                best_match = entry
+                best_match = kb_item
 
-        return best_match if best_score >= 3 else None
+        return best_match if best_score >= 10 else None
 
     entry = find_kb_entry(q_clean)
 
     if entry:
-        lines = [f"**{entry.get('title', 'Clinical Concept')}**\n"]
+        if 'direct_answer' in entry:
+            return entry['direct_answer']
+
+        lines = [f"**{entry.get('title', 'Clinical Reference')}**\n"]
 
         if 'definition' in entry:
             lines.append(f"**Definition:** {entry['definition']}\n")
@@ -2895,6 +3021,12 @@ def reason_general_medical_query(query, context=None):
             lines.append(f"**Clinical Criteria:** {entry['key_criteria']}\n")
         if 'nurse_ratio' in entry:
             lines.append(f"**Staffing:** {entry['nurse_ratio']}\n")
+
+        if 'classification' in entry:
+            lines.append("**Classification:**")
+            for item in entry['classification']:
+                lines.append(f"• {item}")
+            lines.append("")
 
         if 'clinical_significance' in entry:
             lines.append("**Clinical Significance:**")
@@ -2931,9 +3063,6 @@ def reason_general_medical_query(query, context=None):
             lines.append(f"**Clinical Features:** {entry['clinical_features']}\n")
         if 'indications' in entry:
             lines.append(f"**Indications:** {entry['indications']}\n")
-
-        if 'common_causes_abnormal' in entry:
-            lines.append(f"**Common Causes of Abnormality:** {entry['common_causes_abnormal']}\n")
         if 'side_effects' in entry:
             lines.append(f"**Side Effects:** {entry['side_effects']}\n")
         if 'contraindications' in entry:
@@ -2941,81 +3070,60 @@ def reason_general_medical_query(query, context=None):
         if 'complications' in entry:
             lines.append(f"**Complications:** {entry['complications']}\n")
 
-        # Patient-specific connection if telemetry exists
         if p and v:
-            lines.append(f"\n*(Context for **{p.get('name', 'patient')}**: Admitted in {p.get('ward_type', 'ICU')} with latest recorded vitals: {_fmt_spo2(v.get('spo2'))}, HR {_fmt_val(v.get('heart_rate'), 'bpm')}, BP {_fmt_bp(v.get('blood_pressure_sys'), v.get('blood_pressure_dia'))}).*")
+            lines.append(
+                f"\n*(Context for **{p.get('name', 'patient')}**: Admitted in {p.get('ward_type', 'ICU')} with latest recorded vitals: "
+                f"{_fmt_spo2(v.get('spo2'))}, HR {_fmt_val(v.get('heart_rate'), 'bpm')}, BP {_fmt_bp(v.get('blood_pressure_sys'), v.get('blood_pressure_dia'))}).*"
+            )
 
-        lines.append("\n*This is general medical reference information. Always correlate with individual patient context and clinical assessment.*")
-        return "\n".join(lines)
+        return "\n".join(lines).strip()
 
-    # ── Fallback: Generic concept response for unrecognized medical terms ──
-    # Extract the core term from "what is X" patterns
-    core_term = q_clean
-    for prefix in ['what is ', 'what are ', 'what is a ', 'what is an ', 'what is the ',
-                   'define ', 'definition of ', 'meaning of ', 'explain ', 'explain what ',
-                   'tell me about ', 'what does ', 'what do ']:
-        if core_term.startswith(prefix):
-            core_term = core_term[len(prefix):].strip()
-            break
-
-    # Check for common clinical self-care / medical inquiries
     if any(bp_term in q_clean for bp_term in ["back pain", "backpain", "lumbar pain", "lumbago"]):
         return (
             "**Managing Back Pain (Clinical Reference & Self-Care Guidance)**\n\n"
-            "Back pain is most commonly mechanical in origin, resulting from muscle strain, ligament sprain, "
-            "poor postural biomechanics, or degenerative disc changes. Most acute non-specific lower back pain "
-            "gradually improves over 2–6 weeks with conservative, evidence-based management.\n\n"
-            "**Evidence-Based Self-Care Strategies:**\n"
-            "• **Stay Active:** Avoid prolonged bed rest, which can prolong disability and weaken supportive core muscles. "
-            "Gradually continue gentle daily activities and walking as tolerated.\n"
-            "• **Heat and Cold Applications:** Apply a cold compress in the initial 24–48 hours to minimize local inflammation, "
-            "followed by soothing heat packs or warm baths to ease muscular spasms.\n"
-            "• **Ergonomics & Posture:** Keep the spine neutrally aligned. Use ergonomic lumbar support when seated and lift "
-            "heavy loads by bending at the hips and knees, not the waist.\n"
-            "• **Analgesia:** Simple analgesics such as paracetamol or short-course NSAIDs (e.g., ibuprofen) may be considered "
-            "if clinically appropriate and not contraindicated.\n"
-            "• **Core & Pelvic Exercises:** Low-impact stretches (knee-to-chest, pelvic tilts, cat-cow) and physical therapy.\n\n"
-            "⚠️ **Red-Flag Symptoms Requiring Urgent Clinical Assessment:**\n"
-            "• Bilateral leg weakness, numbness, or tingling ('sciatica').\n"
-            "• Saddle numbness (loss of sensation around the groin/buttocks) or acute urinary retention/incontinence (suspected Cauda Equina syndrome).\n"
-            "• Severe pain accompanied by unexplained fever, chills, unintentional weight loss, or in individuals with a history of malignancy.\n\n"
-            "*Always seek formal assessment from a qualified physician or physical therapist for persistent or worsening pain.*"
+            "Back pain is most commonly mechanical in origin (muscle strain, ligament sprain, or disc changes) and "
+            "usually improves over 2–6 weeks with conservative management: staying gently active (avoiding prolonged bed rest), "
+            "local heat/cold therapy, neutral spine ergonomics, and appropriate simple analgesia when not contraindicated.\n\n"
+            "⚠️ **Red-Flag Symptoms Requiring Urgent Clinical Evaluation:**\n"
+            "• Saddle anesthesia or acute bladder/bowel dysfunction (suspected cauda equina syndrome).\n"
+            "• Progressive lower-limb motor weakness.\n"
+            "• Unexplained fever, chills, weight loss, recent trauma, or known malignancy."
         )
 
-    if core_term and len(core_term) > 1:
-        patient_note = ""
-        if p and v:
-            patient_note = (
-                f"\n\n**For {p['name']}:** Current telemetry shows {_fmt_spo2(v.get('spo2'))}, "
-                f"HR {_fmt_val(v.get('heart_rate'), 'bpm')}, RR {_fmt_val(v.get('respiratory_rate'), '/min')}, "
-                f"BP {_fmt_bp(v.get('blood_pressure_sys'), v.get('blood_pressure_dia'))}, Temp {_fmt_val(v.get('temperature'), '°C')}."
-            )
-            return (
-                f"**{core_term.title()}**\n\n"
-                f"Clinical reference information regarding **{core_term}** should be evaluated in context with "
-                f"the patient's current hemodynamic status and clinical trajectory.\n\n"
-                f"For formal diagnostic protocols, refer to established clinical guidelines (NICE, UpToDate, or institutional SOPs)."
-                f"{patient_note}"
-            )
+    # IMPORTANT: Never return a generic clinical overview filler template for unrecognized topics!
+    return None
 
+
+SIMULATED_DEMO_BANNER = "🧪 **[SIMULATED DEMO MODE — NOT LIVE AI]**\n\n"
+
+
+def generate_demo_medical_response(query, context=None, conversation_history=None):
+    """
+    Generate an explicitly labeled simulated response ONLY when `AI_DEMO_MODE_ENABLED=true`.
+    Never presents simulated answers as live AI responses and never fabricates generic filler.
+    """
+    q = (query or "").strip()
+    if conversation_history and classify_medical_query_intent(q, conversation_history) == "followup_refinement":
+        last_turn = conversation_history[-1] if isinstance(conversation_history[-1], dict) else {}
+        prev_q = str(last_turn.get("user") or last_turn.get("question") or "").strip()
+        prev_a = str(last_turn.get("bot") or last_turn.get("answer") or "").strip()
+        prev_clean = prev_a.replace(SIMULATED_DEMO_BANNER, "").strip()
+        first_sentence = prev_clean.split("\n")[0].strip()
         return (
-            f"**{core_term.title()} (Clinical Overview)**\n\n"
-            f"**{core_term.title()}** is an important medical and clinical concept. In clinical practice, evaluating "
-            f"**{core_term}** involves reviewing underlying pathophysiology, physiological risk factors, and relevant diagnostic criteria.\n\n"
-            f"• **Key Considerations:** Clinical presentation, vitals stability, and organ system involvement.\n"
-            f"• **Guidance:** Refer to standard medical literature, NICE guidelines, or institutional clinical pathways for specific diagnostic criteria.\n\n"
-            f"*Always correlate general medical reference information with individual clinical judgment.*"
+            f"{SIMULATED_DEMO_BANNER}"
+            f"**Simplified Summary (regarding '{prev_q or 'previous topic'}'):**\n"
+            f"{first_sentence}"
         )
+
+    curated = reason_general_medical_query(q, context=context)
+    if curated:
+        return f"{SIMULATED_DEMO_BANNER}{curated}"
 
     return (
-        "**Clinical Concept:** Telemetry parameters (SpO₂, Heart Rate, Blood Pressure, Respiratory Rate, Temperature, and AVPU) "
-        "form the foundation of physiological risk stratification under National Early Warning Systems (NEWS2/EWS).\n\n"
-        "You can ask me about any specific medical condition, drug, lab value, or clinical concept — for example:\n"
-        "• *'What is sepsis?'*\n"
-        "• *'What is normal SpO₂?'*\n"
-        "• *'What is paracetamol?'*\n"
-        "• *'What is ARDS?'*\n"
-        "• *'What causes tachycardia?'*"
+        f"{SIMULATED_DEMO_BANNER}"
+        "Demo mode includes curated clinical reference examples only and does not have a live LLM "
+        "connected to answer open-ended questions. Configure `OPENROUTER_PRIMARY_API_KEY` and set "
+        "`OPENROUTER_ENABLED=true` (with `AI_DEMO_MODE_ENABLED=false`) to enable live Dr. Setu AI responses."
     )
 
 
@@ -3252,7 +3360,8 @@ def reason_custom_client_telemetry(vitals_dict, raw_query="", patient_name=None,
 
 def process_conversational_message(user_id=1, message="", active_patient_id=None,
                                    custom_vitals=None, custom_patient=None, custom_notes=None,
-                                   user_role="doctor", mode="patient"):
+                                   user_role="doctor", mode="patient", conversation_history=None,
+                                   knowledge_context=None):
     """
     Main conversational orchestrator that handles free-form natural language input:
     1. Supports two explicit context modes: 'patient' (default) and 'general'.
@@ -3354,9 +3463,17 @@ def process_conversational_message(user_id=1, message="", active_patient_id=None
             }
 
         # 3. Direct AI Educational Response via OpenRouter (No patient context)
+        hist = conversation_history if conversation_history is not None else ConversationMemory.get_recent_turns(user_id, mode="general", patient_id=None)
         if is_ai_configured():
-            ok, ai_resp, _ = query_openrouter_gemini(msg, patient_context=None, user_role=user_role, mode="general")
+            ok, ai_resp, meta = query_openrouter_gemini(
+                msg,
+                patient_context=None,
+                user_role=user_role,
+                mode="general",
+                conversation_history=hist,
+            )
             if ok and ai_resp:
+                ConversationMemory.record_scoped_turn(user_id, msg, ai_resp, mode="general", patient_id=None, topic="general_ai_response")
                 return {
                     'success': True,
                     'mode': 'general',
@@ -3364,39 +3481,57 @@ def process_conversational_message(user_id=1, message="", active_patient_id=None
                     'patient_context': None,
                     'text': ai_resp,
                     'response': ai_resp,
-                    'intent': 'general_ai_response'
+                    'intent': 'general_ai_response',
+                    'response_source': 'openrouter_ai',
+                    'simulated': False,
+                    'requested_model': meta.get('requested_model'),
+                    'actual_model': meta.get('actual_model'),
+                    'is_fallback': meta.get('is_fallback', False),
                 }
+            return {
+                'success': False,
+                'mode': 'general',
+                'patient_id': None,
+                'patient_context': None,
+                'text': ai_resp,
+                'response': ai_resp,
+                'error': ai_resp,
+                'error_category': (meta or {}).get('error', 'service_unavailable'),
+                'intent': 'ai_error',
+                'response_source': 'error',
+                'simulated': False,
+            }
 
-        # 4. Fallback: Embedded Medical Knowledge Base (context=None ensures zero patient context)
-        med_resp = reason_general_medical_query(msg, context=None)
-        if med_resp:
+        # 4. Explicit Opt-In Demo Mode ONLY (never silently pretends to be live AI)
+        if is_demo_mode_enabled():
+            demo_resp = generate_demo_medical_response(msg, context=None, conversation_history=hist)
+            ConversationMemory.record_scoped_turn(user_id, msg, demo_resp, mode="general", patient_id=None, topic="simulated_demo")
             return {
                 'success': True,
                 'mode': 'general',
                 'patient_id': None,
                 'patient_context': None,
-                'text': med_resp,
-                'response': med_resp,
-                'intent': 'general_medical_concept'
+                'text': demo_resp,
+                'response': demo_resp,
+                'intent': 'simulated_demo_response',
+                'response_source': 'simulated_demo',
+                'simulated': True,
+                'demo_mode': True,
             }
 
-        # 5. Default General Response
-        default_gen_resp = (
-            "**Dr. Setu — General Healthcare Assistant:**\n\n"
-            "I can provide general educational healthcare explanations and clinical reference information.\n\n"
-            "• Ask about medical conditions (e.g., *'What is sepsis?'*, *'Explain COPD'*)\n"
-            "• Ask about vital sign ranges (e.g., *'What is normal blood pressure?'*, *'What is tachycardia?'*)\n"
-            "• Ask about hospital protocols (e.g., *'Difference between ICU and HDU'*, *'What is EWS?'*)\n\n"
-            "*Educational information provided for clinical reference. For patient-specific telemetry, please switch to Patient Chat mode.*"
-        )
+        # 5. Honest Unconfigured AI Provider Error (never fabricate fake medical answers)
         return {
-            'success': True,
+            'success': False,
             'mode': 'general',
             'patient_id': None,
             'patient_context': None,
-            'text': default_gen_resp,
-            'response': default_gen_resp,
-            'intent': 'general_help'
+            'text': UNCONFIGURED_USER_MESSAGE,
+            'response': UNCONFIGURED_USER_MESSAGE,
+            'error': UNCONFIGURED_USER_MESSAGE,
+            'error_category': 'ai_not_configured',
+            'intent': 'ai_not_configured',
+            'response_source': 'error',
+            'simulated': False,
         }
 
     # =========================================================================
@@ -3631,48 +3766,134 @@ def process_conversational_message(user_id=1, message="", active_patient_id=None
                     'requires_patient_selection': True
                 }
 
-        # 2. Directly answer whatever general question was provided via OpenRouter AI
-        if is_ai_configured():
-            ok, ai_resp, _ = query_openrouter_gemini(msg, patient_context=None, user_role=user_role, mode="general")
-            if ok and ai_resp:
+        # 2. If user asked a general/medical/follow-up question with no patient selected:
+        hist_no_pat = conversation_history if conversation_history is not None else ConversationMemory.get_recent_turns(user_id, mode="patient", patient_id=None)
+        if intent in ('GENERAL_MEDICAL_CONCEPT', 'FOLLOWUP_REFINEMENT', 'OPEN_CLINICAL_QUERY') and any(
+            w in msg.lower() for w in ('what', 'why', 'how', 'explain', 'define', 'treat', 'medication', 'lab', 'screen', 'simply', 'simpler')
+        ):
+            if is_ai_configured():
+                ok, ai_resp, meta = query_openrouter_gemini(
+                    msg,
+                    patient_context=None,
+                    user_role=user_role,
+                    mode="general" if not knowledge_context else "patient",
+                    knowledge_context=knowledge_context,
+                    conversation_history=hist_no_pat,
+                )
+                if ok and ai_resp:
+                    ConversationMemory.record_scoped_turn(user_id, msg, ai_resp, mode="patient", patient_id=None, topic=intent)
+                    ConversationMemory.update_state(user_id=user_id, topic=intent, user_query=msg, bot_response=ai_resp)
+                    return {
+                        'success': True,
+                        'mode': 'patient',
+                        'text': ai_resp,
+                        'response': ai_resp,
+                        'intent': intent.lower() if intent else 'ai_general_query',
+                        'response_source': 'openrouter_ai',
+                        'simulated': False,
+                        'requested_model': meta.get('requested_model'),
+                        'actual_model': meta.get('actual_model'),
+                        'is_fallback': meta.get('is_fallback', False),
+                        'patient_id': None,
+                        'patient_context': None,
+                    }
                 return {
-                    'success': True,
+                    'success': False,
                     'mode': 'patient',
                     'text': ai_resp,
                     'response': ai_resp,
-                    'intent': intent.lower() if intent else 'ai_general_query',
+                    'error': ai_resp,
+                    'error_category': (meta or {}).get('error', 'service_unavailable'),
+                    'intent': 'ai_error',
+                    'response_source': 'error',
+                    'simulated': False,
                     'patient_id': None,
-                    'patient_context': None
+                    'patient_context': None,
                 }
 
-        # 3. Fallback to rich embedded medical knowledge base
-        med_resp = reason_general_medical_query(msg, context=None)
-        if med_resp and "Clinical Concept" not in med_resp:
+            if is_demo_mode_enabled():
+                demo_resp = generate_demo_medical_response(msg, context=None, conversation_history=hist_no_pat)
+                ConversationMemory.record_scoped_turn(user_id, msg, demo_resp, mode="patient", patient_id=None, topic=intent)
+                ConversationMemory.update_state(user_id=user_id, topic=intent, user_query=msg, bot_response=demo_resp)
+                return {
+                    'success': True,
+                    'mode': 'patient',
+                    'text': demo_resp,
+                    'response': demo_resp,
+                    'intent': 'simulated_demo_response',
+                    'response_source': 'simulated_demo',
+                    'simulated': True,
+                    'demo_mode': True,
+                    'patient_id': None,
+                    'patient_context': None,
+                }
+
             return {
-                'success': True,
+                'success': False,
                 'mode': 'patient',
-                'text': med_resp,
-                'response': med_resp,
-                'intent': 'general_medical_concept',
+                'text': UNCONFIGURED_USER_MESSAGE,
+                'response': UNCONFIGURED_USER_MESSAGE,
+                'error': UNCONFIGURED_USER_MESSAGE,
+                'error_category': 'ai_not_configured',
+                'intent': 'ai_not_configured',
+                'response_source': 'error',
+                'simulated': False,
                 'patient_id': None,
-                'patient_context': None
+                'patient_context': None,
             }
 
-        # 4. Fallback prompt to select patient
+        # 3. Prompt to select patient for bedside telemetry queries
         return {
             'success': True,
             'mode': 'patient',
-            'text': f"**Dr. Setu Clinical Assistant (Patient Mode):**\n\nPlease select a patient from the dropdown above to review live telemetry, EWS risk scores, and transfer recommendations.\n\n• Or enter a patient name / UHID (e.g., *'Sahil Sharma'* or *'JS-0001'*).\n• Or switch to **General Chat** mode to ask general medical and healthcare questions without a patient context.",
-            'response': f"**Dr. Setu Clinical Assistant (Patient Mode):**\n\nPlease select a patient from the dropdown above to review live telemetry, EWS risk scores, and transfer recommendations.\n\n• Or enter a patient name / UHID (e.g., *'Sahil Sharma'* or *'JS-0001'*).\n• Or switch to **General Chat** mode to ask general medical and healthcare questions without a patient context.",
+            'text': "**Dr. Setu Clinical Assistant (Patient Mode):**\n\nPlease select a patient from the dropdown above to review live telemetry, EWS risk scores, and transfer recommendations.\n\n• Or enter a patient name / UHID (e.g., *'Rajesh Kumar'* or *'UHID-2026-00001'*).\n• Or switch to **General Chat** mode to ask general medical and healthcare questions.",
+            'response': "**Dr. Setu Clinical Assistant (Patient Mode):**\n\nPlease select a patient from the dropdown above to review live telemetry, EWS risk scores, and transfer recommendations.\n\n• Or enter a patient name / UHID (e.g., *'Rajesh Kumar'* or *'UHID-2026-00001'*).\n• Or switch to **General Chat** mode to ask general medical and healthcare questions.",
             'intent': "prompt_patient_selection",
+            'response_source': 'system_prompt',
+            'simulated': False,
             'patient_id': None,
             'patient_context': None
         }
 
     # Step 5: Synthesize grounded clinical answer for the active patient
-    response_text = _synthesize_answer(effective_patient_id, intent, param, msg, state, user_role=user_role)
+    scoped_hist = conversation_history if conversation_history is not None else ConversationMemory.get_recent_turns(user_id, mode="patient", patient_id=effective_patient_id)
+    synth_res = _synthesize_answer(
+        effective_patient_id,
+        intent,
+        param,
+        msg,
+        state,
+        user_role=user_role,
+        conversation_history=scoped_hist,
+        knowledge_context=knowledge_context,
+    )
+    if isinstance(synth_res, tuple):
+        ok_ans, response_text, ans_meta = synth_res
+    else:
+        ok_ans, response_text, ans_meta = True, synth_res, {'response_source': 'mysql_ehr', 'simulated': False}
 
-    # Step 6: Update conversation memory & audit log
+    context = get_patient_clinical_context(effective_patient_id)
+
+    if not ok_ans:
+        return {
+            'success': False,
+            'mode': 'patient',
+            'text': response_text,
+            'response': response_text,
+            'error': response_text,
+            'error_category': ans_meta.get('error', 'service_unavailable'),
+            'intent': 'ai_error',
+            'response_source': 'error',
+            'simulated': False,
+            'patient_id': effective_patient_id,
+            'context': context,
+            'patient_context': context,
+        }
+
+    # Step 6: Update conversation memory & audit log ONLY on successful answers
+    ConversationMemory.record_scoped_turn(
+        user_id, msg, response_text, mode="patient", patient_id=effective_patient_id, topic=intent
+    )
     ConversationMemory.update_state(
         user_id=user_id,
         topic=intent,
@@ -3693,24 +3914,29 @@ def process_conversational_message(user_id=1, message="", active_patient_id=None
     except Exception:
         pass
 
-    context = get_patient_clinical_context(effective_patient_id)
-
     return {
         'success': True,
         'mode': 'patient',
         'text': response_text,
         'response': response_text,
         'intent': intent.lower(),
+        'response_source': ans_meta.get('response_source', 'mysql_ehr'),
+        'simulated': bool(ans_meta.get('simulated', False)),
+        'demo_mode': bool(ans_meta.get('demo_mode', False)),
+        'requested_model': ans_meta.get('requested_model'),
+        'actual_model': ans_meta.get('actual_model'),
+        'is_fallback': bool(ans_meta.get('is_fallback', False)),
         'patient_id': effective_patient_id,
         'context': context,
         'patient_context': context
     }
 
 
-def _synthesize_answer(patient_id, intent, parameter, raw_query, session_state, user_role="doctor"):
+def _synthesize_answer(patient_id, intent, parameter, raw_query, session_state, user_role="doctor", conversation_history=None, knowledge_context=None):
     """
     Routes to specialized grounded clinical reasoner based on semantic intent and OpenRouter AI.
-    Enforces Transfer Approval Guardrail (Section 10) and Source-of-Truth database rules.
+    Enforces Transfer Approval Guardrail (Section 10), Source-of-Truth database rules, and
+    transparent AI provider availability (never fabricating fake AI answers when unconfigured).
     """
     # 1. Enforce Transfer Approval Guardrail (Section 10)
     if re.search(r'\b(approve|authorize|execute|sign off)\b.*\b(transfer|step[- ]?down|icu|hdu|ward)\b', raw_query, re.IGNORECASE) or \
@@ -3719,7 +3945,7 @@ def _synthesize_answer(patient_id, intent, parameter, raw_query, session_state, 
             return "❌ **Transfer Approval Authority Notice:** Nurses do not have transfer approval authority in Jeevan Setu. Only authorized attending Doctors can approve patient transfers."
         return "ℹ️ **Transfer Approval Notice:** The AI assistant cannot approve or execute patient transfers. Please review the patient's condition and use the official Jeevan Setu Doctor Portal / Transfer Approval workflow to authorize transfer."
 
-    # 2. Strict Grounded Clinical Handlers
+    # 2. Strict Grounded Database EHR Clinical Handlers (MySQL + Decision Engine)
     if intent == 'STATUS_OVERVIEW':
         return reason_status_overview(patient_id)
 
@@ -3768,23 +3994,71 @@ def _synthesize_answer(patient_id, intent, parameter, raw_query, session_state, 
     if intent == 'EXPAND_DETAIL':
         return reason_status_overview(patient_id)
 
-    if intent == 'GENERAL_MEDICAL_CONCEPT':
+    # 3. AI-Powered Medical Knowledge & Conversational Follow-up Handlers
+    if intent in ('GENERAL_MEDICAL_CONCEPT', 'FOLLOWUP_REFINEMENT'):
         c = get_patient_clinical_context(patient_id)
         if is_ai_configured():
-            ok, ai_resp, _ = query_openrouter_gemini(raw_query, patient_context=c, user_role=user_role, mode="patient")
-            if ok:
-                return ai_resp
-        return reason_general_medical_query(raw_query, context=c)
+            ok, ai_resp, meta = query_openrouter_gemini(
+                raw_query,
+                patient_context=c,
+                user_role=user_role,
+                mode="patient",
+                knowledge_context=knowledge_context,
+                conversation_history=conversation_history,
+            )
+            if ok and ai_resp:
+                return True, ai_resp, {
+                    'response_source': 'openrouter_ai',
+                    'simulated': False,
+                    'requested_model': meta.get('requested_model'),
+                    'actual_model': meta.get('actual_model'),
+                    'is_fallback': meta.get('is_fallback', False),
+                }
+            return False, ai_resp, meta
+        if is_demo_mode_enabled():
+            demo_txt = generate_demo_medical_response(raw_query, context=c, conversation_history=conversation_history)
+            return True, demo_txt, {'response_source': 'simulated_demo', 'simulated': True, 'demo_mode': True}
+        return False, UNCONFIGURED_USER_MESSAGE, {'error': 'ai_not_configured'}
 
-    # 3. Open Custom Inquiries with OpenRouter Gemini AI
+    # 4. Open Custom Inquiries:
+    #    - If AI is configured, synthesize via OpenRouter grounded in verified patient context.
+    #    - If AI is NOT configured:
+    #        * Patient-specific telemetry questions ("his", "her", "patient", "vitals", "ews", "ward")
+    #          use verified MySQL EHR synthesis (`reason_open_custom_query`).
+    #        * Standalone general medical/pharmacology/lab questions require AI (or explicit demo mode).
+    c = get_patient_clinical_context(patient_id)
     if is_ai_configured():
-        c = get_patient_clinical_context(patient_id)
-        ok, ai_resp, meta = query_openrouter_gemini(raw_query, patient_context=c, user_role=user_role, mode="patient")
-        if ok:
-            return ai_resp
+        ok, ai_resp, meta = query_openrouter_gemini(
+            raw_query,
+            patient_context=c,
+            user_role=user_role,
+            mode="patient",
+            knowledge_context=knowledge_context,
+            conversation_history=conversation_history,
+        )
+        if ok and ai_resp:
+            return True, ai_resp, {
+                'response_source': 'openrouter_ai',
+                'simulated': False,
+                'requested_model': meta.get('requested_model'),
+                'actual_model': meta.get('actual_model'),
+                'is_fallback': meta.get('is_fallback', False),
+            }
+        return False, ai_resp, meta
 
-    # Fallback to local clinical synthesis engine
-    return reason_open_custom_query(patient_id, raw_query)
+    q_low = raw_query.lower()
+    is_patient_ehr_question = any(
+        tok in q_low
+        for tok in ('his ', 'her ', 'him', 'patient', 'vital', 'ews', 'bed', 'ward', 'transfer', 'alert', 'trend', 'admission')
+    )
+    if is_patient_ehr_question:
+        return True, reason_open_custom_query(patient_id, raw_query), {'response_source': 'mysql_ehr', 'simulated': False}
+
+    if is_demo_mode_enabled():
+        demo_txt = generate_demo_medical_response(raw_query, context=c, conversation_history=conversation_history)
+        return True, demo_txt, {'response_source': 'simulated_demo', 'simulated': True, 'demo_mode': True}
+
+    return False, UNCONFIGURED_USER_MESSAGE, {'error': 'ai_not_configured'}
 
 
 def process_message(user_id, message, patient_id=None, custom_vitals=None, custom_patient=None, custom_notes=None, user_role="doctor", mode="patient"):

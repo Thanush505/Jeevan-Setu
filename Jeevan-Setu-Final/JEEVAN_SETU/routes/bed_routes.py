@@ -17,7 +17,7 @@ from models.ward_model import Ward
 from models.patient_model import Patient
 from models.bed_management_model import BedManagement
 from models.audit_log_model import AuditLog
-from utils.decorators import permission_required, get_current_authenticated_user, _is_api_request
+from utils.decorators import permission_required, role_required, get_current_authenticated_user, _is_api_request
 
 bed_bp = Blueprint('bed', __name__)
 
@@ -84,7 +84,7 @@ def get_bed(bed_id):
 # ─────────────────────────────────────────────────────────────
 @bed_bp.route('/', methods=['POST'])
 @bed_bp.route('', methods=['POST'])
-@permission_required('edit_patients')
+@role_required('admin')
 def create_bed():
     """
     Create a new bed in a ward.
@@ -151,7 +151,7 @@ def create_bed():
 # 4. PUT /beds/{id} & /api/v1/beds/{id} — Update Bed
 # ─────────────────────────────────────────────────────────────
 @bed_bp.route('/<int:bed_id>', methods=['PUT'])
-@permission_required('edit_patients')
+@role_required('admin')
 def update_bed(bed_id):
     """
     Update bed details or change status (AVAILABLE, OCCUPIED, MAINTENANCE, RESERVED).
@@ -219,7 +219,7 @@ def update_bed(bed_id):
 # 5. DELETE /beds/{id} & /api/v1/beds/{id} — Delete Bed
 # ─────────────────────────────────────────────────────────────
 @bed_bp.route('/<int:bed_id>', methods=['DELETE'])
-@permission_required('edit_patients')
+@role_required('admin')
 def delete_bed(bed_id):
     """
     Deactivate a bed (only allowed if not occupied).
@@ -255,7 +255,7 @@ def delete_bed(bed_id):
 # 6. POST /beds/{id}/allocate — Allocate Bed to Patient
 # ─────────────────────────────────────────────────────────────
 @bed_bp.route('/<int:bed_id>/allocate', methods=['POST'])
-@permission_required('edit_patients')
+@role_required('admin')
 def allocate_bed(bed_id):
     """
     Allocate a bed to a patient (ensuring no two active patients share a bed).
@@ -325,7 +325,7 @@ def allocate_bed(bed_id):
 # 7. POST /beds/{id}/release — Release Bed
 # ─────────────────────────────────────────────────────────────
 @bed_bp.route('/<int:bed_id>/release', methods=['POST'])
-@permission_required('edit_patients')
+@role_required('admin')
 def release_bed(bed_id):
     """
     Release an occupied bed.
@@ -362,7 +362,7 @@ def release_bed(bed_id):
 # 8. POST /beds/{id}/maintenance — Set Bed Maintenance Mode
 # ─────────────────────────────────────────────────────────────
 @bed_bp.route('/<int:bed_id>/maintenance', methods=['POST'])
-@permission_required('edit_patients')
+@role_required('admin')
 def set_bed_maintenance(bed_id):
     """
     Set a bed to maintenance mode.

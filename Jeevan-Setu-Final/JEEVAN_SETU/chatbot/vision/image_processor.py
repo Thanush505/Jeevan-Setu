@@ -41,8 +41,10 @@ from __future__ import annotations
 
 import hashlib
 import io
+import json
 import logging
 import re
+import secrets
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
@@ -987,7 +989,7 @@ def process_general_chat_image(
 
     content_hash = img_info["content_hash"]
     ext = img_info["image_format"]
-    gen_id = f"gen_{content_hash[:12]}"
+    gen_id = f"gen_{secrets.token_hex(6)}"
 
     root_storage = Path(storage_dir).resolve() if storage_dir else DEFAULT_GENERAL_IMAGE_STORAGE_DIR.resolve()
     kb_resolved = KNOWLEDGE_BASE_DIR.resolve()
@@ -1004,6 +1006,19 @@ def process_general_chat_image(
 
     if not target_file_path.exists():
         target_file_path.write_bytes(img_info["image_bytes"])
+
+    owner_user_id = str(user_id).strip() if user_id is not None else None
+    owner_role_norm = str(user_role or "").strip().lower()
+    meta_file_path = (root_storage / f"{gen_id}.meta.json").resolve()
+    if meta_file_path.is_relative_to(root_storage):
+        meta_file_path.write_text(
+            json.dumps({
+                "image_id": gen_id,
+                "owner_user_id": owner_user_id,
+                "owner_role": owner_role_norm,
+            }),
+            encoding="utf-8",
+        )
 
     # 1. OCR
     if enable_ocr:
@@ -1036,6 +1051,8 @@ def process_general_chat_image(
         "image_id": gen_id,
         "patient_image_id": None,
         "patient_id": None,
+        "owner_user_id": owner_user_id,
+        "owner_role": owner_role_norm,
         "is_patient_data": False,
         "title": clean_title,
         "secure_file_path": safe_filename,
@@ -1071,16 +1088,38 @@ def process_general_chat_image(
 def get_general_chat_image_file(
     image_id: str,
     storage_dir: Optional[Union[str, Path]] = None,
+    user_id: Optional[Union[int, str]] = None,
+    user_role: Optional[str] = None,
 ) -> Path:
-    """Return validated on-disk Path for a general chat image."""
+    """
+    Return validated on-disk Path for a general chat image after verifying ownership (JS-SEC-015).
+    Admins may inspect; all other users may access only general chat images they uploaded.
+    """
     root_storage = Path(storage_dir).resolve() if storage_dir else DEFAULT_GENERAL_IMAGE_STORAGE_DIR.resolve()
-    clean_id = re.sub(r"[^a-zA-Z0-9_\-\.]", "", str(image_id))
+    clean_id = re.sub(r"[^a-zA-Z0-9_\-]", "", str(image_id))
     rec = _FALLBACK_GENERAL_IMAGE_STORE.get(clean_id)
+
+    owner_id = rec.get("owner_user_id") if rec else None
+    if owner_id is None:
+        meta_path = (root_storage / f"{clean_id}.meta.json").resolve()
+        if meta_path.is_relative_to(root_storage) and meta_path.exists():
+            try:
+                meta = json.loads(meta_path.read_text(encoding="utf-8"))
+                owner_id = meta.get("owner_user_id")
+            except Exception:
+                owner_id = None
+
+    role_norm = str(user_role or "").strip().lower()
+    is_admin = role_norm in ("admin", "administrator", "system_admin", "superadmin")
+    if not is_admin:
+        if user_id is None or owner_id is None or str(owner_id) != str(user_id).strip():
+            raise PermissionError(f"Access denied: You do not own general chat image '{clean_id}'.")
+
     if rec and rec.get("absolute_file_path"):
         p = Path(rec["absolute_file_path"]).resolve()
         if p.exists() and p.is_relative_to(root_storage):
             return p
-    candidates = list(root_storage.glob(f"{clean_id}.*"))
+    candidates = [c for c in root_storage.glob(f"{clean_id}.*") if not c.name.endswith(".meta.json")]
     if candidates:
         return validate_safe_image_path(candidates[0], base_dir=root_storage)
     raise FileNotFoundError(f"General chat image '{image_id}' not found.")

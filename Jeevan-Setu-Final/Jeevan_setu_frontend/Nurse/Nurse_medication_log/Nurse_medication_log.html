@@ -629,7 +629,7 @@
             <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
               <span><strong>Scheduled:</strong> <span class="font-mono text-slate-200">${escapeHtml(item.scheduled_time || 'PRN (As Needed)')}</span></span>
               <span><strong>Prescriber:</strong> ${escapeHtml(meta.prescriber_name || 'Attending Doctor')}</span>
-              <span><strong>Assigned Nurse:</strong> ${escapeHtml(meta.assigned_nurse_name || 'Assigned Nurse')}</span>
+              <span><strong>Assigned Nurse(s):</strong> ${escapeHtml(meta.assigned_nurse_names || meta.assigned_nurse_name || 'All Patient Nurses')}</span>
             </div>
             ${meta.instructions ? `<div class="text-[11px] text-slate-300 bg-slate-900/80 rounded-lg px-2.5 py-1 inline-block">${escapeHtml(meta.instructions)}</div>` : ''}
           </div>

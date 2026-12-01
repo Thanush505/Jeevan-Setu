@@ -142,6 +142,15 @@ class Patient:
         patient['condition'] = decision['condition']
         patient['recommendation'] = decision['recommendation']
 
+        try:
+            from models.patient_nurse_assignment_model import PatientNurseAssignment
+            assigned_list = PatientNurseAssignment.get_assigned_nurses(patient_id)
+            patient['assigned_nurses'] = assigned_list
+            patient['assigned_nurse_names'] = ", ".join(n['full_name'] for n in assigned_list if n.get('full_name')) or patient.get('nurse_name') or 'Unassigned'
+        except Exception:
+            patient['assigned_nurses'] = []
+            patient['assigned_nurse_names'] = patient.get('nurse_name') or 'Unassigned'
+
         return patient
 
     @staticmethod
@@ -177,8 +186,11 @@ class Patient:
         if nurse_id is not None and str(nurse_id).lower() not in ('all', '', 'none', 'null', 'undefined'):
             try:
                 nurse_int = int(nurse_id)
-                where_clauses.append("p.assigned_nurse = %s")
-                params.append(nurse_int)
+                where_clauses.append(
+                    "(p.assigned_nurse = %s OR EXISTS (SELECT 1 FROM patient_nurse_assignments pna "
+                    "WHERE pna.patient_id = p.patient_id AND pna.nurse_id = %s AND pna.assignment_status = 'active'))"
+                )
+                params.extend([nurse_int, nurse_int])
             except (ValueError, TypeError):
                 pass
 
@@ -345,8 +357,12 @@ class Patient:
                 pass
         if nurse_id is not None and str(nurse_id).lower() not in ('all', '', 'none', 'null', 'undefined'):
             try:
-                census_where.append("assigned_nurse = %s")
-                census_params.append(int(nurse_id))
+                nurse_int = int(nurse_id)
+                census_where.append(
+                    "(assigned_nurse = %s OR EXISTS (SELECT 1 FROM patient_nurse_assignments pna "
+                    "WHERE pna.patient_id = patients.patient_id AND pna.nurse_id = %s AND pna.assignment_status = 'active'))"
+                )
+                census_params.extend([nurse_int, nurse_int])
             except (ValueError, TypeError):
                 pass
         census_sql_where = ("WHERE " + " AND ".join(census_where)) if census_where else ""
@@ -418,6 +434,18 @@ class Patient:
                 }
             else:
                 pt['latest_vitals'] = None
+
+        try:
+            from models.patient_nurse_assignment_model import PatientNurseAssignment
+            nurses_map = PatientNurseAssignment.get_assigned_nurses_map([pt['patient_id'] for pt in patients])
+            for pt in patients:
+                n_list = nurses_map.get(int(pt['patient_id']), [])
+                pt['assigned_nurses'] = n_list
+                pt['assigned_nurse_names'] = ", ".join(n['full_name'] for n in n_list if n.get('full_name')) or pt.get('nurse_name') or 'Unassigned'
+        except Exception:
+            for pt in patients:
+                pt['assigned_nurses'] = []
+                pt['assigned_nurse_names'] = pt.get('nurse_name') or 'Unassigned'
 
         return {
             'patients': patients,

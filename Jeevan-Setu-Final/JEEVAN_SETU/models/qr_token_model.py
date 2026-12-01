@@ -37,24 +37,66 @@ class PatientQRToken:
 
     @staticmethod
     def get_effective_base_url(base_url=None):
-        """Determine effective base URL for QR links."""
+        """
+        Determine effective base URL for Attendee/Attendant QR links.
+        Precedence:
+        1. Explicit `base_url` argument
+        2. Configured `ATTENDEE_PORTAL_BASE_URL` (e.g. VS Code Dev Tunnel or production domain)
+        3. Active non-loopback Flask request host (respecting X-Forwarded-Proto)
+        4. Configured `EXTERNAL_BASE_URL` (non-loopback)
+        5. Local LAN IP fallback (`http://<LAN_IP>:<PORT>`)
+        """
         if base_url:
-            return base_url.rstrip('/')
+            return str(base_url).strip().rstrip('/')
+
+        import os
+        from config import get_config, get_lan_ip, normalize_base_url
+
+        config = get_config()
+
+        # 2. Explicit Attendee Portal Base URL (Flask app.config overrides Config/env for testability)
+        att_base = ''
+        try:
+            from flask import current_app, has_app_context
+            if has_app_context():
+                att_base = current_app.config.get('ATTENDEE_PORTAL_BASE_URL', '') or ''
+        except Exception:
+            pass
+        if not att_base:
+            att_base = getattr(config, 'ATTENDEE_PORTAL_BASE_URL', '') or os.getenv('ATTENDEE_PORTAL_BASE_URL', '')
+        norm_att = normalize_base_url(att_base)
+        if norm_att:
+            return norm_att
+
+        # 3. Active non-loopback request host (e.g., direct Dev Tunnel or LAN request)
         try:
             from flask import has_request_context, request
             if has_request_context() and request and request.host:
-                scheme = request.scheme or 'http'
-                host = request.host
-                if not host.startswith(('localhost', '127.0.0.1', '::1', '0.0.0.0')):
+                forwarded_proto = (request.headers.get('X-Forwarded-Proto') or '').split(',')[0].strip().lower()
+                scheme = forwarded_proto if forwarded_proto in ('http', 'https') else (request.scheme or 'http')
+                host = (request.headers.get('X-Forwarded-Host') or '').split(',')[0].strip() or request.host
+                if host and not host.startswith(('localhost', '127.0.0.1', '::1', '0.0.0.0')):
+                    if host.lower().endswith('.devtunnels.ms') or '.devtunnels.ms:' in host.lower():
+                        scheme = 'https'
                     return f"{scheme}://{host}".rstrip('/')
         except Exception:
             pass
-        from config import get_config, get_lan_ip
-        import os
-        config = get_config()
-        ext_base = getattr(config, 'EXTERNAL_BASE_URL', None) or os.getenv('EXTERNAL_BASE_URL')
-        if ext_base and not '192.168.1.3' in ext_base and not '127.0.0.1' in ext_base:
-            return ext_base.rstrip('/')
+
+        # 4. Configured EXTERNAL_BASE_URL
+        ext_base = ''
+        try:
+            from flask import current_app, has_app_context
+            if has_app_context():
+                ext_base = current_app.config.get('EXTERNAL_BASE_URL', '') or ''
+        except Exception:
+            pass
+        if not ext_base:
+            ext_base = getattr(config, 'EXTERNAL_BASE_URL', None) or os.getenv('EXTERNAL_BASE_URL')
+        norm_ext = normalize_base_url(ext_base)
+        if norm_ext and '192.168.1.3' not in norm_ext and '127.0.0.1' not in norm_ext and 'localhost' not in norm_ext:
+            return norm_ext
+
+        # 5. LAN IP fallback
         lan_ip = getattr(config, 'LAN_IP', None) or get_lan_ip()
         port = getattr(config, 'PORT', 5000)
         return f"http://{lan_ip}:{port}".rstrip('/')
@@ -434,6 +476,10 @@ class PatientQRToken:
 
         if not token.get('is_active'):
             return {'valid': False, 'status': 'revoked', 'error': 'This access code has been deactivated.', 'token_data': token}
+
+        exp = token.get('expires_at')
+        if exp and isinstance(exp, datetime) and exp < datetime.now():
+            return {'valid': False, 'status': 'expired', 'error': 'This access code has expired.', 'token_data': token}
 
         if token.get('patient_status') != 'admitted':
             return {'valid': False, 'status': 'patient_discharged', 'error': 'Patient has been discharged.', 'token_data': token}

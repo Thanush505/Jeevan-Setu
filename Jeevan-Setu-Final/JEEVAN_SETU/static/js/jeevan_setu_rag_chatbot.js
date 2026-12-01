@@ -37,6 +37,51 @@
     let stagedImageFile = null;
     let stagedImagePreviewUrl = null;
     let activeChatImageContext = null;
+    let lastFailedRequest = null;
+    let clientConversationHistory = {};
+    let activeConversationId = null;
+    let isStartingNewChat = false;
+
+    function generateClientConversationId() {
+        return `conv-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    let aiConnectionState = {
+        status: 'unknown',
+        status_label: 'Checking AI Status...',
+        configured: false,
+        verified_reachable: false,
+        demo_mode_active: false,
+        primary_model: null,
+        last_working_model: null,
+        image_model_available: false,
+        fallback_available: false
+    };
+
+    function getHistoryScopeKey() {
+        const pidPart = chatMode === 'patient' ? String(activePatientId || 'none') : 'general';
+        return `${chatMode}:${pidPart}`;
+    }
+
+    function getScopedConversationHistory() {
+        const key = getHistoryScopeKey();
+        const turns = clientConversationHistory[key];
+        return Array.isArray(turns) ? turns.slice(-4) : [];
+    }
+
+    function pushScopedConversationTurn(userMsg, botMsg) {
+        const u = (userMsg || '').trim();
+        const b = (botMsg || '').trim();
+        if (!u || !b) return;
+        const key = getHistoryScopeKey();
+        if (!Array.isArray(clientConversationHistory[key])) {
+            clientConversationHistory[key] = [];
+        }
+        clientConversationHistory[key].push({ user: u, bot: b });
+        if (clientConversationHistory[key].length > 6) {
+            clientConversationHistory[key] = clientConversationHistory[key].slice(-6);
+        }
+    }
 
     function formatFileSize(bytes) {
         if (!bytes || bytes === 0) return '0 B';
@@ -87,8 +132,40 @@
 
     function formatMarkdownBold(str) {
         return str
-            .replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-slate-900">$1</strong>')
-            .replace(/`(.*?)`/g, '<code class="bg-slate-100 px-1 py-0.5 rounded text-blue-800 font-mono text-[11px]">$1</code>');
+            .replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-slate-900 dark:text-white">$1</strong>')
+            .replace(/`(.*?)`/g, '<code class="bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded text-blue-800 dark:text-cyan-300 font-mono text-[11px]">$1</code>');
+    }
+
+    function renderMarkdownTable(tableLines) {
+        if (!Array.isArray(tableLines) || tableLines.length < 2) return '';
+        const parsedRows = tableLines
+            .map(row => row.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim()))
+            .filter(cells => cells.length > 0);
+        if (parsedRows.length < 2) return '';
+
+        const isSeparatorRow = cells => cells.every(c => /^:?-{2,}:?$/.test(c));
+        let headerCells = parsedRows[0];
+        let bodyRows = parsedRows.slice(1);
+        if (isSeparatorRow(bodyRows[0])) {
+            bodyRows = bodyRows.slice(1);
+        }
+
+        let html = '<div class="my-2 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700/80"><table class="min-w-full text-[11px] text-left border-collapse">';
+        html += '<thead class="bg-slate-100 dark:bg-slate-800/90 text-slate-900 dark:text-cyan-300 font-bold border-b border-slate-200 dark:border-slate-700"><tr>';
+        headerCells.forEach(cell => {
+            html += `<th class="px-2.5 py-1.5 whitespace-nowrap">${formatMarkdownBold(escapeHtml(cell))}</th>`;
+        });
+        html += '</tr></thead><tbody class="divide-y divide-slate-200/70 dark:divide-slate-800">';
+        bodyRows.forEach(rCells => {
+            if (isSeparatorRow(rCells)) return;
+            html += '<tr class="bg-white/70 dark:bg-slate-900/40 text-slate-700 dark:text-slate-200">';
+            rCells.forEach(cell => {
+                html += `<td class="px-2.5 py-1.5 align-top">${formatMarkdownBold(escapeHtml(cell))}</td>`;
+            });
+            html += '</tr>';
+        });
+        html += '</tbody></table></div>';
+        return html;
     }
 
     function formatBotText(text) {
@@ -99,18 +176,18 @@
             for (let i = 1; i < parts.length; i += 2) {
                 const title = parts[i].trim();
                 const body = (parts[i + 1] || '').trim();
-                let headerColor = 'text-blue-900 bg-blue-50 border-blue-200';
-                if (title.includes('ALERT') || title.includes('CRITICAL')) headerColor = 'text-red-900 bg-red-50 border-red-200';
-                if (title.includes('RECOMMENDATION')) headerColor = 'text-indigo-900 bg-indigo-50 border-indigo-200';
-                if (title.includes('TREND')) headerColor = 'text-teal-900 bg-teal-50 border-teal-200';
+                let headerColor = 'text-blue-900 bg-blue-50 border-blue-200 dark:text-cyan-200 dark:bg-blue-950/60 dark:border-blue-800';
+                if (title.includes('ALERT') || title.includes('CRITICAL')) headerColor = 'text-red-900 bg-red-50 border-red-200 dark:text-red-200 dark:bg-red-950/60 dark:border-red-800';
+                if (title.includes('RECOMMENDATION')) headerColor = 'text-indigo-900 bg-indigo-50 border-indigo-200 dark:text-indigo-200 dark:bg-indigo-950/60 dark:border-indigo-800';
+                if (title.includes('TREND')) headerColor = 'text-teal-900 bg-teal-50 border-teal-200 dark:text-teal-200 dark:bg-teal-950/60 dark:border-teal-800';
 
                 html += `
-                    <div class="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-xs">
+                    <div class="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden bg-white dark:bg-slate-900/70 shadow-xs">
                         <div class="px-3.5 py-2 font-bold text-[11px] uppercase tracking-wider border-b ${headerColor} flex items-center justify-between">
                             <span>${escapeHtml(title)}</span>
                             <span class="material-symbols-outlined text-[15px] opacity-70">verified</span>
                         </div>
-                        <div class="p-3 text-xs leading-relaxed text-slate-700 whitespace-pre-line font-medium">
+                        <div class="p-3 text-xs leading-relaxed text-slate-700 dark:text-slate-200 whitespace-pre-line font-medium">
                             ${formatMarkdownBold(escapeHtml(body))}
                         </div>
                     </div>
@@ -121,20 +198,54 @@
         }
 
         const lines = text.split('\n');
-        return lines.map(line => {
-            const trimmed = line.trim();
-            if (!trimmed) return '<div class="h-1"></div>';
+        const outBlocks = [];
+        let i = 0;
+        while (i < lines.length) {
+            const trimmed = lines[i].trim();
+            if (!trimmed) {
+                outBlocks.push('<div class="h-1"></div>');
+                i++;
+                continue;
+            }
+            // Detect pipe-delimited Markdown table block
+            if (trimmed.startsWith('|') && trimmed.endsWith('|') && (i + 1) < lines.length && lines[i + 1].trim().startsWith('|')) {
+                const tblLines = [];
+                while (i < lines.length && lines[i].trim().startsWith('|') && lines[i].trim().endsWith('|')) {
+                    tblLines.push(lines[i].trim());
+                    i++;
+                }
+                const tblHtml = renderMarkdownTable(tblLines);
+                if (tblHtml) {
+                    outBlocks.push(tblHtml);
+                    continue;
+                }
+            }
             if (trimmed.startsWith('•') || trimmed.startsWith('-') || (trimmed.startsWith('*') && !trimmed.startsWith('**') && !trimmed.endsWith('*'))) {
-                return `<div class="flex items-start gap-1.5 my-1 text-slate-700">
-                            <span class="text-blue-600 font-bold">•</span>
+                outBlocks.push(`<div class="flex items-start gap-1.5 my-1 text-slate-700 dark:text-slate-200">
+                            <span class="text-blue-600 dark:text-cyan-400 font-bold">•</span>
                             <span>${formatMarkdownBold(escapeHtml(trimmed.substring(1).trim()))}</span>
-                        </div>`;
+                        </div>`);
+                i++;
+                continue;
+            }
+            const numMatch = trimmed.match(/^(\d{1,2})\.\s+(.*)$/);
+            if (numMatch) {
+                outBlocks.push(`<div class="flex items-start gap-1.5 my-1 text-slate-700 dark:text-slate-200">
+                            <span class="text-blue-600 dark:text-cyan-400 font-bold font-mono text-[11px] min-w-[16px]">${escapeHtml(numMatch[1])}.</span>
+                            <span>${formatMarkdownBold(escapeHtml(numMatch[2].trim()))}</span>
+                        </div>`);
+                i++;
+                continue;
             }
             if (trimmed.startsWith('#')) {
-                return `<p class="font-bold text-blue-950 text-sm mt-2 mb-1">${formatMarkdownBold(escapeHtml(trimmed.replace(/^#+\s*/, '')))}</p>`;
+                outBlocks.push(`<p class="font-bold text-blue-950 dark:text-cyan-300 text-sm mt-2 mb-1">${formatMarkdownBold(escapeHtml(trimmed.replace(/^#+\s*/, '')))}</p>`);
+                i++;
+                continue;
             }
-            return `<p class="my-1 text-slate-700">${formatMarkdownBold(escapeHtml(trimmed))}</p>`;
-        }).join('');
+            outBlocks.push(`<p class="my-1 text-slate-700 dark:text-slate-200">${formatMarkdownBold(escapeHtml(trimmed))}</p>`);
+            i++;
+        }
+        return outBlocks.join('');
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -219,7 +330,12 @@
             ragSources.slice(0, 3).forEach(src => {
                 const docTitle = escapeHtml(src.document_title || src.source_file || 'Hospital Clinical Guideline');
                 const sourceFile = escapeHtml(src.source_file || src.source || 'knowledge_base');
-                const pageNum = src.page_number ? `Page ${escapeHtml(src.page_number)}` : 'Section Verified';
+                const locParts = [];
+                if (src.document_version) locParts.push(`v${escapeHtml(src.document_version)}`);
+                if (src.section) locParts.push(escapeHtml(src.section));
+                if (src.page_number) locParts.push(`Page ${escapeHtml(src.page_number)}`);
+                const locLabel = locParts.length > 0 ? locParts.join(' • ') : sourceFile;
+                const orgBadge = src.organization ? `<span class="text-[9px] text-purple-700 dark:text-purple-300 font-medium">${escapeHtml(src.organization)}${src.publication_date ? ' (' + escapeHtml(src.publication_date) + ')' : ''}</span>` : '';
                 const category = escapeHtml((src.category || 'clinical_guideline').replace(/_/g, ' ').toUpperCase());
                 const excerpt = escapeHtml(src.excerpt || '');
                 html += `
@@ -229,11 +345,12 @@
                                 <span class="material-symbols-outlined text-[14px] text-purple-600 dark:text-purple-400">menu_book</span>
                                 ${docTitle}
                             </span>
-                            <div class="flex items-center gap-1.5">
+                            <div class="flex items-center gap-1.5 flex-wrap">
                                 <span class="px-1.5 py-0.5 bg-purple-100 dark:bg-purple-900/60 text-purple-800 dark:text-purple-200 rounded font-bold text-[9px] border border-purple-200/50 dark:border-purple-700/50">${category}</span>
-                                <span class="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded font-mono text-[9px] border border-slate-300 dark:border-slate-700">${sourceFile} • ${pageNum}</span>
+                                <span class="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded font-mono text-[9px] border border-slate-300 dark:border-slate-700">${locLabel}</span>
                             </div>
                         </div>
+                        ${orgBadge ? `<div class="mb-1">${orgBadge}</div>` : ''}
                         ${excerpt ? `<p class="mt-1 text-[11px] text-slate-600 dark:text-slate-400 italic leading-relaxed">"${excerpt}"</p>` : ''}
                     </div>
                 `;
@@ -303,7 +420,77 @@
                 </div>
             `;
         } else {
-            let formattedContent = formatBotText(text);
+            const isErrorBubble = Boolean(data && data.is_error);
+            const isSimulatedBubble = Boolean(data && (data.simulated || data.demo_mode));
+            const isCachedBubble = Boolean(data && data.cached);
+            const isLiveAiBubble = Boolean(data && !isErrorBubble && !isSimulatedBubble && data.response_source === 'openrouter_ai');
+
+            if (isErrorBubble) {
+                const canRetry = data.can_retry !== false && Boolean(lastFailedRequest);
+                const errCategory = escapeHtml(data.error_category || 'provider_unavailable');
+                const retryBtnHtml = canRetry ? `
+                    <div class="mt-2.5 pt-2 border-t border-rose-200/80 dark:border-rose-800/60 flex items-center justify-between gap-2">
+                        <span class="text-[10px] text-rose-600 dark:text-rose-300 font-medium">Your question was preserved for retry.</span>
+                        <button type="button" onclick="retryLastChatRequest()" data-testid="chatbot-retry-btn"
+                            class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-xs flex items-center gap-1 transition-colors cursor-pointer">
+                            <span class="material-symbols-outlined text-[13px]">refresh</span>
+                            <span>Retry</span>
+                        </button>
+                    </div>
+                ` : '';
+
+                row.innerHTML = `
+                    <div class="w-9 h-9 rounded-full bg-rose-600 text-white flex items-center justify-center font-bold text-xs flex-shrink-0 shadow-sm border-2 border-white">
+                        <span class="material-symbols-outlined text-lg">cloud_off</span>
+                    </div>
+                    <div data-testid="chatbot-error-bubble" data-error-category="${errCategory}"
+                         class="p-4 shadow-sm max-w-2xl text-xs leading-relaxed rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-700/70 text-rose-900 dark:text-rose-100 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2 pb-1 border-b border-rose-200/70 dark:border-rose-800/60">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300 flex items-center gap-1">
+                                <span class="material-symbols-outlined text-[14px]">warning</span>
+                                AI Service Unavailable — Not an AI Clinical Response
+                            </span>
+                        </div>
+                        <div class="text-xs font-medium text-rose-900 dark:text-rose-100">
+                            ${formatBotText(text)}
+                        </div>
+                        ${retryBtnHtml}
+                    </div>
+                `;
+                chatMessages.appendChild(row);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+                return;
+            }
+
+            let provenanceBannerHtml = '';
+            if (isSimulatedBubble) {
+                provenanceBannerHtml = `
+                    <div data-testid="chatbot-simulated-badge"
+                         class="mb-2 px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700/70 text-amber-900 dark:text-amber-200 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-[13px]">science</span>
+                        <span>Simulated Demo Response — Not Live AI</span>
+                    </div>
+                `;
+            } else if (isCachedBubble) {
+                provenanceBannerHtml = `
+                    <div data-testid="chatbot-cached-badge"
+                         class="mb-2 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-[13px]">history</span>
+                        <span>Cached Response</span>
+                    </div>
+                `;
+            } else if (isLiveAiBubble) {
+                const mdlBadge = data.actual_model ? ` (${escapeHtml(String(data.actual_model).split('/').pop())})` : '';
+                provenanceBannerHtml = `
+                    <div data-testid="chatbot-live-ai-badge"
+                         class="mb-1.5 flex items-center gap-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
+                        <span class="material-symbols-outlined text-[13px]">verified</span>
+                        <span>Live AI Response${mdlBadge}</span>
+                    </div>
+                `;
+            }
+
+            let formattedContent = provenanceBannerHtml + formatBotText(text);
 
             // Multimodal image display badge/card
             if (data && data.image) {
@@ -627,6 +814,162 @@
         }
     }
 
+    function getAiArchitectureSummaryText(forGeneralMode) {
+        const st = aiConnectionState.status;
+        if (st === 'demo_mode' || aiConnectionState.demo_mode_active) {
+            return forGeneralMode
+                ? 'Simulated Demo Mode — Not Live AI'
+                : 'MySQL EHR + ChromaDB • Simulated Demo Mode';
+        }
+        if (st === 'not_configured') {
+            return forGeneralMode
+                ? 'General Reference • AI Provider Not Configured'
+                : 'MySQL EHR + ChromaDB • AI Not Configured';
+        }
+        if (st === 'auth_failed') {
+            return forGeneralMode
+                ? 'General Reference • AI Auth Failed'
+                : 'MySQL EHR + ChromaDB • AI Auth Failed';
+        }
+        if (st === 'rate_limited') {
+            return forGeneralMode
+                ? 'General Reference • AI Rate-Limited'
+                : 'MySQL EHR + ChromaDB • AI Rate-Limited';
+        }
+        if (st === 'model_unavailable' || st === 'provider_unavailable') {
+            return forGeneralMode
+                ? 'General Reference • AI Temporarily Unavailable'
+                : 'MySQL EHR + ChromaDB • AI Unavailable';
+        }
+        if (st === 'reachable' && aiConnectionState.verified_reachable) {
+            const activeMdl = aiConnectionState.last_working_model || aiConnectionState.primary_model || '';
+            const shortMdl = activeMdl ? String(activeMdl).split('/').pop().replace(':free', '') : 'Live AI';
+            return forGeneralMode
+                ? `General Knowledge • Live AI (${shortMdl})`
+                : `ChromaDB + MySQL EHR • Live AI (${shortMdl})`;
+        }
+        if (st === 'configured_unverified' || aiConnectionState.configured) {
+            return forGeneralMode
+                ? 'General Reference • OpenRouter Configured'
+                : 'ChromaDB + MySQL EHR • OpenRouter Configured';
+        }
+        return forGeneralMode
+            ? 'Standalone Medical Reference • Checking AI...'
+            : 'MySQL EHR + ChromaDB • Checking AI...';
+    }
+
+    function renderAiConnectionPill() {
+        const pill = el('ai-connection-status-pill');
+        if (!pill) return;
+
+        const st = aiConnectionState.status;
+        let icon = 'sync';
+        let label = aiConnectionState.status_label || 'Checking AI...';
+        let cls = 'px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800/80 text-slate-300 border border-slate-700 flex items-center gap-1 cursor-pointer transition-colors';
+
+        if (st === 'reachable' && aiConnectionState.verified_reachable) {
+            icon = 'check_circle';
+            label = 'AI Connected';
+            cls = 'px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950/70 text-emerald-300 border border-emerald-600/60 flex items-center gap-1 cursor-pointer transition-colors';
+        } else if (st === 'configured_unverified') {
+            icon = 'cloud_sync';
+            label = 'AI Configured';
+            cls = 'px-2 py-0.5 rounded text-[10px] font-bold bg-cyan-950/70 text-cyan-300 border border-cyan-700/60 flex items-center gap-1 cursor-pointer transition-colors';
+        } else if (st === 'demo_mode') {
+            icon = 'science';
+            label = 'Simulated Demo';
+            cls = 'px-2 py-0.5 rounded text-[10px] font-bold bg-amber-950/70 text-amber-300 border border-amber-600/60 flex items-center gap-1 cursor-pointer transition-colors';
+        } else if (st === 'not_configured') {
+            icon = 'key_off';
+            label = 'AI Not Configured';
+            cls = 'px-2 py-0.5 rounded text-[10px] font-bold bg-amber-950/70 text-amber-300 border border-amber-700/60 flex items-center gap-1 cursor-pointer transition-colors';
+        } else if (st === 'auth_failed') {
+            icon = 'gpp_bad';
+            label = 'AI Auth Failed';
+            cls = 'px-2 py-0.5 rounded text-[10px] font-bold bg-rose-950/80 text-rose-300 border border-rose-600/70 flex items-center gap-1 cursor-pointer transition-colors';
+        } else if (st === 'rate_limited') {
+            icon = 'hourglass_top';
+            label = 'AI Rate-Limited';
+            cls = 'px-2 py-0.5 rounded text-[10px] font-bold bg-amber-950/80 text-amber-300 border border-amber-600/70 flex items-center gap-1 cursor-pointer transition-colors';
+        } else if (st === 'model_unavailable' || st === 'provider_unavailable') {
+            icon = 'cloud_off';
+            label = 'AI Unavailable';
+            cls = 'px-2 py-0.5 rounded text-[10px] font-bold bg-rose-950/70 text-rose-300 border border-rose-700/60 flex items-center gap-1 cursor-pointer transition-colors';
+        }
+
+        pill.className = cls;
+        pill.dataset.aiStatus = st || 'unknown';
+        pill.innerHTML = `<span class="material-symbols-outlined text-[12px]">${icon}</span><span>${escapeHtml(label)}</span>`;
+    }
+
+    async function fetchAiConnectionStatus(verify = false) {
+        const suffix = verify ? '?verify=true' : '';
+        try {
+            let res;
+            try {
+                res = await fetch(`/chatbot/status${suffix}`, { headers: getAuthHeaders() });
+            } catch (e1) {
+                res = await fetch(`/api/v1/chatbot/status${suffix}`, { headers: getAuthHeaders() });
+            }
+            if (!res || !res.ok) return aiConnectionState;
+            const payload = await res.json();
+            const stObj = payload && (payload.ai_status || (payload.status ? payload : null));
+            if (stObj) {
+                aiConnectionState = Object.assign({}, aiConnectionState, stObj);
+                renderAiConnectionPill();
+                updateModeIndicators();
+            }
+        } catch (err) {
+            // Non-blocking status check
+        }
+        return aiConnectionState;
+    }
+
+    function updateAiStatusFromChatResponse(data, httpStatus) {
+        if (data && typeof data === 'object') {
+            if (data.ai_status) {
+                aiConnectionState.status = data.ai_status;
+            }
+            if (data.ai_status_label) {
+                aiConnectionState.status_label = data.ai_status_label;
+            }
+            if (typeof data.ai_verified_reachable === 'boolean') {
+                aiConnectionState.verified_reachable = data.ai_verified_reachable;
+            }
+            if (data.demo_mode || data.simulated) {
+                aiConnectionState.demo_mode_active = true;
+                aiConnectionState.status = 'demo_mode';
+                aiConnectionState.verified_reachable = false;
+            }
+            if (data.success && data.response_source === 'openrouter_ai' && !data.simulated) {
+                aiConnectionState.status = 'reachable';
+                aiConnectionState.verified_reachable = true;
+                aiConnectionState.configured = true;
+                if (data.actual_model) {
+                    aiConnectionState.last_working_model = data.actual_model;
+                }
+            } else if (!data.success) {
+                const cat = data.error_category || '';
+                if (cat === 'ai_not_configured') {
+                    aiConnectionState.status = 'not_configured';
+                    aiConnectionState.configured = false;
+                    aiConnectionState.verified_reachable = false;
+                } else if (cat === 'auth_error' || httpStatus === 502) {
+                    aiConnectionState.status = 'auth_failed';
+                    aiConnectionState.verified_reachable = false;
+                } else if (cat === 'rate_limited' || httpStatus === 429) {
+                    aiConnectionState.status = 'rate_limited';
+                } else if (cat === 'model_not_found') {
+                    aiConnectionState.status = 'model_unavailable';
+                } else if (httpStatus >= 500) {
+                    aiConnectionState.status = 'provider_unavailable';
+                }
+            }
+        }
+        renderAiConnectionPill();
+        updateModeIndicators();
+    }
+
     function updateModeIndicators() {
         const timeEl = el('bar-telemetry-time');
         const timeDivider = el('bar-time-divider');
@@ -634,9 +977,12 @@
         const chatArchSubtitle = el('chat-arch-subtitle');
         const barArchIndicator = el('bar-architecture-indicator');
 
+        renderAiConnectionPill();
+
         if (chatMode === 'general') {
+            const genArch = getAiArchitectureSummaryText(true);
             if (barArchIndicator) {
-                barArchIndicator.innerHTML = `<span class="material-symbols-outlined text-[13px]">psychology</span> General Knowledge – Gemma 4`;
+                barArchIndicator.innerHTML = `<span class="material-symbols-outlined text-[13px]">psychology</span> ${escapeHtml(genArch)}`;
                 barArchIndicator.className = 'text-[11px] text-purple-300 flex items-center gap-1 font-semibold px-2 py-0.5 rounded bg-purple-950/60 border border-purple-700/60 shadow-xs';
             }
             if (timeEl) timeEl.classList.add('hidden');
@@ -646,11 +992,12 @@
                 modePill.className = 'px-2.5 py-0.5 rounded text-[10px] font-bold bg-purple-900/40 text-purple-300 border border-purple-700/60 flex items-center gap-1';
             }
             if (chatArchSubtitle) {
-                chatArchSubtitle.textContent = 'Standalone Medical Reference • LLM-Only';
+                chatArchSubtitle.textContent = genArch;
             }
         } else {
+            const patArch = getAiArchitectureSummaryText(false);
             if (barArchIndicator) {
-                barArchIndicator.innerHTML = `<span class="material-symbols-outlined text-[13px]">database</span> ChromaDB Knowledge + Gemma 4`;
+                barArchIndicator.innerHTML = `<span class="material-symbols-outlined text-[13px]">database</span> ${escapeHtml(patArch)}`;
                 barArchIndicator.className = 'text-[11px] text-cyan-300 flex items-center gap-1 font-semibold px-2 py-0.5 rounded bg-slate-800/80 border border-slate-700/80 shadow-xs';
             }
             if (timeEl) {
@@ -666,7 +1013,7 @@
                 modePill.className = 'px-2.5 py-0.5 rounded text-[10px] font-bold bg-blue-900/60 text-cyan-300 border border-blue-700/60 flex items-center gap-1';
             }
             if (chatArchSubtitle) {
-                chatArchSubtitle.textContent = 'Clinical Decision Support • Bedside Handover';
+                chatArchSubtitle.textContent = patArch;
             }
         }
     }
@@ -705,7 +1052,7 @@
             if (telemetrySimBtn) telemetrySimBtn.classList.add('hidden');
             if (splitDivider) splitDivider.classList.add('lg:hidden');
             if (welcomeDesc) {
-                welcomeDesc.textContent = 'Hello Clinician. Operating in General Chat (General Knowledge – Gemma 4). Ask general medical, physiological, pharmacological, or clinical scoring questions. Patient EHR records and hospital protocols remain strictly isolated.';
+                welcomeDesc.textContent = 'Hello Clinician. Operating in General Chat (Standalone Medical Knowledge). Ask general medical, physiological, pharmacological, or clinical scoring questions. Patient EHR records and hospital protocols remain strictly isolated.';
             }
 
             if (summaryCol) {
@@ -771,9 +1118,10 @@
             if (syncBtn) syncBtn.disabled = true;
             if (userInputEl) userInputEl.placeholder = 'Ask general medical, physiological, or scoring questions (LLM general knowledge only)...';
 
+            const modeBannerDetail = getAiArchitectureSummaryText(true);
             appendMessage(
                 'bot',
-                '🌐 **Switched to General Healthcare Chat Mode.**\n\nOperating in **General Knowledge – Gemma 4** mode (Zero Patient Data, LLM General Knowledge Only).\n\nYou can query general medical concepts, physiological mechanisms, pharmacology, anatomical questions, and clinical scoring definitions.\n\n*Privacy & Isolation: Individual patient records, telemetry, MySQL patient queries, and ChromaDB clinical protocols are strictly isolated from this mode.*'
+                `🌐 **Switched to General Healthcare Chat Mode.**\n\nMode status: **${escapeHtml(modeBannerDetail)}** (Zero Patient Data).\n\nYou can query general medical concepts, physiological mechanisms, pharmacology, diagnostic lab patterns, and clinical scoring definitions.\n\n*Privacy & Isolation: Individual patient records, telemetry, MySQL patient queries, and ChromaDB clinical protocols are strictly isolated from this mode.*`
             );
         } else {
             if (patientBtn) patientBtn.className = 'px-2.5 py-1 text-xs font-bold rounded-md flex items-center gap-1 transition-all bg-blue-600 text-white shadow-xs cursor-pointer';
@@ -1123,7 +1471,9 @@
                 const payload = {
                     message: cleanMsg,
                     mode: chatMode,
-                    patient_id: chatMode === 'patient' ? activePatientId : null
+                    patient_id: chatMode === 'patient' ? activePatientId : null,
+                    conversation_id: activeConversationId,
+                    conversation_history: getScopedConversationHistory()
                 };
                 if (activeChatImageContext && activeChatImageContext.imageId) {
                     payload.active_image_id = activeChatImageContext.imageId;
@@ -1151,27 +1501,51 @@
             setSendingState(false);
             if (userInput) userInput.focus();
 
+            updateAiStatusFromChatResponse(data, response.status);
+
             if (response.status === 401) {
-                appendMessage('bot', '🔒 **Session Expired or Unauthenticated (401)**: Please sign in again to continue using the Jeevan Setu Clinical Assistant.');
+                appendMessage('bot', '🔒 **Session Expired or Unauthenticated (401)**: Please sign in again to continue using the Jeevan Setu Clinical Assistant.', {
+                    is_error: true,
+                    error_category: 'session_unauthenticated',
+                    can_retry: false
+                });
                 return;
             }
 
             if (response.status === 403) {
-                appendMessage('bot', `⚠️ **Access Forbidden (403)**: ${data.error || 'You are not authorized to perform this clinical action under hospital RBAC policy.'}`);
+                appendMessage('bot', `⚠️ **Access Forbidden (403)**: ${data.error || 'You are not authorized to perform this clinical action under hospital RBAC policy.'}`, {
+                    is_error: true,
+                    error_category: 'rbac_forbidden',
+                    can_retry: false
+                });
                 return;
             }
 
-            if (response.status === 404) {
-                appendMessage('bot', '⚠️ **Patient Record Not Found (404)**: The requested patient record could not be located in Jeevan Setu.');
+            if (response.status === 404 && (!data || data.error_category !== 'model_not_found')) {
+                appendMessage('bot', '⚠️ **Patient Record Not Found (404)**: The requested patient record could not be located in Jeevan Setu.', {
+                    is_error: true,
+                    error_category: 'patient_not_found',
+                    can_retry: false
+                });
                 return;
             }
 
             if (response.status === 429) {
-                appendMessage('bot', '⏳ **Service Busy (429)**: Too many requests. Please wait a moment and try again.');
+                lastFailedRequest = { message: cleanMsg, customVitals, customNotes };
+                if (userInput && !userInput.value && cleanMsg) userInput.value = cleanMsg;
+                const busyMsg = (data && (data.error || data.text))
+                    ? (data.error || data.text)
+                    : '⏳ The AI service is temporarily busy due to rate limits. Please retry shortly.';
+                appendMessage('bot', busyMsg, {
+                    is_error: true,
+                    error_category: (data && data.error_category) || 'rate_limited',
+                    can_retry: true
+                });
                 return;
             }
 
-            if (data.success) {
+            if (data && data.success) {
+                lastFailedRequest = null;
                 // Remove staged attachment only on confirmed successful send
                 if (sendingFile) {
                     removeChatAttachment();
@@ -1190,16 +1564,59 @@
                         selectPatient(authP, false);
                     }
                 }
-                appendMessage('bot', data.text || data.response, data);
+                const replyText = data.text || data.response || '';
+                if (cleanMsg && replyText && !sendingFile) {
+                    pushScopedConversationTurn(cleanMsg, replyText);
+                }
+                appendMessage('bot', replyText, data);
             } else {
-                // Retain staged attachment on failure so clinician can retry
-                appendMessage('bot', data.error || data.text || 'Unable to process your request at this time.');
+                // Preserve image & typed question so clinician does not lose context on retry
+                lastFailedRequest = { message: cleanMsg, customVitals, customNotes };
+                if (sendingFile && data && data.image && data.image_saved) {
+                    removeChatAttachment();
+                    activeChatImageContext = {
+                        imageId: data.image.image_id || data.image.patient_image_id,
+                        title: data.image.title,
+                        url: data.image.image_url
+                    };
+                }
+                if (userInput && !userInput.value && cleanMsg) {
+                    userInput.value = cleanMsg;
+                }
+                appendMessage(
+                    'bot',
+                    (data && (data.error || data.text)) || 'Dr. Setu AI could not complete your request right now. Please check AI provider configuration or retry.',
+                    {
+                        is_error: true,
+                        error_category: (data && data.error_category) || 'provider_unavailable',
+                        can_retry: true
+                    }
+                );
             }
         } catch (err) {
             setSendingState(false);
-            if (userInput) userInput.focus();
+            lastFailedRequest = { message: cleanMsg, customVitals, customNotes };
+            if (userInput) {
+                if (!userInput.value && cleanMsg) userInput.value = cleanMsg;
+                userInput.focus();
+            }
             // Retain staged attachment on network failure
-            appendMessage('bot', '⚠️ **Network Connection Error**: Unable to reach the Jeevan Setu chatbot service. Please verify your connection.');
+            appendMessage('bot', '⚠️ **Network Connection Error**: Unable to reach the Jeevan Setu chatbot service. Please verify your connection and retry.', {
+                is_error: true,
+                error_category: 'network_error',
+                can_retry: true
+            });
+        }
+    }
+
+    function retryLastChatRequest() {
+        if (isSending) return;
+        const userInput = el('user-input');
+        if (lastFailedRequest && (lastFailedRequest.message || lastFailedRequest.customVitals || stagedImageFile)) {
+            const req = lastFailedRequest;
+            sendMessage(req.message || (userInput ? userInput.value : ''), req.customVitals || null, req.customNotes || null);
+        } else if (userInput && userInput.value.trim()) {
+            sendMessage(userInput.value.trim());
         }
     }
 
@@ -1573,9 +1990,13 @@
         loadAuthorizedPatients();
         renderQuickActions();
         updateModeIndicators();
+        fetchAiConnectionStatus(false);
     }
 
     // Expose public functions to window for HTML onclick handlers
+    window.fetchAiConnectionStatus = fetchAiConnectionStatus;
+    window.getAiConnectionState = () => Object.assign({}, aiConnectionState);
+    window.retryLastChatRequest = retryLastChatRequest;
     window.togglePatientDropdown = togglePatientDropdown;
     window.openPatientDropdown = openPatientDropdown;
     window.closePatientDropdown = closePatientDropdown;
@@ -1603,6 +2024,92 @@
     window.syncLiveVitals = syncLiveVitals;
     window.sendQuickAction = sendQuickAction;
     window.confirmShowSummary = confirmShowSummary;
+    async function startNewChat() {
+        if (isStartingNewChat || isSending) return;
+        isStartingNewChat = true;
+
+        const newChatBtn = el('new-chat-btn');
+        const originalHtml = newChatBtn ? newChatBtn.innerHTML : '';
+        if (newChatBtn) {
+            newChatBtn.disabled = true;
+            newChatBtn.innerHTML = `<span class="material-symbols-outlined text-[13px] animate-spin">sync</span><span>Starting...</span>`;
+        }
+
+        try {
+            // Reset only current active thread state (never deletes saved DB conversations or patient data)
+            const scopeKey = getHistoryScopeKey();
+            clientConversationHistory[scopeKey] = [];
+            activeChatImageContext = null;
+            lastFailedRequest = null;
+            if (typeof removeChatAttachment === 'function') {
+                removeChatAttachment();
+            }
+
+            let newConvId = null;
+            const reqBody = {
+                mode: chatMode,
+                patient_id: chatMode === 'patient' ? activePatientId : null
+            };
+            try {
+                let res = await fetch('/chatbot/new-chat', {
+                    method: 'POST',
+                    headers: getAuthHeaders(true),
+                    body: JSON.stringify(reqBody)
+                });
+                if (!res.ok && res.status === 404) {
+                    res = await fetch('/api/v1/chatbot/new-chat', {
+                        method: 'POST',
+                        headers: getAuthHeaders(true),
+                        body: JSON.stringify(reqBody)
+                    });
+                }
+                const json = await res.json().catch(() => ({}));
+                if (res.ok && json.conversation_id) {
+                    newConvId = json.conversation_id;
+                }
+            } catch (e) {
+                // Fallback to client-generated thread ID if network is temporarily unavailable
+            }
+
+            activeConversationId = newConvId || generateClientConversationId();
+
+            const chatBox = el('chat-messages');
+            if (chatBox) {
+                chatBox.innerHTML = '';
+            }
+
+            if (chatMode === 'general') {
+                appendMessage(
+                    'bot',
+                    `✨ **Started New General Chat Thread.**\n\nPrevious conversation context has been cleared. Ask any general medical, physiological, pharmacological, or clinical scoring question (patient EHR records remain strictly isolated).`
+                );
+            } else if (activePatientData) {
+                const pName = escapeHtml(activePatientData.name || 'Selected Patient');
+                const pCode = escapeHtml(activePatientData.patient_code || '');
+                appendMessage(
+                    'bot',
+                    `✨ **Started New Patient Chat Thread** for **${pName}**${pCode ? ` (${pCode})` : ''}.\n\nPrevious conversation messages have been cleared while keeping this patient's verified clinical context active.`
+                );
+            } else {
+                appendMessage(
+                    'bot',
+                    `✨ **Started New Patient Chat Thread.**\n\nSelect a patient from the selector above to begin a fresh clinical handover conversation.`
+                );
+            }
+
+            const userInputEl = el('user-input');
+            if (userInputEl) userInputEl.focus();
+        } finally {
+            isStartingNewChat = false;
+            if (newChatBtn) {
+                newChatBtn.disabled = false;
+                newChatBtn.innerHTML = originalHtml || `<span class="material-symbols-outlined text-[13px]">add_comment</span><span>New Chat</span>`;
+            }
+        }
+    }
+
+    window.startNewChat = startNewChat;
+    window.getActiveConversationId = () => activeConversationId;
     window.loadConversationHistory = loadConversationHistory;
     window.initJeevanSetuRagChatbot = initJeevanSetuRagChatbot;
 

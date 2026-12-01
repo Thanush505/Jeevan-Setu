@@ -576,13 +576,19 @@
                 <option value="">Loading available doctors...</option>
               </select>
             </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Assigned Nurse <span
-                  class="text-rose-400">*</span></label>
-              <select id="admit-nurse-select" required
-                class="w-full px-3 py-2 bg-[#070e1b] rounded-lg border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500">
-                <option value="">Loading available nurses...</option>
-              </select>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Assigned Nurses <span
+                  class="text-rose-400">*</span> <span class="text-[11px] font-normal text-slate-400">(Select one or
+                  more)</span></label>
+              <div id="admit-nurse-multiselect" class="rounded-lg border border-slate-700 bg-[#070e1b] p-2.5 space-y-2">
+                <div class="flex flex-wrap gap-1.5 min-h-[24px]" data-role="chips"></div>
+                <input type="text" data-role="search" placeholder="Search nurses by name, ward, shift..."
+                  class="w-full px-2.5 py-1.5 bg-[#0b1324] rounded border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-500" />
+                <div data-role="list"
+                  class="max-h-36 overflow-y-auto divide-y divide-slate-800/80 rounded border border-slate-800 bg-[#0b1324]">
+                  <div class="p-2 text-xs text-slate-400">Loading available nurses...</div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -714,10 +720,24 @@
             <select id="edit-doctor-select"
               class="w-full px-3 py-2 bg-[#070e1b] rounded-lg border border-slate-700 text-sm text-white focus:border-cyan-500 focus:outline-none"></select>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">Assigned Nurse</label>
-            <select id="edit-nurse-select"
-              class="w-full px-3 py-2 bg-[#070e1b] rounded-lg border border-slate-700 text-sm text-white focus:border-cyan-500 focus:outline-none"></select>
+          <div class="sm:col-span-2">
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-semibold text-slate-300">Assigned Nurses <span
+                  class="text-[11px] font-normal text-slate-400">(Multi-nurse care team)</span></label>
+              <button type="button" id="btn-edit-add-nurses"
+                class="hidden px-2.5 py-1 rounded-md bg-cyan-600/20 border border-cyan-500/40 text-cyan-300 hover:bg-cyan-600/30 text-[11px] font-semibold cursor-pointer">
+                + Add Selected Without Saving
+              </button>
+            </div>
+            <div id="edit-nurse-multiselect" class="rounded-lg border border-slate-700 bg-[#070e1b] p-2.5 space-y-2">
+              <div class="flex flex-wrap gap-1.5 min-h-[26px]" data-role="chips"></div>
+              <input type="text" data-role="search" placeholder="Search nurses by name, ward, shift..."
+                class="w-full px-2.5 py-1.5 bg-[#0b1324] rounded border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-500" />
+              <div data-role="list"
+                class="max-h-40 overflow-y-auto divide-y divide-slate-800/80 rounded border border-slate-800 bg-[#0b1324]">
+                <div class="p-2 text-xs text-slate-400">Loading nurses...</div>
+              </div>
+            </div>
           </div>
         </div>
       </form>
@@ -1106,7 +1126,21 @@
             </td>
             <td data-col="Bed" class="py-3 px-3 font-mono text-xs text-slate-200 whitespace-nowrap">${p.bed_number ? escapeHtml(p.bed_number) : '<span class="text-amber-400">Unassigned</span>'}</td>
             <td data-col="Doctor" class="py-3 px-3 text-slate-300 whitespace-nowrap">${escapeHtml(p.doctor_name || 'Unassigned')}</td>
-            <td data-col="Nurse" class="py-3 px-3 text-slate-300 whitespace-nowrap">${escapeHtml(p.nurse_name || 'Unassigned')}</td>
+            <td data-col="Nurse" class="py-3 px-3 text-slate-300">
+              ${(() => {
+              const nurses = Array.isArray(p.assigned_nurses) && p.assigned_nurses.length
+                ? p.assigned_nurses
+                : (p.nurse_name ? [{ full_name: p.nurse_name }] : []);
+              if (!nurses.length) return '<span class="text-slate-400 text-xs">Unassigned</span>';
+              const shown = nurses.slice(0, 2).map(n =>
+                `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-cyan-950/60 text-cyan-200 border border-cyan-700/40 whitespace-nowrap">${escapeHtml(n.full_name)}</span>`
+              ).join(' ');
+              const extra = nurses.length > 2
+                ? ` <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700" title="${escapeHtml(nurses.slice(2).map(n => n.full_name).join(', '))}">+${nurses.length - 2}</span>`
+                : '';
+              return `<div class="flex flex-wrap items-center gap-1 max-w-[220px]">${shown}${extra}</div>`;
+            })()}
+            </td>
             <td data-col="Admitted" class="py-3 px-3 text-slate-400 text-xs whitespace-nowrap">${escapeHtml(admissionDate)}</td>
             <td data-col="Clinical Status" class="py-3 px-3 whitespace-nowrap">
               <span class="inline-flex items-center px-2.5 py-0.5 rounded-full border text-[10px] font-bold uppercase ${badgeCls}">${statusLabel}</span>
@@ -1167,7 +1201,7 @@
           p.patient_code || `P${p.patient_id}`,
           p.name, p.age ?? '', p.gender || '', p.diagnosis || '',
           p.ward_type || '', p.bed_number || 'Unassigned',
-          p.doctor_name || 'Unassigned', p.nurse_name || 'Unassigned',
+          p.doctor_name || 'Unassigned', p.assigned_nurse_names || p.nurse_name || 'Unassigned',
           p.admission_date || '', p.status || '', p.ews_score ?? 0, p.condition || ''
         ].map(escCsv).join(','));
       });
@@ -1355,7 +1389,175 @@
     const editWardSel = document.getElementById('edit-ward-select');
     const editBedSel = document.getElementById('edit-bed-select');
     const editDocSel = document.getElementById('edit-doctor-select');
-    const editNurseSel = document.getElementById('edit-nurse-select');
+
+    function createNurseMultiSelect(containerEl, opts = {}) {
+      if (!containerEl) return null;
+      const chipsEl = containerEl.querySelector('[data-role="chips"]');
+      const searchEl = containerEl.querySelector('[data-role="search"]');
+      const listEl = containerEl.querySelector('[data-role="list"]');
+      let allNurses = [];
+      let selectedIds = new Set();
+      let persistedMap = new Map(); // user_id -> { active_med_count }
+
+      function renderChips() {
+        if (!chipsEl) return;
+        const selected = Array.from(selectedIds).map(id => allNurses.find(n => Number(n.user_id) === Number(id)) || persistedMap.get(Number(id))).filter(Boolean);
+        if (!selected.length) {
+          chipsEl.innerHTML = '<span class="text-[11px] text-slate-400">No nurses selected yet</span>';
+          return;
+        }
+        chipsEl.innerHTML = selected.map(n => {
+          const nid = Number(n.user_id);
+          const meta = persistedMap.get(nid);
+          const medBadge = meta && meta.active_med_count > 0
+            ? `<span class="ml-1 px-1 rounded bg-amber-500/20 text-amber-300 text-[10px]" title="${meta.active_med_count} active medication order(s)">${meta.active_med_count} med</span>`
+            : '';
+          return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-cyan-950/80 text-cyan-200 border border-cyan-600/50">
+            ${escapeHtml(n.full_name || ('Nurse #' + nid))}${medBadge}
+            <button type="button" data-remove-nid="${nid}" class="ml-0.5 text-cyan-300 hover:text-rose-300 font-bold cursor-pointer" title="Remove nurse">&times;</button>
+          </span>`;
+        }).join('');
+        chipsEl.querySelectorAll('[data-remove-nid]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const nid = Number(btn.dataset.removeNid);
+            if (typeof opts.onRemove === 'function' && persistedMap.has(nid)) {
+              const ok = await opts.onRemove(nid, persistedMap.get(nid));
+              if (!ok) return;
+              persistedMap.delete(nid);
+            }
+            selectedIds.delete(nid);
+            render();
+            if (typeof opts.onChange === 'function') opts.onChange(getSelectedIds());
+          });
+        });
+      }
+
+      function renderList() {
+        if (!listEl) return;
+        const q = (searchEl?.value || '').trim().toLowerCase();
+        const filtered = allNurses.filter(n => {
+          if (!q) return true;
+          const hay = `${n.full_name || ''} ${n.ward_assignment || ''} ${n.shift || ''} ${n.availability || ''}`.toLowerCase();
+          return hay.includes(q);
+        });
+        if (!filtered.length) {
+          listEl.innerHTML = '<div class="p-2.5 text-xs text-slate-400">No matching nurses found.</div>';
+          return;
+        }
+        listEl.innerHTML = filtered.map(n => {
+          const nid = Number(n.user_id);
+          const checked = selectedIds.has(nid) ? 'checked' : '';
+          const avail = n.availability || 'Available';
+          const availCls = avail.toLowerCase().includes('off') || avail.toLowerCase().includes('leave')
+            ? 'text-amber-300' : 'text-emerald-300';
+          return `<label class="flex items-center justify-between gap-2 px-2.5 py-2 hover:bg-slate-800/60 cursor-pointer text-xs">
+            <span class="flex items-center gap-2 min-w-0">
+              <input type="checkbox" class="rounded border-slate-600 bg-slate-900 text-cyan-500" data-pick-nid="${nid}" ${checked} />
+              <span class="font-medium text-slate-100 truncate">${escapeHtml(n.full_name)}</span>
+              <span class="text-[11px] text-slate-400 truncate">${escapeHtml(n.ward_assignment || 'General')}${n.shift ? ' • ' + escapeHtml(n.shift) : ''}</span>
+            </span>
+            <span class="flex items-center gap-2 shrink-0 text-[11px]">
+              <span class="${availCls}">${escapeHtml(avail)}</span>
+              <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${n.workload ?? 0} pts</span>
+            </span>
+          </label>`;
+        }).join('');
+        listEl.querySelectorAll('[data-pick-nid]').forEach(cb => {
+          cb.addEventListener('change', async () => {
+            const nid = Number(cb.dataset.pickNid);
+            if (cb.checked) {
+              selectedIds.add(nid);
+            } else {
+              if (typeof opts.onRemove === 'function' && persistedMap.has(nid)) {
+                const ok = await opts.onRemove(nid, persistedMap.get(nid));
+                if (!ok) { cb.checked = true; return; }
+                persistedMap.delete(nid);
+              }
+              selectedIds.delete(nid);
+            }
+            renderChips();
+            if (typeof opts.onChange === 'function') opts.onChange(getSelectedIds());
+          });
+        });
+      }
+
+      function render() { renderChips(); renderList(); }
+      searchEl?.addEventListener('input', renderList);
+
+      function getSelectedIds() { return Array.from(selectedIds); }
+      return {
+        setData(nurses, initialIds = [], persisted = []) {
+          allNurses = Array.isArray(nurses) ? nurses : [];
+          selectedIds = new Set((initialIds || []).map(Number).filter(Boolean));
+          persistedMap = new Map((persisted || []).map(n => [Number(n.user_id), n]));
+          if (searchEl) searchEl.value = '';
+          render();
+        },
+        getSelectedIds,
+        getPersistedIds() { return Array.from(persistedMap.keys()); }
+      };
+    }
+
+    const editNurseMulti = createNurseMultiSelect(document.getElementById('edit-nurse-multiselect'), {
+      onRemove: async (nid, meta) => {
+        const pid = document.getElementById('edit-patient-id').value;
+        if (!pid) return true;
+        try {
+          const headers = await getAuthHeadersAsync();
+          let res = await fetch(`${PATIENT_API}/${pid}/nurses/${nid}`, { method: 'DELETE', headers });
+          let json = await res.json();
+          if (res.status === 409 && json.requires_confirmation) {
+            const ok = confirm(`${meta?.full_name || 'This nurse'} has ${json.active_med_count} active medication order(s) for this patient. Removing them will also unassign them from those medication orders. Continue?`);
+            if (!ok) return false;
+            res = await fetch(`${PATIENT_API}/${pid}/nurses/${nid}?confirm=true`, { method: 'DELETE', headers });
+            json = await res.json();
+          }
+          if (!res.ok || !json.success) {
+            showToast(json.error || 'Failed to remove nurse', 'error');
+            return false;
+          }
+          showToast('Nurse removed from patient care team.', 'success');
+          refreshAdminPatients();
+          loadStaffAndWardOptions();
+          return true;
+        } catch (err) {
+          showToast(err.message || 'Failed to remove nurse', 'error');
+          return false;
+        }
+      },
+      onChange: (ids) => {
+        const addBtn = document.getElementById('btn-edit-add-nurses');
+        if (!addBtn) return;
+        const persisted = new Set(editNurseMulti.getPersistedIds());
+        const hasNew = ids.some(id => !persisted.has(id));
+        addBtn.classList.toggle('hidden', !hasNew);
+      }
+    });
+
+    document.getElementById('btn-edit-add-nurses')?.addEventListener('click', async () => {
+      const pid = document.getElementById('edit-patient-id').value;
+      const persisted = new Set(editNurseMulti.getPersistedIds());
+      const newIds = editNurseMulti.getSelectedIds().filter(id => !persisted.has(id));
+      if (!pid || !newIds.length) return;
+      try {
+        const res = await fetch(`${PATIENT_API}/${pid}/nurses`, {
+          method: 'POST',
+          headers: await getAuthHeadersAsync(),
+          body: JSON.stringify({ nurse_ids: newIds })
+        });
+        const json = await res.json();
+        if (!res.ok || !json.success) throw new Error(json.error || 'Failed to add nurses');
+        showToast(`Added ${newIds.length} nurse(s) without removing existing assignments.`, 'success');
+        const current = json.data || [];
+        editNurseMulti.setData(admissionOptionsData?.nurses || [], current.map(n => n.user_id), current);
+        document.getElementById('btn-edit-add-nurses')?.classList.add('hidden');
+        refreshAdminPatients();
+        loadStaffAndWardOptions();
+      } catch (e) {
+        editErrMsg.textContent = e.message;
+        editErrBox.classList.remove('hidden');
+      }
+    });
 
     function closeEditPatientModal() { if (editModal) editModal.classList.add('hidden'); }
     document.getElementById('btn-close-edit-modal')?.addEventListener('click', closeEditPatientModal);
@@ -1387,12 +1589,15 @@
       editErrBox.classList.add('hidden');
       editModal.classList.remove('hidden');
 
-      const [opts, pRes] = await Promise.all([
+      const [opts, pRes, nRes] = await Promise.all([
         loadStaffAndWardOptions(),
-        fetch(`${PATIENT_API}/${patientId}`, { headers: await getAuthHeadersAsync() })
+        fetch(`${PATIENT_API}/${patientId}`, { headers: await getAuthHeadersAsync() }),
+        fetch(`${PATIENT_API}/${patientId}/nurses`, { headers: await getAuthHeadersAsync() }).catch(() => null)
       ]);
       const pJson = await pRes.json();
       const p = pJson.data || pJson;
+      const nJson = nRes && nRes.ok ? await nRes.json() : null;
+      const assignedNurses = (nJson && nJson.data) || p.assigned_nurses || [];
       editModal._currentPatient = p;
 
       document.getElementById('edit-patient-id').value = p.patient_id;
@@ -1423,14 +1628,11 @@
       });
       if (p.assigned_doctor) editDocSel.value = String(p.assigned_doctor);
 
-      editNurseSel.innerHTML = '';
-      (opts?.nurses || []).forEach(n => {
-        const opt = document.createElement('option');
-        opt.value = n.user_id;
-        opt.textContent = `${n.full_name} (${n.workload} pts)`;
-        editNurseSel.appendChild(opt);
-      });
-      if (p.assigned_nurse) editNurseSel.value = String(p.assigned_nurse);
+      const initialNurseIds = assignedNurses.length
+        ? assignedNurses.map(n => n.user_id)
+        : (p.assigned_nurse ? [p.assigned_nurse] : []);
+      editNurseMulti?.setData(opts?.nurses || [], initialNurseIds, assignedNurses);
+      document.getElementById('btn-edit-add-nurses')?.classList.add('hidden');
     }
 
     editWardSel?.addEventListener('change', () => populateEditBeds(editWardSel.value, editModal._currentPatient));
@@ -1438,6 +1640,7 @@
     document.getElementById('btn-submit-edit')?.addEventListener('click', async () => {
       editErrBox.classList.add('hidden');
       const pid = document.getElementById('edit-patient-id').value;
+      const selectedNurseIds = editNurseMulti ? editNurseMulti.getSelectedIds() : [];
       const payload = {
         name: document.getElementById('edit-name').value.trim(),
         patient_code: document.getElementById('edit-uhid').value.trim(),
@@ -1447,7 +1650,8 @@
         ward_id: editWardSel.value ? parseInt(editWardSel.value, 10) : undefined,
         bed_id: editBedSel.value ? parseInt(editBedSel.value, 10) : undefined,
         assigned_doctor: editDocSel.value ? parseInt(editDocSel.value, 10) : undefined,
-        assigned_nurse: editNurseSel.value ? parseInt(editNurseSel.value, 10) : undefined,
+        assigned_nurse: selectedNurseIds.length ? selectedNurseIds[0] : undefined,
+        assigned_nurses: selectedNurseIds,
       };
       if (!payload.name || payload.name.length < 2) {
         editErrMsg.textContent = 'Patient name must be at least 2 characters.';
@@ -1607,7 +1811,7 @@
     const wardSelect = document.getElementById('admit-ward-select');
     const bedSelect = document.getElementById('admit-bed-select');
     const docSelect = document.getElementById('admit-doctor-select');
-    const nurseSelect = document.getElementById('admit-nurse-select');
+    const admitNurseMulti = createNurseMultiSelect(document.getElementById('admit-nurse-multiselect'));
     const uhidDisplay = document.getElementById('admit-uhid-display');
     const datetimeInput = document.getElementById('admit-datetime');
     const successModal = document.getElementById('admit-success-modal');
@@ -1666,13 +1870,7 @@
           docSelect.appendChild(opt);
         });
 
-        nurseSelect.innerHTML = '<option value="">-- Select Available Nurse --</option>';
-        (opts.nurses || []).forEach(n => {
-          const opt = document.createElement('option');
-          opt.value = n.user_id;
-          opt.textContent = `${n.full_name} — ${n.workload} Patient${n.workload === 1 ? '' : 's'}${n.ward_assignment ? ' • ' + n.ward_assignment : ''}`;
-          nurseSelect.appendChild(opt);
-        });
+        admitNurseMulti?.setData(opts.nurses || [], [], []);
 
         const firstAvail = (opts.wards || []).find(w => (w.available_beds || 0) > 0);
         if (firstAvail) { wardSelect.value = firstAvail.ward_id; updateAvailableBeds(firstAvail.ward_id); }
@@ -1697,7 +1895,8 @@
       const wardId = wardSelect.value;
       const bedId = bedSelect.value;
       const doctorId = docSelect.value;
-      const nurseId = nurseSelect.value;
+      const nurseIds = admitNurseMulti ? admitNurseMulti.getSelectedIds() : [];
+      const nurseId = nurseIds[0];
       const attendantName = document.getElementById('admit-attendant-name').value.trim();
       const attendantRel = document.getElementById('admit-attendant-rel').value;
       const attendantContact = document.getElementById('admit-attendant-contact').value.trim();
@@ -1723,7 +1922,9 @@
             patient_code: uhid.startsWith('UHID-') ? uhid : undefined,
             name, age, gender, diagnosis, blood_group: bloodGroup || undefined,
             ward_id: parseInt(wardId, 10), bed_id: parseInt(bedId, 10),
-            assigned_doctor: parseInt(doctorId, 10), assigned_nurse: parseInt(nurseId, 10),
+            assigned_doctor: parseInt(doctorId, 10),
+            assigned_nurse: parseInt(nurseId, 10),
+            assigned_nurses: nurseIds,
             attendant_name: attendantName, attendant_relationship: attendantRel,
             attendant_contact: attendantContact, admission_date: admDateTime || undefined
           })

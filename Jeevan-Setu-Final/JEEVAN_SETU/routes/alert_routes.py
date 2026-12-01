@@ -94,15 +94,17 @@ def get_patient_alerts(patient_id):
         )
         return jsonify({'success': False, 'error': 'Permission denied: Access forbidden. You are not assigned to this patient.'}), 403
 
-    if user_role == 'nurse' and (not patient.get('assigned_nurse') or int(patient.get('assigned_nurse')) != int(user_id)):
-        AuditLog.log(
+    if user_role == 'nurse':
+        from models.patient_nurse_assignment_model import PatientNurseAssignment
+        if not PatientNurseAssignment.is_nurse_assigned(patient_id, user_id):
+            AuditLog.log(
             'UNAUTHORIZED_PATIENT_ALERT_ACCESS_ATTEMPT',
             user_id=user_id,
             entity_type='Patient',
             entity_id=patient_id,
             description=f"Security Alert: Nurse {getattr(user, 'full_name', 'Unknown')} attempted unauthorized access to alerts for Patient #{patient_id}"
-        )
-        return jsonify({'success': False, 'error': 'Permission denied: Access forbidden. You are not assigned to this patient.'}), 403
+            )
+            return jsonify({'success': False, 'error': 'Permission denied: Access forbidden. You are not assigned to this patient.'}), 403
 
     alerts = Alert.get_by_patient(patient_id)
     return jsonify({'success': True, 'data': alerts})
@@ -140,15 +142,17 @@ def acknowledge_alert(alert_id):
         )
         return jsonify({'success': False, 'error': 'Permission denied: Access forbidden. You are not assigned to this patient.'}), 403
 
-    if user_role == 'nurse' and alert.get('assigned_nurse') and int(alert.get('assigned_nurse')) != int(user_id):
-        AuditLog.log(
+    if user_role == 'nurse':
+        from models.patient_nurse_assignment_model import PatientNurseAssignment
+        if not PatientNurseAssignment.is_nurse_assigned(alert.get('patient_id'), user_id):
+            AuditLog.log(
             'UNAUTHORIZED_ALERT_DISMISS_ATTEMPT',
             user_id=user_id,
             entity_type='Alert',
             entity_id=alert_id,
             description=f"Security Alert: Nurse {getattr(user, 'full_name', 'Unknown')} attempted unauthorized dismissal of Alert #{alert_id}"
-        )
-        return jsonify({'success': False, 'error': 'Permission denied: Access forbidden. You are not assigned to this patient.'}), 403
+            )
+            return jsonify({'success': False, 'error': 'Permission denied: Access forbidden. You are not assigned to this patient.'}), 403
 
     already_dismissed = (
         str(alert.get('status') or '').upper() == 'DISMISSED'
@@ -339,15 +343,17 @@ def acknowledge_emergency_alert(alert_id):
         )
         return jsonify({'success': False, 'error': 'Permission denied: Access forbidden. You are not assigned to this patient.'}), 403
 
-    if user_role == 'nurse' and alert.get('assigned_nurse') and int(alert.get('assigned_nurse')) != int(user_id):
-        AuditLog.log(
+    if user_role == 'nurse':
+        from models.patient_nurse_assignment_model import PatientNurseAssignment
+        if not PatientNurseAssignment.is_nurse_assigned(alert.get('patient_id'), user_id):
+            AuditLog.log(
             'UNAUTHORIZED_EMERGENCY_ALERT_ACK_ATTEMPT',
             user_id=user_id,
             entity_type='Alert',
             entity_id=alert_id,
             description=f"Security Alert: Nurse {getattr(user, 'full_name', 'Unknown')} attempted unauthorized acknowledgment of Emergency Alert #{alert_id}"
-        )
-        return jsonify({'success': False, 'error': 'Permission denied: Access forbidden. You are not assigned to this patient.'}), 403
+            )
+            return jsonify({'success': False, 'error': 'Permission denied: Access forbidden. You are not assigned to this patient.'}), 403
 
     Alert.dismiss(alert_id, user_id)
     user_name = getattr(user, 'full_name', f'User #{user_id}')
@@ -415,8 +421,10 @@ def dismiss_transfer_alert():
 
     if user_role == 'doctor' and patient.get('assigned_doctor') and int(patient.get('assigned_doctor')) != int(user_id):
         return jsonify({'success': False, 'error': 'Permission denied: You are not assigned to this patient.'}), 403
-    if user_role == 'nurse' and patient.get('assigned_nurse') and int(patient.get('assigned_nurse')) != int(user_id):
-        return jsonify({'success': False, 'error': 'Permission denied: You are not assigned to this patient.'}), 403
+    if user_role == 'nurse':
+        from models.patient_nurse_assignment_model import PatientNurseAssignment
+        if not PatientNurseAssignment.is_nurse_assigned(patient.get('patient_id'), user_id):
+            return jsonify({'success': False, 'error': 'Permission denied: You are not assigned to this patient.'}), 403
 
     marker_parts = [f"patient:{patient_id}"]
     if transfer_id:
@@ -470,7 +478,9 @@ def get_today_tasks():
 
         patients = Patient.get_all(status='admitted')
         if user_role == 'nurse' and user_id:
-            patients = [p for p in patients if p.get('assigned_nurse') == user_id]
+            from models.patient_nurse_assignment_model import PatientNurseAssignment
+            assigned_pids = PatientNurseAssignment.get_assigned_patient_ids(user_id)
+            patients = [p for p in patients if p.get('assigned_nurse') == user_id or int(p.get('patient_id')) in assigned_pids]
         elif user_role == 'doctor' and user_id:
             patients = [p for p in patients if p.get('assigned_doctor') == user_id]
 

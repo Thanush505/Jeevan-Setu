@@ -45,8 +45,10 @@ def create_app():
     )
 
     # Load configuration
+    from config import validate_production_config
     config = get_config()
     app.config.from_object(config)
+    validate_production_config(app.config)
 
     # Pre-warm database connection pool
     from database.db import db
@@ -143,8 +145,9 @@ def create_app():
         from routes.user_routes import cleanup_expired_auth_tokens
         return cleanup_expired_auth_tokens()
 
-    # Security Middleware & HTTP Headers
-    from utils.security import apply_security_headers
+    # Security Middleware, CSRF Origin Check & HTTP Headers
+    from utils.security import apply_security_headers, enforce_csrf_origin_check
+    app.before_request(enforce_csrf_origin_check)
     app.after_request(apply_security_headers)
 
     # Global QR Scan Redirection Route
@@ -312,22 +315,39 @@ def create_app():
     def dev_mail_preview_page():
         from services.email_service import EmailService
         from utils.decorators import get_current_authenticated_user
+        from utils.security import get_client_ip
 
-        if not EmailService.is_dev_fallback_allowed():
+        if (
+            app.config.get('IS_PRODUCTION')
+            or str(app.config.get('ENV', '')).lower() != 'development'
+            or not app.config.get('DEV_MAIL_FALLBACK_ENABLED', False)
+            or not EmailService.is_dev_fallback_allowed()
+        ):
             return {'success': False, 'error': 'Resource not found'}, 404
 
-        remote_ip = (request.remote_addr or '').strip()
+        remote_ip = get_client_ip(request)
         is_loopback = remote_ip in ('127.0.0.1', '::1', 'localhost')
-        user = get_current_authenticated_user()
-        is_admin = bool(user and str(getattr(user, 'role', '')).lower() == 'admin')
-
-        if not is_loopback and not is_admin:
+        if not is_loopback:
             return {
                 'success': False,
-                'error': 'Development email preview is restricted to localhost or authenticated Administrators.'
+                'error': 'Development email preview is restricted to localhost.'
             }, 403
 
-        previews = EmailService.get_dev_mail_previews(limit=5)
+        user = get_current_authenticated_user()
+        if not user or not getattr(user, 'is_authenticated', False):
+            return {
+                'success': False,
+                'error': 'Authentication required. Administrator login is required to access development email preview.'
+            }, 401
+
+        is_admin = (str(getattr(user, 'role', '')).lower() == 'admin' or getattr(user, 'role_id', None) == 1)
+        if not is_admin:
+            return {
+                'success': False,
+                'error': 'Administrator role required to access development email preview.'
+            }, 403
+
+        previews = EmailService.get_dev_mail_previews(limit=5, redact_sensitive=True)
         return render_template('Login/Dev_mail_preview.html', previews=previews)
 
     @app.route('/Developer/Telemetry_Simulator/')
@@ -351,7 +371,7 @@ def create_app():
 
     @app.route('/attendant-portal')
     def attendant_home():
-        return render_template('Attendant/attendant_login_mobile_revised/attendant_login_mobile_revised.html')
+        return redirect('/Attendant/attendant_access.html', code=302)
 
     @app.route('/Nurse/Nurse_my_patients/Nurse_my_patients.html')
     @app.route('/Nurse/Nurse_my_patients')
@@ -530,5 +550,8 @@ if __name__ == '__main__':
                 subprocess.Popen([sys.executable, gateway_script], creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
                 app.logger.info('Launched HTTPS Camera Gateway child process on port 5443')
 
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    host = app.config.get('HOST', '0.0.0.0')
+    port = int(app.config.get('PORT', 5000))
+    debug_enabled = bool(app.config.get('DEBUG', False)) and not bool(app.config.get('IS_PRODUCTION', False))
+    app.run(host=host, port=port, debug=debug_enabled)
 

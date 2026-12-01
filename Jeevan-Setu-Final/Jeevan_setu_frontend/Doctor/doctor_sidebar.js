@@ -1254,6 +1254,7 @@
     setVal(['#full-name', '#fullName', 'input[name="full_name"]', 'input[name="fullName"]'], formattedName);
     setVal(['#username', 'input[name="username"]'], user.username || '');
     setVal(['#email', 'input[name="email"]'], email);
+    setVal(['#phone-number', '#phone', 'input[name="phone_number"]', 'input[name="phone"]'], user.phone_number || user.contact_number || '');
     setVal(['#role', 'input[name="role"]'], 'Attending Doctor / Intensivist');
     setVal(['#staff-id', '#doctor-id', '#doctorId', 'input[name="staff_id"]', 'input[name="doctor_id"]'], docCode);
     setVal(['#department', 'input[name="department"]'], user.department || 'ICU / Critical Care');
@@ -1266,7 +1267,7 @@
       el.textContent = formattedName;
     });
     document.querySelectorAll('#settings-profile-role, .settings-user-role').forEach(el => {
-      el.textContent = `${specialization} | ${docCode}`;
+      el.textContent = `${specialization} • ${license ? `Medical License: ${license}` : docCode}`;
     });
   }
 

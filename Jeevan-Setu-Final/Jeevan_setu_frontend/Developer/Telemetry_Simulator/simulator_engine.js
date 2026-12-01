@@ -73,6 +73,8 @@
 
     getAuthHeaders() {
       const token = (
+        localStorage.getItem('jeevan_setu_admin_token') ||
+        sessionStorage.getItem('jeevan_setu_admin_token') ||
         localStorage.getItem('jeevan_setu_token') ||
         localStorage.getItem('auth_token') ||
         sessionStorage.getItem('jeevan_setu_token') ||
@@ -472,8 +474,8 @@
         const json = await res.json();
         if (!res.ok || !json.success) {
           p._lastStartError = json.error || `HTTP ${res.status}`;
-          if (res.status === 401 || res.status === 403) {
-            if (this.onAlert) this.onAlert(json.error || 'Authorization required to start simulation.');
+          if (!res.ok) {
+            if (this.onAlert) this.onAlert(json.error || `Unable to start simulation (HTTP ${res.status}).`);
           }
           return false;
         }
