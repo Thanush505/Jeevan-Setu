@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 194" role="img" aria-label="roadmap-timeline.svg">
+  <defs>
+    <linearGradient id="grad-hero-border" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#C084FC"/>
+    </linearGradient>
+    <linearGradient id="grad-horiz" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#C084FC"/>
+    </linearGradient>
+    <linearGradient id="grad-fade-line" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#090D1A" stop-opacity="0"/>
+      <stop offset="15%" stop-color="#1E2942" stop-opacity="0.9"/>
+      <stop offset="40%" stop-color="#38BDF8" stop-opacity="0.85"/>
+      <stop offset="50%" stop-color="#6366F1" stop-opacity="1"/>
+      <stop offset="60%" stop-color="#C084FC" stop-opacity="0.85"/>
+      <stop offset="85%" stop-color="#1E2942" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#090D1A" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glow-cyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-indigo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-purple" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#A855F7" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#A855F7" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-emerald" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="icon-glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="3.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <pattern id="dot-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <circle cx="16" cy="16" r="1" fill="#334155" opacity="0.24"/>
+    </pattern>
+    <clipPath id="outer-clip">
+      <rect x="8" y="8" width="1184" height="178" rx="20"/>
+    </clipPath>
+  </defs>
+  <rect x="8" y="8" width="1184" height="178" rx="20" fill="#090D1A"/>
+  <g clip-path="url(#outer-clip)">
+    <circle cx="168" cy="29" r="288" fill="url(#glow-cyan)"/>
+    <circle cx="1032" cy="164" r="288" fill="url(#glow-purple)"/>
+  </g>
+  <rect x="8" y="8" width="1184" height="178" rx="20" fill="none" stroke="#1C2640" stroke-width="1.2"/>
+  <rect x="43" y="24" width="330" height="146" rx="15" fill="#0F1629" stroke="#212E4D" stroke-width="1.1"/>
+  <g transform="translate(63.0,44.0) scale(0.8333)" fill="none" stroke="#34D399" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></g>
+  <text x="91" y="58" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#34D399" letter-spacing="1.0">PHASE 01 · COMPLETE</text>
+  <text x="63" y="92" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#F8FAFC">Implemented</text>
+  <text x="63" y="116" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#94A3B8">43 UI views, 40 tables, M:N, RAG, 22 tests</text>
+  <rect x="63.0" y="134.0" width="208.0" height="26.0" rx="13.0" fill="#141F38" stroke="#2A3E63" stroke-width="1"/>
+  <circle cx="79.0" cy="147.0" r="7.0" fill="#34D399" opacity="0.22"/>
+  <circle cx="79.0" cy="147.0" r="3.2" fill="#34D399"/>
+  <text x="91.0" y="150.8" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#F8FAFC">Verified in Codebase</text>
+  <g>
+    <line x1="373.0" y1="97.0" x2="429.0" y2="97.0" stroke="#2B3B5E" stroke-width="1.6" stroke-dasharray="5 6"/>
+    <circle cx="407.7" cy="97.0" r="8" fill="#34D399" opacity="0.22"/>
+    <circle cx="407.7" cy="97.0" r="3.6" fill="#34D399"/>
+    <polygon points="435.0,97.0 428.0,92.8 428.0,101.2" fill="#38BDF8"/>
+  </g>
+  <rect x="435" y="24" width="330" height="146" rx="15" fill="#10182E" stroke="url(#grad-hero-border)" stroke-width="1.9"/>
+  <g transform="translate(455.0,44.0) scale(0.8333)" fill="none" stroke="#38BDF8" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" filter="url(#icon-glow)"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></g>
+  <text x="483" y="58" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#38BDF8" letter-spacing="1.0">PHASE 02 · ACTIVE</text>
+  <text x="455" y="92" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#F8FAFC">Hardening</text>
+  <text x="455" y="116" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#94A3B8">Shared RL, CSP, APScheduler, LICENSE</text>
+  <rect x="455.0" y="134.0" width="208.0" height="26.0" rx="13.0" fill="#141F38" stroke="#2A3E63" stroke-width="1"/>
+  <circle cx="471.0" cy="147.0" r="7.0" fill="#38BDF8" opacity="0.22"/>
+  <circle cx="471.0" cy="147.0" r="3.2" fill="#38BDF8"/>
+  <text x="483.0" y="150.8" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#F8FAFC">Partially Wired / Next</text>
+  <g>
+    <line x1="765.0" y1="97.0" x2="821.0" y2="97.0" stroke="#2B3B5E" stroke-width="1.6" stroke-dasharray="5 6"/>
+    <circle cx="799.7" cy="97.0" r="8" fill="#38BDF8" opacity="0.22"/>
+    <circle cx="799.7" cy="97.0" r="3.6" fill="#38BDF8"/>
+    <polygon points="827.0,97.0 820.0,92.8 820.0,101.2" fill="#C084FC"/>
+  </g>
+  <rect x="827" y="24" width="330" height="146" rx="15" fill="#0F1629" stroke="#212E4D" stroke-width="1.1"/>
+  <g transform="translate(847.0,44.0) scale(0.8333)" fill="none" stroke="#C084FC" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></g>
+  <text x="875" y="58" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#C084FC" letter-spacing="1.0">PHASE 03 · PLANNED</text>
+  <text x="847" y="92" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#F8FAFC">Future Vision</text>
+  <text x="847" y="116" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#94A3B8">Backend TOTP 2FA, SSE, HL7 FHIR, NEWS2</text>
+  <rect x="847.0" y="134.0" width="208.0" height="26.0" rx="13.0" fill="#141F38" stroke="#2A3E63" stroke-width="1"/>
+  <circle cx="863.0" cy="147.0" r="7.0" fill="#C084FC" opacity="0.22"/>
+  <circle cx="863.0" cy="147.0" r="3.2" fill="#C084FC"/>
+  <text x="875.0" y="150.8" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#F8FAFC">Roadmap Backlog</text>
+</svg>

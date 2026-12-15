@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 194" role="img" aria-label="clinical-monitoring-flow.svg">
+  <defs>
+    <linearGradient id="grad-hero-border" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#C084FC"/>
+    </linearGradient>
+    <linearGradient id="grad-horiz" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#C084FC"/>
+    </linearGradient>
+    <linearGradient id="grad-fade-line" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#090D1A" stop-opacity="0"/>
+      <stop offset="15%" stop-color="#1E2942" stop-opacity="0.9"/>
+      <stop offset="40%" stop-color="#38BDF8" stop-opacity="0.85"/>
+      <stop offset="50%" stop-color="#6366F1" stop-opacity="1"/>
+      <stop offset="60%" stop-color="#C084FC" stop-opacity="0.85"/>
+      <stop offset="85%" stop-color="#1E2942" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#090D1A" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glow-cyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-indigo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-purple" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#A855F7" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#A855F7" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-emerald" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="icon-glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="3.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <pattern id="dot-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <circle cx="16" cy="16" r="1" fill="#334155" opacity="0.24"/>
+    </pattern>
+    <clipPath id="outer-clip">
+      <rect x="8" y="8" width="1184" height="178" rx="20"/>
+    </clipPath>
+  </defs>
+  <rect x="8" y="8" width="1184" height="178" rx="20" fill="#090D1A"/>
+  <g clip-path="url(#outer-clip)">
+    <circle cx="168" cy="29" r="288" fill="url(#glow-cyan)"/>
+    <circle cx="1032" cy="164" r="288" fill="url(#glow-purple)"/>
+  </g>
+  <rect x="8" y="8" width="1184" height="178" rx="20" fill="none" stroke="#1C2640" stroke-width="1.2"/>
+  <rect x="42" y="33" width="192" height="128" rx="14" fill="#0F1629" stroke="#212E4D" stroke-width="1.1"/>
+  <g transform="translate(58.0,51.0) scale(0.7500)" fill="none" stroke="#38BDF8" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></g>
+  <text x="84" y="64" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#38BDF8" letter-spacing="1.0">INPUT</text>
+  <text x="58" y="99" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#F8FAFC">Vitals Ingestion</text>
+  <text x="58" y="123" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#94A3B8">Nurse / CLI API</text>
+  <circle cx="63.0" cy="145.0" r="6.2" fill="#38BDF8" opacity="0.22"/>
+  <circle cx="63.0" cy="145.0" r="2.8" fill="#38BDF8"/>
+  <text x="73" y="149" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" fill="#64748B">Audited Step</text>
+  <g>
+    <line x1="234.0" y1="97.0" x2="267.0" y2="97.0" stroke="#2B3B5E" stroke-width="1.6" stroke-dasharray="5 6"/>
+    <circle cx="255.8" cy="97.0" r="8" fill="#38BDF8" opacity="0.22"/>
+    <circle cx="255.8" cy="97.0" r="3.6" fill="#38BDF8"/>
+    <polygon points="273.0,97.0 266.0,92.8 266.0,101.2" fill="#6366F1"/>
+  </g>
+  <rect x="273" y="33" width="192" height="128" rx="14" fill="#0F1629" stroke="#212E4D" stroke-width="1.1"/>
+  <g transform="translate(289.0,51.0) scale(0.7500)" fill="none" stroke="#3B82F6" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></g>
+  <text x="315" y="64" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#3B82F6" letter-spacing="1.0">SCORE</text>
+  <text x="289" y="99" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#F8FAFC">EWS Engine</text>
+  <text x="289" y="123" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#94A3B8">4 Core Params (0-11)</text>
+  <circle cx="294.0" cy="145.0" r="6.2" fill="#3B82F6" opacity="0.22"/>
+  <circle cx="294.0" cy="145.0" r="2.8" fill="#3B82F6"/>
+  <text x="304" y="149" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" fill="#64748B">Audited Step</text>
+  <g>
+    <line x1="465.0" y1="97.0" x2="498.0" y2="97.0" stroke="#2B3B5E" stroke-width="1.6" stroke-dasharray="5 6"/>
+    <circle cx="486.8" cy="97.0" r="8" fill="#3B82F6" opacity="0.22"/>
+    <circle cx="486.8" cy="97.0" r="3.6" fill="#3B82F6"/>
+    <polygon points="504.0,97.0 497.0,92.8 497.0,101.2" fill="#6366F1"/>
+  </g>
+  <rect x="504" y="33" width="192" height="128" rx="14" fill="#10182E" stroke="url(#grad-hero-border)" stroke-width="1.8"/>
+  <g transform="translate(520.0,51.0) scale(0.7500)" fill="none" stroke="#6366F1" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" filter="url(#icon-glow)"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></g>
+  <text x="546" y="64" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#6366F1" letter-spacing="1.0">EVALUATE</text>
+  <text x="520" y="99" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#F8FAFC">Decision &amp; XAI</text>
+  <text x="520" y="123" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#94A3B8">Unit Rules + Reasons</text>
+  <circle cx="525.0" cy="145.0" r="6.2" fill="#6366F1" opacity="0.22"/>
+  <circle cx="525.0" cy="145.0" r="2.8" fill="#6366F1"/>
+  <text x="535" y="149" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" fill="#64748B">Audited Step</text>
+  <g>
+    <line x1="696.0" y1="97.0" x2="729.0" y2="97.0" stroke="#2B3B5E" stroke-width="1.6" stroke-dasharray="5 6"/>
+    <circle cx="717.8" cy="97.0" r="8" fill="#6366F1" opacity="0.22"/>
+    <circle cx="717.8" cy="97.0" r="3.6" fill="#6366F1"/>
+    <polygon points="735.0,97.0 728.0,92.8 728.0,101.2" fill="#C084FC"/>
+  </g>
+  <rect x="735" y="33" width="192" height="128" rx="14" fill="#0F1629" stroke="#212E4D" stroke-width="1.1"/>
+  <g transform="translate(751.0,51.0) scale(0.7500)" fill="none" stroke="#A855F7" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></g>
+  <text x="777" y="64" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#A855F7" letter-spacing="1.0">PERSIST</text>
+  <text x="751" y="99" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#F8FAFC">Alerts &amp; MySQL</text>
+  <text x="751" y="123" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#94A3B8">Dedup + 5s Sync</text>
+  <circle cx="756.0" cy="145.0" r="6.2" fill="#A855F7" opacity="0.22"/>
+  <circle cx="756.0" cy="145.0" r="2.8" fill="#A855F7"/>
+  <text x="766" y="149" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" fill="#64748B">Audited Step</text>
+  <g>
+    <line x1="927.0" y1="97.0" x2="960.0" y2="97.0" stroke="#2B3B5E" stroke-width="1.6" stroke-dasharray="5 6"/>
+    <circle cx="948.8" cy="97.0" r="8" fill="#A855F7" opacity="0.22"/>
+    <circle cx="948.8" cy="97.0" r="3.6" fill="#A855F7"/>
+    <polygon points="966.0,97.0 959.0,92.8 959.0,101.2" fill="#C084FC"/>
+  </g>
+  <rect x="966" y="33" width="192" height="128" rx="14" fill="#0F1629" stroke="#212E4D" stroke-width="1.1"/>
+  <g transform="translate(982.0,51.0) scale(0.7500)" fill="none" stroke="#34D399" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></g>
+  <text x="1008" y="64" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#34D399" letter-spacing="1.0">SIGN-OFF</text>
+  <text x="982" y="99" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#F8FAFC">Doctor Action</text>
+  <text x="982" y="123" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#94A3B8">Approve / Reject</text>
+  <circle cx="987.0" cy="145.0" r="6.2" fill="#34D399" opacity="0.22"/>
+  <circle cx="987.0" cy="145.0" r="2.8" fill="#34D399"/>
+  <text x="997" y="149" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" fill="#64748B">Clinician Gate</text>
+</svg>

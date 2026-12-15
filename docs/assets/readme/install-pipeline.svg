@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 162" role="img" aria-label="install-pipeline.svg">
+  <defs>
+    <linearGradient id="grad-hero-border" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#C084FC"/>
+    </linearGradient>
+    <linearGradient id="grad-horiz" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#C084FC"/>
+    </linearGradient>
+    <linearGradient id="grad-fade-line" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#090D1A" stop-opacity="0"/>
+      <stop offset="15%" stop-color="#1E2942" stop-opacity="0.9"/>
+      <stop offset="40%" stop-color="#38BDF8" stop-opacity="0.85"/>
+      <stop offset="50%" stop-color="#6366F1" stop-opacity="1"/>
+      <stop offset="60%" stop-color="#C084FC" stop-opacity="0.85"/>
+      <stop offset="85%" stop-color="#1E2942" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#090D1A" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glow-cyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-indigo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-purple" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#A855F7" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#A855F7" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-emerald" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="icon-glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="3.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <pattern id="dot-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <circle cx="16" cy="16" r="1" fill="#334155" opacity="0.24"/>
+    </pattern>
+    <clipPath id="outer-clip">
+      <rect x="8" y="8" width="1184" height="146" rx="20"/>
+    </clipPath>
+  </defs>
+  <rect x="8" y="8" width="1184" height="146" rx="20" fill="#090D1A"/>
+  <g clip-path="url(#outer-clip)">
+    <circle cx="168" cy="24" r="288" fill="url(#glow-cyan)"/>
+    <circle cx="1032" cy="137" r="288" fill="url(#glow-purple)"/>
+  </g>
+  <rect x="8" y="8" width="1184" height="146" rx="20" fill="none" stroke="#1C2640" stroke-width="1.2"/>
+  <rect x="45" y="27" width="160" height="108" rx="13" fill="#0F1629" stroke="#212E4D" stroke-width="1.1"/>
+  <rect x="59" y="41" width="32" height="22" rx="7" fill="#141F38" stroke="#38BDF8" stroke-width="1"/>
+  <text x="75" y="56" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#38BDF8">01</text>
+  <text x="59" y="89" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#F8FAFC">Clone &amp; Venv</text>
+  <text x="59" y="111" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11" fill="#94A3B8">python -m venv</text>
+  <g>
+    <line x1="205.0" y1="81.0" x2="229.0" y2="81.0" stroke="#2B3B5E" stroke-width="1.6" stroke-dasharray="5 6"/>
+    <circle cx="221.8" cy="81.0" r="8" fill="#38BDF8" opacity="0.22"/>
+    <circle cx="221.8" cy="81.0" r="3.6" fill="#38BDF8"/>
+    <polygon points="235.0,81.0 228.0,76.8 228.0,85.2" fill="#3B82F6"/>
+  </g>
+  <rect x="235" y="27" width="160" height="108" rx="13" fill="#0F1629" stroke="#212E4D" stroke-width="1.1"/>
+  <rect x="249" y="41" width="32" height="22" rx="7" fill="#141F38" stroke="#3B82F6" stroke-width="1"/>
+  <text x="265" y="56" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#3B82F6">02</text>
+  <text x="249" y="89" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#F8FAFC">Install Deps</text>
+  <text x="249" y="111" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11" fill="#94A3B8">requirements.txt</text>
+  <g>
+    <line x1="395.0" y1="81.0" x2="419.0" y2="81.0" stroke="#2B3B5E" stroke-width="1.6" stroke-dasharray="5 6"/>
+    <circle cx="411.8" cy="81.0" r="8" fill="#3B82F6" opacity="0.22"/>
+    <circle cx="411.8" cy="81.0" r="3.6" fill="#3B82F6"/>
+    <polygon points="425.0,81.0 418.0,76.8 418.0,85.2" fill="#6366F1"/>
+  </g>
+  <rect x="425" y="27" width="160" height="108" rx="13" fill="#0F1629" stroke="#212E4D" stroke-width="1.1"/>
+  <rect x="439" y="41" width="32" height="22" rx="7" fill="#141F38" stroke="#6366F1" stroke-width="1"/>
+  <text x="455" y="56" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#6366F1">03</text>
+  <text x="439" y="89" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#F8FAFC">Set .env</text>
+  <text x="439" y="111" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11" fill="#94A3B8">DB &amp; API Secrets</text>
+  <g>
+    <line x1="585.0" y1="81.0" x2="609.0" y2="81.0" stroke="#2B3B5E" stroke-width="1.6" stroke-dasharray="5 6"/>
+    <circle cx="601.8" cy="81.0" r="8" fill="#6366F1" opacity="0.22"/>
+    <circle cx="601.8" cy="81.0" r="3.6" fill="#6366F1"/>
+    <polygon points="615.0,81.0 608.0,76.8 608.0,85.2" fill="#A855F7"/>
+  </g>
+  <rect x="615" y="27" width="160" height="108" rx="13" fill="#0F1629" stroke="#212E4D" stroke-width="1.1"/>
+  <rect x="629" y="41" width="32" height="22" rx="7" fill="#141F38" stroke="#A855F7" stroke-width="1"/>
+  <text x="645" y="56" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#A855F7">04</text>
+  <text x="629" y="89" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#F8FAFC">Init Database</text>
+  <text x="629" y="111" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11" fill="#94A3B8">init_db.py + 016</text>
+  <g>
+    <line x1="775.0" y1="81.0" x2="799.0" y2="81.0" stroke="#2B3B5E" stroke-width="1.6" stroke-dasharray="5 6"/>
+    <circle cx="791.8" cy="81.0" r="8" fill="#A855F7" opacity="0.22"/>
+    <circle cx="791.8" cy="81.0" r="3.6" fill="#A855F7"/>
+    <polygon points="805.0,81.0 798.0,76.8 798.0,85.2" fill="#C084FC"/>
+  </g>
+  <rect x="805" y="27" width="160" height="108" rx="13" fill="#0F1629" stroke="#212E4D" stroke-width="1.1"/>
+  <rect x="819" y="41" width="32" height="22" rx="7" fill="#141F38" stroke="#C084FC" stroke-width="1"/>
+  <text x="835" y="56" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#C084FC">05</text>
+  <text x="819" y="89" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#F8FAFC">Launch Server</text>
+  <text x="819" y="111" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11" fill="#94A3B8">python app.py</text>
+  <g>
+    <line x1="965.0" y1="81.0" x2="989.0" y2="81.0" stroke="#2B3B5E" stroke-width="1.6" stroke-dasharray="5 6"/>
+    <circle cx="981.8" cy="81.0" r="8" fill="#C084FC" opacity="0.22"/>
+    <circle cx="981.8" cy="81.0" r="3.6" fill="#C084FC"/>
+    <polygon points="995.0,81.0 988.0,76.8 988.0,85.2" fill="#34D399"/>
+  </g>
+  <rect x="995" y="27" width="160" height="108" rx="13" fill="#10182E" stroke="url(#grad-hero-border)" stroke-width="1.8"/>
+  <rect x="1009" y="41" width="32" height="22" rx="7" fill="#141F38" stroke="#34D399" stroke-width="1"/>
+  <text x="1025" y="56" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#34D399">06</text>
+  <text x="1009" y="89" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#F8FAFC">Access Portal</text>
+  <text x="1009" y="111" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11" fill="#94A3B8">127.0.0.1:5000</text>
+</svg>

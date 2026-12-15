@@ -1,413 +1,609 @@
+<a id="top"></a>
+
 <div align="center">
 
-<img src="Jeevan-Setu-Final/Jeevan_setu_frontend/assets/jeevan_setu_logo.png" alt="Jeevan Setu Logo" width="110" />
-
-# Jeevan Setu
-
-**Clinical Decision Support, ICU/HDU Monitoring & Multi-Role Hospital Workflow Platform**
-
-*Connecting bedside telemetry, deterministic Early Warning Score (EWS) assessment, ICU-to-HDU transfer workflows, multi-nurse & medication allocation, QR-based multilingual attendant updates, and grounded multimodal AI assistance (**Dr. Setu AI**) in a unified clinical web platform.*
+<img src="docs/assets/readme/hero-banner.svg" alt="Jeevan Setu — Clinical Decision Support, ICU/HDU Monitoring & Multi-Role Hospital Workflow Platform" width="100%" />
 
 <p>
-  <img src="https://img.shields.io/badge/Python-3.10%2B%20(3.12%20verified)-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+" />
-  <img src="https://img.shields.io/badge/Flask-3.1.0-000000?style=flat-square&logo=flask&logoColor=white" alt="Flask 3.1.0" />
-  <img src="https://img.shields.io/badge/MySQL-8.0%2B-4479A1?style=flat-square&logo=mysql&logoColor=white" alt="MySQL 8.0+" />
-  <img src="https://img.shields.io/badge/ChromaDB-1.5.9-FF6F00?style=flat-square" alt="ChromaDB 1.5.9" />
-  <img src="https://img.shields.io/badge/OpenRouter-gemma--4--31b--it%3Afree-6366F1?style=flat-square" alt="OpenRouter Single Model" />
-  <img src="https://img.shields.io/badge/License-Not%20Specified-64748B?style=flat-square" alt="License Not Specified" />
+  <img src="https://img.shields.io/badge/Python-3.10%2B%20(3.12%20verified)-0EA5E9?style=flat-square&amp;labelColor=0F1629&amp;logo=python&amp;logoColor=white" alt="Python 3.10+" />
+  <img src="https://img.shields.io/badge/Flask-3.1.0-3B82F6?style=flat-square&amp;labelColor=0F1629&amp;logo=flask&amp;logoColor=white" alt="Flask 3.1.0" />
+  <img src="https://img.shields.io/badge/MySQL-8.0%2B-6366F1?style=flat-square&amp;labelColor=0F1629&amp;logo=mysql&amp;logoColor=white" alt="MySQL 8.0+" />
+  <img src="https://img.shields.io/badge/ChromaDB-1.5.9-8B5CF6?style=flat-square&amp;labelColor=0F1629" alt="ChromaDB 1.5.9" />
+  <img src="https://img.shields.io/badge/OpenRouter-gemma--4--31b--it%3Afree-10B981?style=flat-square&amp;labelColor=0F1629" alt="OpenRouter Single Model" />
+  <img src="https://img.shields.io/badge/License-Not%20Specified-334155?style=flat-square&amp;labelColor=0F1629" alt="License Not Specified" />
 </p>
 
 <p>
   <a href="#project-overview">Overview</a> &bull;
   <a href="#key-features">Features</a> &bull;
+  <a href="#technology-stack">Tech Stack</a> &bull;
   <a href="#system-architecture">Architecture</a> &bull;
-  <a href="#clinical-decision-support">Clinical CDS</a> &bull;
-  <a href="#ai-architecture">AI &amp; RAG</a> &bull;
+  <a href="#portal-descriptions">Portals</a> &bull;
+  <a href="#clinical-decision-support-system">Clinical CDS</a> &bull;
+  <a href="#ews-engine">EWS Engine</a> &bull;
+  <a href="#ai-assistant-architecture">AI &amp; RAG</a> &bull;
   <a href="#database-architecture">Database</a> &bull;
-  <a href="#installation-and-setup">Setup</a> &bull;
+  <a href="#installation-instructions">Setup</a> &bull;
   <a href="#security-and-privacy">Security</a> &bull;
   <a href="#testing-and-development">Testing</a> &bull;
   <a href="#roadmap">Roadmap</a>
 </p>
 
+<br />
+
+<img src="docs/assets/readme/core-flow-hero.svg" alt="Jeevan Setu Core Pipeline: Bedside Telemetry to Coordinated Multi-Role Care" width="100%" />
+
 </div>
 
----
-
 <details>
-<summary><strong>Table of Contents</strong></summary>
+<summary><strong>Table of Contents &mdash; 21 Documentation Sections</strong></summary>
 
-1. [Project Overview](#project-overview)
-2. [Key Features](#key-features)
-3. [System Architecture](#system-architecture)
-4. [Technology Stack](#technology-stack)
-5. [Portal Breakdown](#portal-breakdown)
-6. [Clinical Decision Support](#clinical-decision-support)
-7. [AI Architecture](#ai-architecture)
-8. [Database Architecture](#database-architecture)
-9. [Project Directory Structure](#project-directory-structure)
-10. [Installation and Setup](#installation-and-setup)
-11. [Environment Configuration](#environment-configuration)
-12. [Application Screenshots](#application-screenshots)
-13. [Security and Privacy](#security-and-privacy)
-14. [Testing and Development](#testing-and-development)
-15. [Roadmap](#roadmap)
-16. [Contribution Guidelines](#contribution-guidelines)
-17. [Disclaimer](#disclaimer)
-18. [Closing Summary](#closing-summary)
+| # | Section | Focus |
+| :---: | :--- | :--- |
+| 01 | [Project Overview](#project-overview) | Platform scope, healthcare bottlenecks solved, objectives, user roles |
+| 02 | [Key Features](#key-features) | 12 verified functional modules across clinical &amp; AI workflows |
+| 03 | [Technology Stack](#technology-stack) | Pinned versions across Frontend, Flask 3.1.0, MySQL, ChromaDB, OCR &amp; Dev Tools |
+| 04 | [System Architecture](#system-architecture) | Layered visual architecture, 4-step data flow, 21 blueprints (286 routes) |
+| 05 | [Portal Descriptions](#portal-descriptions) | Admin, Doctor, Nurse, Attendant Mobile QR &amp; Web/CLI Simulators (43 views) |
+| 06 | [Clinical Decision-Support System](#clinical-decision-support-system) | Monitoring pipeline, unit-aware ICU/HDU/General routing, explainability &amp; alerts |
+| 07 | [EWS Engine](#ews-engine) | Deterministic 4-parameter scoring (`0–11`), 5-level scale &amp; 3-tier decision rules |
+| 08 | [AI Assistant Architecture](#ai-assistant-architecture) | Dr. Setu AI, strict single-model routing, dual-key failover, 13 tools, RAG &amp; OCR |
+| 09 | [Database Architecture](#database-architecture) | Pooled MySQL 8.0+, Migration 016 M:N guard, all 40 tables &amp; 16 migrations |
+| 10 | [Database ER Diagram](#database-er-diagram) | Dark-themed Mermaid ER diagram of core clinical &amp; assignment relationships |
+| 11 | [Project Directory Structure](#project-directory-structure) | Annotated repository layout &amp; runtime exclusions |
+| 12 | [Installation Instructions](#installation-instructions) | 6-step setup pipeline, database initialization, Flask &amp; Gunicorn launch |
+| 13 | [Environment Configuration](#environment-configuration) | Precedence rules, safe `.env.example` template &amp; variable reference |
+| 14 | [Screenshots Gallery](#screenshots-gallery) | Honest screenshot status &amp; structured capture schedule |
+| 15 | [Security and Privacy](#security-and-privacy) | Implemented controls vs. verified operational &amp; repository limitations |
+| 16 | [Testing and Development](#testing-and-development) | 17 backend + 5 CLI simulator pytest suites, dev tools &amp; troubleshooting |
+| 17 | [Roadmap](#roadmap) | Verified milestone split across Implemented, Partially Wired &amp; Future |
+| 18 | [Contribution Guidelines](#contribution-guidelines) | Branching, layer boundaries, additive migrations &amp; verification workflow |
+| 19 | [Medical Disclaimer](#medical-disclaimer) | Clinical boundary &amp; non-certified software notice |
+| 20 | [Closing Summary](#closing-summary) | Project summary, repository link &amp; license status |
 
 </details>
 
----
+<br />
+
+<img src="docs/assets/readme/divider.svg" alt="" width="100%" />
+
+<img src="docs/assets/readme/eyebrows/01-overview.svg" alt="01 Project Overview" />
 
 ## Project Overview
 
-### What Is Jeevan Setu?
+<img src="docs/assets/readme/overview-pillars.svg" alt="Jeevan Setu Core Architectural Pillars" width="100%" />
 
-**Jeevan Setu** (*"Bridge of Life"*) is a full-stack hospital inpatient workflow and clinical decision-support system (CDSS) built with **Python (Flask 3.1.0)** and **MySQL 8.0+**. It provides dedicated, role-scoped web portals for **Administrators**, **Doctors**, **Nurses**, and **Patient Attendants**, paired with an in-browser **Developer Telemetry Simulator** and a standalone CLI telemetry generator for end-to-end validation.
-
-### Healthcare Problem Addressed
-
-Critical-care units face recurring operational bottlenecks:
-
-- **Fragmented Bedside Awareness:** Vital signs, clinical alerts, nursing notes, and medication administration records often live across disconnected views.
-- **Manual Step-Down / Escalation Decisions:** Determining when an ICU patient is stable enough for High Dependency Unit (HDU) step-down—or when an HDU/General Ward patient requires urgent ICU escalation—needs transparent, repeatable scoring.
-- **Single-Nurse Assignment Bottlenecks:** Real inpatient care requires assigning multiple nurses per patient and routing individual medication orders to specific nurses without losing auditability.
-- **Family Communication Gaps:** Patient attendants need safe, clear, mobile-accessible updates in their native language without exposing full clinical records or staff workflows.
-- **Ungrounded Clinical AI:** General-purpose LLMs cannot safely answer patient-specific questions unless grounded strictly in authoritative hospital databases and approved institutional guidelines.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>What Is Jeevan Setu?</strong>
+      <p><strong>Jeevan Setu</strong> (<em>"Bridge of Life"</em>) is a full-stack hospital inpatient workflow and clinical decision-support system (CDSS) built on <strong>Python (Flask 3.1.0)</strong> and <strong>MySQL 8.0+</strong>. It unifies role-scoped portals for <strong>Administrators</strong>, <strong>Doctors</strong>, <strong>Nurses</strong>, and <strong>Patient Attendants</strong> with an in-browser Telemetry Simulator and standalone CLI telemetry generator.</p>
+    </td>
+    <td width="50%" valign="top">
+      <strong>Healthcare Problem Addressed</strong>
+      <ul>
+        <li><strong>Fragmented Bedside Awareness:</strong> Unifies vitals, alerts, nursing notes, and MAR logs into synchronized views.</li>
+        <li><strong>Manual Step-Down Decisions:</strong> Replaces ad-hoc ICU/HDU transfer calls with auditable 4-parameter EWS rules.</li>
+        <li><strong>Single-Nurse Bottlenecks:</strong> Enables many-to-many patient coverage and per-medication nurse allocation.</li>
+        <li><strong>Family &amp; AI Gaps:</strong> Delivers 6-language QR updates for attendants and database-grounded AI for clinicians.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
 ### Primary Objectives
 
-1. **Deterministic, Explainable CDS:** Compute 4-parameter Early Warning Scores (EWS) and unit-aware ICU/HDU transfer recommendations strictly via auditable backend rules, leaving final clinical sign-off to physicians.
-2. **Role-Scoped Access & Accountability:** Enforce RBAC, patient-to-nurse assignment boundaries, and immutable action auditing across all staff portals.
-3. **Many-to-Many Clinical Care Coordination:** Support multi-nurse patient coverage (`patient_nurse_assignments`) and per-order medication nurse allocation (`medication_nurse_assignments`) alongside MAR tracking.
-4. **Grounded Multimodal AI Assistance:** Power **Dr. Setu AI** using OpenRouter (`google/gemma-4-31b-it:free` under a strict single-model policy), allowlisted MySQL clinical tools, a PHI-free ChromaDB protocol knowledge base, and privacy-gated image analysis.
-5. **Multilingual QR Attendant Access:** Deliver read-only status, EWS visibility, and bedside assistance requests to family members across six languages via time-bound QR tokens.
+1. **Deterministic, Explainable CDS:** Compute 4-parameter Early Warning Scores (EWS) and unit-aware ICU/HDU transfer recommendations via pure backend rules while reserving final approval for physicians.
+2. **Role-Scoped Access &amp; Accountability:** Enforce RBAC, multi-nurse patient boundaries, and audit logging across every staff portal.
+3. **Many-to-Many Clinical Care Coordination:** Track active multi-nurse assignments (`patient_nurse_assignments`) and per-order medication nurse allocations (`medication_nurse_assignments`) with full MAR history.
+4. **Grounded Multimodal AI Assistance:** Power **Dr. Setu AI** via OpenRouter (`google/gemma-4-31b-it:free` under a strict single-model policy), 13 allowlisted MySQL/ChromaDB tools, local `RapidOCR`, and opt-in patient vision.
+5. **Multilingual QR Attendant Access:** Deliver read-only patient status, current unit/EWS visibility, and assistance requests across six languages via time-bound QR tokens.
 
 ### Intended Users
 
-| User Role | Portal / Entry Point | Primary Focus |
+| Role | Entry Portal | Primary Responsibilities |
 | :--- | :--- | :--- |
-| **Hospital Administrator** | Admin Portal | Staff/role lifecycle, patient admissions, ward & bed capacity, multi-nurse assignments, QR token control, analytics, audit logs, backups, thresholds |
-| **Attending Doctor** | Doctor Portal | Patient surveillance, EWS trends, ICU/HDU transfer approvals, medication ordering & nurse allocation, Dr. Setu AI, PDF/CSV/JSON clinical reports |
-| **Staff Nurse** | Nurse Portal | Assigned patient monitoring, bedside vitals & fluid I/O entry, Medication Administration Record (MAR), nursing notes, alerts & tasks, Dr. Setu AI |
-| **Patient Attendant** | Mobile QR Portal | QR-verified patient status & current unit view, EWS awareness, 6-language UI, assistance requests to nursing staff |
-| **Developer / QA Engineer** | Web & CLI Simulators | Isolated in-memory telemetry scenarios, EWS/DB verification, and standalone HTTP API stress testing |
+| **Hospital Administrator** | Admin Portal (`11` views) | Staff/role management, patient admissions, ward &amp; bed allocation, multi-nurse assignments, QR lifecycle, analytics, audit logs, MySQL backups, thresholds |
+| **Attending Doctor** | Doctor Portal (`12` views) | Patient surveillance, EWS trends, ICU/HDU transfer approvals, medication orders &amp; nurse allocation, Dr. Setu AI, PDF/CSV/JSON clinical reports |
+| **Staff Nurse** | Nurse Portal (`10` active views) | Assigned patient monitoring, bedside vitals &amp; fluid I/O entry, Medication Administration Record (MAR), nursing notes, alerts/tasks, Dr. Setu AI |
+| **Patient Attendant** | Mobile QR Portal (`2` views) | QR-verified patient status, current unit &amp; EWS visibility, 6-language UI switcher, bedside assistance requests |
+| **Developer / QA** | Web &amp; CLI Simulators | In-memory sandbox scenario testing, EWS/DB readback verification, and end-to-end API telemetry generation |
 
----
+<br />
+
+<img src="docs/assets/readme/divider.svg" alt="" width="100%" />
+
+<img src="docs/assets/readme/eyebrows/02-features.svg" alt="02 Key Features" />
 
 ## Key Features
 
-### Patient Management
-- Inpatient registration with UHID tracking, demographic profiles, documented diagnosis, care-unit placement, and status filtering (`admitted` / discharged).
-- Multi-nurse assignment management (`patient_nurse_assignments`) allowing Admins to assign multiple active nurses to a patient while preserving historical assignments.
-- Bulk status updates, discharge processing, admission metadata lookups, and longitudinal patient histories.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>01 &bull; Patient Management</strong>
+      <ul>
+        <li>UHID-tracked inpatient admissions, demographics, documented diagnosis, care-unit placement, and status filters.</li>
+        <li>Many-to-many nurse coverage (<code>patient_nurse_assignments</code>) preserving assignment history without duplicates.</li>
+        <li>Bulk actions, discharge workflows, admission lookups, and longitudinal histories.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <strong>02 &bull; Clinical Decision Support</strong>
+      <ul>
+        <li>Deterministic 4-parameter EWS engine (<code>scoring_engine.py</code>) backed by configurable thresholds in <code>system_settings</code>.</li>
+        <li>Dual decision layers: 3-tier core evaluator (<code>decision_service.py</code>) and unit-aware routing (<code>decision_engine.py</code>).</li>
+        <li>Parameter-level XAI explanations (<code>explanation_engine.py</code>) with explicit doctor <code>approve</code> / <code>reject</code> / <code>request-info</code> actions.</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>03 &bull; ICU / HDU Monitoring</strong>
+      <ul>
+        <li>Tab-aware <strong>5-second non-overlapping AJAX sync</strong> (<code>auto_refresh_manager.js</code>) that pauses on hidden tabs and protects active inputs.</li>
+        <li>Bedside vitals capture (HR, RR, BP, Temp, SpO2, consciousness, blood sugar, urine output) plus fluid I/O logging (<code>/api/io/record</code>).</li>
+        <li>Per-parameter threshold checks and duplicate-suppressed emergency <code>ews_total</code> alerts.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <strong>04 &bull; Doctor Portal</strong>
+      <ul>
+        <li><strong>My Patients</strong> &amp; <strong>All Patients</strong> directories, <strong>Pending Approvals</strong>, <strong>Transfer Recommendations</strong>, and longitudinal <strong>EWS Trends</strong>.</li>
+        <li><strong>Medication Orders</strong> composer with schedules, PRN flags, per-order nurse allocation, pause/resume, and discontinue controls.</li>
+        <li><strong>Dr. Setu AI</strong> workspace, ReportLab PDF/CSV/JSON exports, alerts, duty availability toggle, and unified Settings.</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>05 &bull; Nurse Portal</strong>
+      <ul>
+        <li>Assigned-patient monitoring scoped by multi-nurse access control, bedside <strong>Enter Vitals</strong>, <strong>EWS Calculator</strong>, and <strong>I/O Chart</strong>.</li>
+        <li><strong>Medication Log (MAR)</strong> supporting <code>administered</code>, <code>held</code>, <code>refused</code>, <code>omitted</code>, and <code>delayed</code> states.</li>
+        <li>Structured <strong>Nursing Notes</strong> (<code>012</code>), <strong>Patient Summary AI</strong>, unified Alerts/Tasks, availability toggle, and Settings.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <strong>06 &bull; Admin Portal</strong>
+      <ul>
+        <li>Operational oversight across <strong>Users &amp; Roles</strong> (with dedicated <code>admins</code> table in <code>015</code>), <strong>Patients</strong>, and <strong>Beds &amp; Wards</strong>.</li>
+        <li><strong>Attendant Access</strong> QR control (generate, regenerate, revoke), <strong>Clinical Reports</strong>, <strong>EWS Analytics</strong>, and <strong>Resource Utilization</strong>.</li>
+        <li><strong>Audit Logs</strong>, verified MySQL <strong>Backup &amp; Restore</strong> (<code>.sql</code> / <code>.sql.gz</code> + SHA-256), and <strong>System Settings</strong>.</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>07 &bull; Attendant Mobile Portal</strong>
+      <ul>
+        <li>QR-gated flow (<code>/qr/&lt;token_or_code&gt;</code> &rarr; <code>attendant_access.html</code> &rarr; mobile view) supporting LAN HTTPS and Dev Tunnels.</li>
+        <li>Displays verified patient identity, unit/bed, EWS score &amp; severity, vitals, and an in-browser QR scanner (<code>html5-qrcode.min.js</code>).</li>
+        <li><strong>6-language UI</strong> (<code>en</code>, <code>kn</code>, <code>hi</code>, <code>ta</code>, <code>te</code>, <code>ml</code>), assistance request queue, theme toggle, and bottom logout.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <strong>08 &bull; Dr. Setu AI Clinical Assistant</strong>
+      <ul>
+        <li>Strict separation between <strong>Patient Chat</strong> (verified MySQL context) and <strong>General Chat</strong> (guidelines only—zero PHI).</li>
+        <li><strong>13 allowlisted tools</strong> (8 MySQL + 5 ChromaDB) plus <strong>New Chat</strong> thread isolation preserving historical conversations.</li>
+        <li>Strict single-model routing to <code>google/gemma-4-31b-it:free</code> with dual-key failover and classified error reporting.</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>09 &bull; Medical Image Analysis</strong>
+      <ul>
+        <li><strong>100% local OCR</strong> via <code>rapidocr-onnxruntime==1.4.4</code> with reading-order box sorting and no forced external upload.</li>
+        <li>Optional OpenRouter vision description gated behind <code>ALLOW_EXTERNAL_PATIENT_VISION</code> (<code>false</code> by default).</li>
+        <li>Untrusted-text prompt-injection sanitization and neutralization of diagnostic/prescribing claims.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <strong>10 &bull; Medication Management</strong>
+      <ul>
+        <li>Persistent order lifecycle (<code>pending</code>, <code>active</code>, <code>paused</code>, <code>completed</code>, <code>discontinued</code>) with generic name, dosage unit, schedule, and PRN metadata (<code>014</code> + <code>016</code>).</li>
+        <li>Independent many-to-many nurse allocation per order (<code>medication_nurse_assignments</code>) without duplicating active rows.</li>
+        <li>Complete bedside MAR auditability linked to prescribing doctors and administering nurses.</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>11 &bull; Telemetry Simulators</strong>
+      <ul>
+        <li><strong>Web Developer Simulator:</strong> Fetches real DB patients into an isolated <strong>in-memory sandbox</strong> (never writes simulated vitals to clinical tables).</li>
+        <li>Supports scenario transitions (<code>STABLE</code>, <code>MODERATE</code>, <code>CRITICAL</code>, <code>RECOVERY</code>, <code>MANUAL</code>), load presets, readback, and EWS verification.</li>
+        <li><strong>CLI Simulator (<code>telemetry_simulator/</code>):</strong> Posts continuous streams to the live API for full DB pipeline validation.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <strong>12 &bull; Security, Auth &amp; Unified Theme</strong>
+      <ul>
+        <li>Salted Werkzeug/bcrypt password hashing, legacy SHA-256 upgrade, HS256 JWT + <code>jti</code> blacklist, and session revocation.</li>
+        <li>HTTP security headers (<code>HSTS</code>, <code>CSP</code>, <code>X-Frame-Options</code>), cookie CSRF origin checks, strict CORS, and rate limiting.</li>
+        <li>Centralized Dark/Light theme engine (<code>theme.css</code> + <code>theme_manager.js</code>) persisted via <code>jeevan_setu_theme</code>.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
-### Clinical Decision Support
-- Pure-Python 4-parameter EWS engine (`modules/scoring_engine.py`) with dynamic risk thresholds persisted in `system_settings`.
-- Dual decision layers: a core 3-tier total-score evaluator (`services/decision_service.py`) and a unit-aware ICU/HDU/General transfer engine (`modules/decision_engine.py`) with single-parameter red-flag escalation.
-- Transparent parameter-level reasoning (`modules/explanation_engine.py`) and explicit clinician `approve`, `reject`, and `request-info` workflows.
+<br />
 
-### ICU / HDU Monitoring
-- Centralized, tab-aware **5-second non-overlapping AJAX refresh** (`auto_refresh_manager.js`) that pauses when tabs are hidden and avoids overwriting active form inputs.
-- Bedside vitals capture (HR, RR, systolic/diastolic BP, temperature, SpO2, consciousness, blood sugar, urine output) plus fluid Intake/Output recording (`/api/v1/alerts/api/io/record` and `/alerts/api/io/record`).
-- Per-parameter warning/critical alerts and emergency `ews_total` critical alerts with duplicate suppression.
+<img src="docs/assets/readme/divider.svg" alt="" width="100%" />
 
-### Doctor Portal
-- **My Patients** and **All Patients** directories, **Pending Approvals**, **Transfer Recommendations**, **EWS Calculator**, and longitudinal **EWS Trends**.
-- **Medication Orders** workspace for prescribing orders, setting schedules/PRN flags, assigning eligible nurses per order, pausing/resuming, or discontinuing.
-- **Dr. Setu AI** Clinical Assistant, **Patient Reports** (ReportLab PDF, CSV, JSON), **Alerts & Notifications**, duty availability toggle, and unified **Settings**.
-
-### Nurse Portal
-- Assigned-patient monitoring dashboard enforcing multi-nurse assignment access, bedside **Enter Vitals**, **EWS Calculator**, and **I/O Chart**.
-- **Medication Log (MAR)** for recording `administered`, `held`, `refused`, `omitted`, and `delayed` administrations across assigned orders.
-- Structured **Nursing Notes** (`clinical_notes`), **Patient Summary AI**, **Alerts / Tasks**, duty availability toggle, and unified **Settings**.
-
-### Admin Portal
-- Full operational overview across **Users & Roles** (backed by `users`, `roles`, `admins`, `doctors`, `nurses`), **Patient Management**, and **Beds & Wards**.
-- **Attendant Access** token lifecycle (generate, regenerate, revoke QR tokens), **Clinical Reports**, **EWS Analytics**, and **Resource Utilization**.
-- **Audit Logs**, real **MySQL Backup & Restore** (`.sql` / `.sql.gz` with SHA-256 verification), and **System Settings** (dynamic EWS thresholds & expired token cleanup).
-
-### Attendant Portal
-- Mobile-first QR workflow (`/qr/<token_or_code>` &rarr; `attendant_access.html` &rarr; `patient_update_mobile_view_replica.html`) supporting local hosts and HTTPS Dev Tunnels (`ATTENDEE_PORTAL_BASE_URL`).
-- Displays verified patient demographics, current unit/bed, EWS score & severity, latest vitals, and an in-browser QR scanner (`html5-qrcode.min.js`).
-- **6-language localization** (`en`, `kn`, `hi`, `ta`, `te`, `ml`), bedside assistance request creation/cancellation (`attendant_assistance_requests`), Dark/Light theme toggle, and bottom logout.
-
-### AI Clinical Assistant (Dr. Setu AI)
-- Dual-mode architecture separating **Patient Chat** (verified MySQL patient context) from **General Chat** (medical guidelines only—zero patient data injected).
-- **13 allowlisted function-calling tools** (8 MySQL patient tools + 5 ChromaDB knowledge tools), multi-turn conversation history, and a **New Chat** action creating clean threads without deleting saved conversations.
-- Enforces a strict single-model OpenRouter policy (`google/gemma-4-31b-it:free`) with dual API-key failover and classified error reporting.
-
-### Medical Image Analysis
-- Local OCR text extraction powered by `rapidocr-onnxruntime==1.4.4` with reading-order bounding-box sorting and confidence reporting when supplied by the engine.
-- Optional OpenRouter vision description (`google/gemma-4-31b-it:free`) gated for patient images behind `ALLOW_EXTERNAL_PATIENT_VISION` (defaults to `false`).
-- Anti-injection text sanitization and neutralization of prohibited diagnostic, prescribing, or transfer-approval phrases.
-
-### Medication Management
-- Complete inpatient medication lifecycle (`pending`, `active`, `paused`, `completed`, `discontinued`) with optional generic name, dosage unit, administration schedule, and PRN indication (`014` + `016`).
-- Independent many-to-many nurse allocation per medication order (`medication_nurse_assignments`) with duplicate active-assignment prevention and full MAR traceability (`medication_administrations`).
-
-### Telemetry Simulators
-- **Web Developer Telemetry Simulator:** Dynamically fetches real database patients (`/api/v1/developer/telemetry-simulator/db-patients`) into an isolated **in-memory sandbox** (never writes simulated vitals to live MySQL clinical tables), supporting scenario transitions, load presets, readback, and EWS verification.
-- **Standalone CLI Simulator (`telemetry_simulator/`):** Separate Python client sending continuous scenario-driven vital streams to the Flask API for full database-persisted integration testing.
-
-### Security, Authentication & Theming
-- Salted password hashing (`Werkzeug` scrypt/PBKDF2 with `bcrypt` fallback and transparent legacy SHA-256 upgrade), HS256 JWT + `jti` blacklist + session revocation on password reset or change.
-- HTTP security headers (`HSTS`, `CSP`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`), cookie CSRF origin verification, strict CORS allowlists, and sliding-window rate limiting.
-- Centralized Dark/Light theme engine (`theme.css` + `theme_manager.js`) synchronized across portals via `localStorage` (`jeevan_setu_theme`).
-
----
-
-## System Architecture
-
-```mermaid
-flowchart TB
-    subgraph Clients["Client Interfaces"]
-        AdminUI["Admin Portal - 11 Views"]
-        DoctorUI["Doctor Portal - 12 Views"]
-        NurseUI["Nurse Portal - 10 Active Views"]
-        AttendantUI["Attendant Mobile Portal - 6 Languages"]
-        WebSimUI["Developer Web Telemetry Simulator"]
-        CLISim["Standalone CLI Telemetry Simulator"]
-    end
-
-    subgraph Backend["Flask 3.1.0 Backend - app.py"]
-        Middleware["Security Middleware - Headers, CORS, CSRF, Rate Limit, RBAC"]
-        StaticServe["Universal Static & Template Resolver - 5s AJAX Sync"]
-        HTTPSGw["Optional HTTPS Gateway - Port 5443"]
-        APIRouter["REST API Layer - 21 Blueprints, 286 Routes"]
-    end
-
-    subgraph Clinical["Deterministic Clinical & Sandbox Engines"]
-        Scoring["EWS Scoring Engine - 4 Parameters"]
-        Decision["Decision Engine - 3-Tier & Unit Rules"]
-        Explain["Explanation Engine - Parameter Breakdown"]
-        Alerts["Alert & Notification Engine - Duplicate Suppression"]
-        Reports["Report Engine - ReportLab PDF, CSV, JSON"]
-        Sandbox["In-Memory Telemetry Sandbox - No Clinical DB Writes"]
-    end
-
-    subgraph AI["AI & Hybrid Multimodal RAG Layer"]
-        ChatEngine["Dr. Setu Chatbot Engine - Patient vs General Modes"]
-        ToolReg["Allowlisted Tool Registry - 8 MySQL + 5 Chroma"]
-        RAG["ChromaDB Retriever & all-MiniLM-L6-v2 Embeddings"]
-        VisionOCR["Local RapidOCR & Privacy-Gated Vision Service"]
-        OpenRouter["OpenRouter Client - Single Model + Dual-Key Failover"]
-    end
-
-    subgraph Storage["Persistence & External Services"]
-        MySQL["MySQL 8.0+ - 40 Tables, Pooled Connections"]
-        Chroma["ChromaDB Vector Store - jeevan_setu_knowledge"]
-        DiskStore["Local Storage - Images, MySQL Backups, Outbox"]
-        LLM["OpenRouter API - google/gemma-4-31b-it:free"]
-        SMTP["SMTP Server or Local Dev SMTP Sink"]
-    end
-
-    AdminUI & DoctorUI & NurseUI & AttendantUI --> Middleware
-    AttendantUI -.->|"Mobile Camera HTTPS"| HTTPSGw
-    HTTPSGw --> Middleware
-    WebSimUI --> Middleware
-    CLISim -->|"POST vitals submission"| Middleware
-
-    Middleware --> StaticServe
-    Middleware --> APIRouter
-
-    APIRouter --> Scoring & Decision & Alerts & Reports
-    Scoring & Decision --> Explain
-    APIRouter -->|"Web Simulator"| Sandbox
-    Sandbox -.->|"Read-only patient list"| MySQL
-
-    APIRouter --> ChatEngine & VisionOCR
-    ChatEngine --> ToolReg
-    ToolReg --> MySQL & RAG
-    RAG --> Chroma
-    ChatEngine & VisionOCR --> OpenRouter
-    OpenRouter --> LLM
-
-    Scoring & Decision & Alerts & Reports & APIRouter --> MySQL
-    APIRouter & VisionOCR --> DiskStore
-    APIRouter --> SMTP
-```
-
-### Core Clinical Data Flow
-
-1. **Vitals Ingestion:** A nurse submits bedside vitals (or the CLI simulator posts telemetry) via `POST /api/v1/vitals` or `/vitals/patient/<id>/submit`.
-2. **EWS & Decision Evaluation:** `scoring_engine.py` / `ews_service.py` scores Respiratory Rate, Heart Rate, Systolic BP, and Temperature (`0–3` each) against configured thresholds, while `decision_service.py` / `decision_engine.py` evaluates risk and step-down/escalation guidance.
-3. **Explainability & Alerts:** `explanation_engine.py` records the parameter-level breakdown and `alert_engine.py` checks per-vital thresholds plus duplicate-suppressed critical `ews_total` emergency alerts.
-4. **Persistence & Synchronization:** Results are committed atomically to MySQL (`vitals`, `ews_scores`, `recommendations`/`decisions`, `explanations`, `alerts`, `notifications`), and portals reflect updates on the next **5-second** non-overlapping AJAX sync (`auto_refresh_manager.js`).
-
-> [!NOTE]
-> `Flask-SocketIO==5.4.1` and `APScheduler==3.11.0` are present in `requirements.txt` (and `services/scheduler.py` is implemented), but `app.py` does not initialize `SocketIO` or invoke `start_scheduler()`. Live portal synchronization is handled via HTTP AJAX polling (`auto_refresh_manager.js`).
-
-<details>
-<summary><strong>API Blueprint Directory (21 Blueprints, 286 Route Decorators + App-Level Endpoints)</strong></summary>
-
-| Blueprint Module | Registered Prefix(es) | Representative Capabilities |
-| :--- | :--- | :--- |
-| `auth_routes.py` | `/auth` | Login, logout, password reset pages, user toggle/edit |
-| `auth_api_routes.py` | `/api/v1/auth` | JWT login/logout, `/me`, `/profile`, `/change-password`, `/revoke-sessions`, `/preferences`, `/doctor/availability`, `/nurse/availability`, password reset APIs, SMTP diagnostics, `/demo-accounts` |
-| `user_routes.py` | `/api/v1/users`, `/api/admin/users`, `/users` | User CRUD, role summary, status toggle, bulk status, password reset, global search, `/system-settings`, `/system-settings/clinical-thresholds`, `/system-settings/cleanup-tokens` |
-| `patient_routes.py` | `/api/v1/patients`, `/patients` | Patient CRUD, admission metadata, search & nurse search, discharge, bulk actions, `/<id>/nurses` (GET/POST/PUT/DELETE), `/nurses/<id>/patients` |
-| `ward_routes.py` | `/api/v1/wards`, `/wards` | Ward CRUD and configuration |
-| `bed_routes.py` | `/api/v1/beds`, `/beds` | Bed CRUD, allocation, release, maintenance, history |
-| `vitals_routes.py` | `/api/v1/vitals`, `/vitals` | Record/submit vitals, latest status, history, critical patients |
-| `decision_routes.py` | `/api/v1/decision`, `/decision` | Evaluate EWS/transfer decisions, approve, reject, request-info, pending list, history |
-| `transfer_routes.py` | `/api/v1/transfers`, `/transfers` | Create, list, approve, reject, and request-info on ward transfers |
-| `alert_routes.py` | `/alerts`, `/alert`, `/api/v1/alerts`, `/api/v1/alert` | Role feeds (`/api/nurse-feed`, `/api/global-feed`), acknowledge, dismiss, emergency alert actions, today tasks, `/api/io/record` |
-| `explanation_routes.py` | `/api/v1/explanation`, `/explanation` | Explanation panels by patient/decision/recommendation, generate, recent |
-| `medication_routes.py` | `/api/v1/medications` | Medication order CRUD, `/orders/<id>/nurses`, `/patients/<id>/eligible-nurses`, pause/resume/discontinue, `/nurse/orders`, `/nurse/schedule`, MAR actions (`administer`, `hold`, `refuse`, `omit`, `delay`) |
-| `clinical_note_routes.py` | `/api/v1/nursing-notes` | Structured nursing notes summary, list, create, update, delete |
-| `chatbot_routes.py` | `/api/v1/chatbot`, `/chatbot` | `/status`, `/new-chat`, `/message` / `/query`, image upload & secure view/clear, patient search & summary context, history |
-| `attendant_routes.py` | `/api/v1/attendant`, `/attendant` | QR generate/regenerate/revoke, `/qr/<token_or_code>`, `/verify`, `/submit-access`, `/validate-token`, `/view`, `/preferences`, `/assigned-nurse` |
-| `assistance_request_routes.py` | Root (`/` + `/api/v1/...`) | Attendant assistance request submit/list/cancel and staff acknowledge/start/resolve/reject |
-| `notification_routes.py` | `/api/v1/notifications`, `/notifications` | User notifications, unread count, mark read/dismiss/read-all, trigger |
-| `report_routes.py` | `/api/v1/reports`, `/reports` | ReportLab PDFs (`/patients/pdf`, `/patient-report/pdf`), daily & discharge reports, transfer/utilization/EWS reports, `/audit-logs` |
-| `analytics_routes.py` | `/api/v1/analytics`, `/analytics` | Occupancy, transfer metrics, resource utilization, patient & EWS statistics, CSV/JSON export, Doctor dashboard summary & trends |
-| `backup_routes.py` | `/api/v1/admin/backups` | List, create, SHA-256 verify, download, upload, delete, and restore MySQL backups |
-| `developer_routes.py` | `/api/v1/developer`, `/api/v1` | Simulator health, `/telemetry-simulator/db-patients`, sandbox patients, scenarios, start/stop/step/interval/transition, readback, EWS verification |
-
-*Additional app-level routes in `app.py` include `/qr/<token_or_code>`, `/attendant-portal`, `/dev/mail-preview` (dev + localhost + admin), availability & audit aliases, and universal template/asset resolution.*
-
-</details>
-
----
+<img src="docs/assets/readme/eyebrows/03-tech-stack.svg" alt="03 Technology Stack" />
 
 ## Technology Stack
 
-| Layer | Technologies & Verified Versions |
+<img src="docs/assets/readme/tech-stack-showcase.svg" alt="Jeevan Setu Technology Stack Tiers" width="100%" />
+
+| Layer | Technologies &amp; Verified Versions |
 | :--- | :--- |
-| **Frontend** | HTML5, CSS3, Vanilla ES6+ JavaScript, Tailwind CSS (Play CDN), Google Fonts (`Inter`, `Poppins`, `Plus Jakarta Sans`), Material Symbols Outlined, Lucide Icons (`unpkg.com/lucide@latest` on select Nurse views), vendored `html5-qrcode.min.js`, centralized `theme.css` / `theme_manager.js`, `auto_refresh_manager.js`, custom 6-language `i18n` engine |
+| **Frontend** | HTML5, CSS3, Vanilla ES6+ JavaScript, Tailwind CSS (Play CDN), Google Fonts (`Inter`, `Poppins`, `Plus Jakarta Sans`), Material Symbols Outlined, Lucide Icons (`unpkg.com/lucide@latest` on select Nurse pages), vendored `html5-qrcode.min.js`, centralized `theme.css` / `theme_manager.js`, `auto_refresh_manager.js`, custom 6-language `i18n` engine |
 | **Backend** | Python `3.10+` (verified `3.12.10`), `Flask==3.1.0`, `Werkzeug==3.1.3`, `Flask-Login==0.6.3`, `gunicorn==23.0.0`, `PyJWT==2.15.1`, `bcrypt==4.2.1`, `requests==2.32.3`, `aiohttp==3.14.5`, `aiohttp-retry==2.9.1`, `python-dotenv==1.0.1`, `reportlab==4.3.1`, `matplotlib==3.10.1`, `Pillow==13.0.0`, `qrcode==8.2` |
-| **Database** | MySQL `8.0+`, `mysql-connector-python==9.1.0` (raw parameterized SQL via `MySQLConnectionPool`, `pool_size=32`; no ORM), `mysqldump` / `mysql` CLI utilities for backup/restore |
-| **AI / LLM & Vision** | OpenRouter Chat Completions API (`/api/v1/chat/completions`), strict single model `google/gemma-4-31b-it:free`, `rapidocr-onnxruntime==1.4.4` (local OCR), `numpy==2.2.3`, `pandas==2.2.3`, `scikit-learn==1.6.1` |
-| **Knowledge Retrieval (RAG)** | `chromadb==1.5.9` (`PersistentClient`, cosine HNSW space), `sentence-transformers==6.2.0` (`sentence-transformers/all-MiniLM-L6-v2`, 384-d embeddings), `pypdf==6.21.4`, `python-docx==1.2.0` |
-| **Infrastructure & Protocols** | HTTP (`0.0.0.0:5000`), optional self-signed HTTPS gateway (`0.0.0.0:5443` via `run_https_gateway.py`), SMTP (`smtplib` STARTTLS/SSL), Dev Tunnel / external proxy URL routing (`ATTENDEE_PORTAL_BASE_URL`, `EXTERNAL_BASE_URL`, `APP_BASE_URL`) |
-| **Testing & Dev Tools** | `pytest==8.3.4` (tested with `9.2.0`), `pytest-flask==1.3.0`, `dev_smtp_sink.py`, `inspect_chromadb.py`, `database/migrate.py`, `chatbot/evaluation/` scripts, standalone `telemetry_simulator/` CLI (`requests>=2.28.0`, `python-dotenv>=1.0.0`, `pytest>=7.0.0`) |
+| **Database** | MySQL `8.0+`, `mysql-connector-python==9.1.0` (raw parameterized SQL via `MySQLConnectionPool`, `pool_size=32`; no ORM), `mysqldump` / `mysql` CLI binaries for Admin backup &amp; restore |
+| **AI / LLM &amp; Vision** | OpenRouter Chat Completions API (`/api/v1/chat/completions`), strict single model `google/gemma-4-31b-it:free`, `rapidocr-onnxruntime==1.4.4` (local OCR), `numpy==2.2.3`, `pandas==2.2.3`, `scikit-learn==1.6.1` |
+| **Knowledge Retrieval (RAG)** | `chromadb==1.5.9` (`PersistentClient`, cosine HNSW space), `sentence-transformers==6.2.0` (`sentence-transformers/all-MiniLM-L6-v2`, 384-d vectors), `pypdf==6.21.4`, `python-docx==1.2.0` |
+| **Infrastructure &amp; Protocols** | HTTP (`0.0.0.0:5000`), optional self-signed HTTPS gateway (`0.0.0.0:5443` via `run_https_gateway.py`), SMTP (`smtplib` STARTTLS/SSL), Dev Tunnel / external base URL routing (`ATTENDEE_PORTAL_BASE_URL`, `EXTERNAL_BASE_URL`, `APP_BASE_URL`) |
+| **Testing &amp; Dev Tools** | `pytest==8.3.4` (verified compatible with `9.2.0`), `pytest-flask==1.3.0`, `dev_smtp_sink.py`, `inspect_chromadb.py`, `database/migrate.py`, `chatbot/evaluation/` scripts, standalone `telemetry_simulator/` CLI (`requests>=2.28.0`, `python-dotenv>=1.0.0`, `pytest>=7.0.0`) |
 
 > [!NOTE]
-> `Flask-SocketIO==5.4.1` and `APScheduler==3.11.0` are declared in `requirements.txt` but are not active in `app.py`; `Flask-WTF==1.2.2` and `SQLAlchemy==2.0.36` are commented out in `requirements.txt` and unused.
+> `Flask-SocketIO==5.4.1` and `APScheduler==3.11.0` appear in `requirements.txt` (and `services/scheduler.py` exists), but `app.py` does not initialize `SocketIO` or start `APScheduler`. `Flask-WTF==1.2.2` and `SQLAlchemy==2.0.36` are commented out and unused.
 
----
+<br />
 
-## Portal Breakdown
+<img src="docs/assets/readme/divider.svg" alt="" width="100%" />
 
-The frontend (`Jeevan_setu_frontend/`) comprises **43 HTML pages** organized across shared auth views and five operational workspaces:
+<img src="docs/assets/readme/eyebrows/04-architecture.svg" alt="04 System Architecture" />
 
-| Workspace | Active Views | Scope & Access Control |
+## System Architecture
+
+<img src="docs/assets/readme/system-architecture.svg" alt="Jeevan Setu Layered System Architecture" width="100%" />
+
+### Core Clinical Data Flow
+
+1. **Vitals Ingestion:** A nurse records bedside vitals (or the CLI simulator submits readings) via `POST /api/v1/vitals` or `/vitals/patient/<id>/submit`.
+2. **EWS &amp; Decision Evaluation:** `scoring_engine.py` / `ews_service.py` scores Heart Rate, Systolic BP, Respiratory Rate, and Temperature (`0–3` each) against DB-backed thresholds, while `decision_service.py` / `decision_engine.py` evaluates risk and step-down/escalation guidance.
+3. **Explainability &amp; Alerts:** `explanation_engine.py` persists the parameter-level breakdown and `alert_engine.py` evaluates per-vital thresholds plus duplicate-suppressed critical `ews_total` emergency alerts.
+4. **Atomic Persistence &amp; 5s Sync:** Records commit atomically to MySQL (`vitals`, `ews_scores`, `recommendations` / `decisions`, `explanations`, `alerts`, `notifications`), and all active portals sync within **5 seconds** via non-overlapping AJAX polling (`auto_refresh_manager.js`).
+
+> [!NOTE]
+> Live UI synchronization relies on tab-aware 5-second AJAX polling rather than WebSockets (`Flask-SocketIO` is not active in [app.py](Jeevan-Setu-Final/JEEVAN_SETU/app.py)).
+
+<details>
+<summary><strong>API Blueprint Directory (21 Blueprints &bull; 286 Route Decorators + App-Level Endpoints)</strong></summary>
+
+| Blueprint Module | Registered Prefix(es) | Representative Endpoints &amp; Capabilities |
 | :--- | :--- | :--- |
-| **Shared Authentication** | 4 pages (`Login`, `Forgot_password`, `Reset_password`, `Dev_mail_preview`) | Credential/JWT sign-in, optional dev quick-fill, SMTP reset token request & verification, localhost admin dev mail preview |
-| **Administrator Portal** | 11 pages | System-wide oversight: Dashboard, Patient Management (incl. multi-nurse allocation), Beds & Wards, Users & Roles, Attendant Access (QR control), Clinical Reports, EWS Analytics, Resource Utilization, Audit Logs, Backup & Restore, System Settings |
-| **Doctor Portal** | 12 pages | Clinical command: Dashboard, My Patients, All Patients, Dr. Setu AI Clinical Assistant, EWS Calculator, EWS Trends, Medication Orders (with nurse assignment), Transfer Recommendations, Pending Approvals, Alerts & Notifications, Patient Reports, Unified Settings |
-| **Nurse Portal** | 10 active views (+ 3 redirects) | Bedside execution: Dashboard, Patient Monitoring (assigned patients), Enter Vitals, EWS Calculator, I/O Chart, Medication Log (MAR), Nursing Notes, Patient Summary AI, Alerts & Tasks, Unified Settings (`Nurse_tasks` redirects to `Nurse_alerts?tab=tasks`; `Nurse_transfers` & `Nurse_reports` redirect to `Nurse_dashboard`) |
-| **Attendant Portal** | 2 pages | Mobile QR access: `attendant_access.html` (QR verification / camera scanner + attendant identification) &rarr; `patient_update_mobile_view_replica.html` (patient unit, EWS, vitals, 6-language i18n, assistance requests, bottom logout; legacy `attendant_login_mobile_revised.html` removed) |
-| **Developer Simulator** | 1 web page (+ CLI package) | Browser `Telemetry_Simulator.html` runs in-memory scenarios on real DB patients (`db-patients`) or synthetic profiles; CLI `telemetry_simulator/` posts live test readings to `/vitals/patient/{id}/submit` |
+| `auth_routes.py` | `/auth` | Login, logout, password reset views, user toggle/edit |
+| `auth_api_routes.py` | `/api/v1/auth` | JWT login/logout, `/me`, `/profile`, `/change-password`, `/revoke-sessions`, `/preferences`, `/doctor/availability`, `/nurse/availability`, password reset APIs, SMTP diagnostics, `/demo-accounts` |
+| `user_routes.py` | `/api/v1/users`, `/api/admin/users`, `/users` | User CRUD, role summary, status toggle, bulk status, password reset, global search, `/system-settings`, `/system-settings/clinical-thresholds`, `/system-settings/cleanup-tokens` |
+| `patient_routes.py` | `/api/v1/patients`, `/patients` | Patient CRUD, admission metadata, search &amp; nurse search, discharge, bulk actions, `/<id>/nurses`, `/nurses/<id>/patients` |
+| `ward_routes.py` | `/api/v1/wards`, `/wards` | Ward CRUD and unit capacity |
+| `bed_routes.py` | `/api/v1/beds`, `/beds` | Bed CRUD, allocation, release, maintenance, bed history |
+| `vitals_routes.py` | `/api/v1/vitals`, `/vitals` | Record/submit vitals, latest status, history, critical patients |
+| `decision_routes.py` | `/api/v1/decision`, `/decision` | Evaluate EWS/transfer decisions, approve, reject, request-info, pending queue, history |
+| `transfer_routes.py` | `/api/v1/transfers`, `/transfers` | Create, list, approve, reject, and request-info on transfers |
+| `alert_routes.py` | `/alerts`, `/alert`, `/api/v1/alerts`, `/api/v1/alert` | Role feeds (`/api/nurse-feed`, `/api/global-feed`), acknowledge, dismiss, emergency alert actions, today tasks, `/api/io/record` |
+| `explanation_routes.py` | `/api/v1/explanation`, `/explanation` | Explanation panels by patient/decision/recommendation, generate, recent |
+| `medication_routes.py` | `/api/v1/medications` | Medication order CRUD, `/orders/<id>/nurses`, `/patients/<id>/eligible-nurses`, pause/resume/discontinue, `/nurse/orders`, `/nurse/schedule`, MAR actions |
+| `clinical_note_routes.py` | `/api/v1/nursing-notes` | Nursing notes summary, list, create, update, delete |
+| `chatbot_routes.py` | `/api/v1/chatbot`, `/chatbot` | `/status`, `/new-chat`, `/message` / `/query`, image upload &amp; secure view/clear, patient search &amp; context, history |
+| `attendant_routes.py` | `/api/v1/attendant`, `/attendant` | QR generate/regenerate/revoke, `/qr/<token_or_code>`, `/verify`, `/submit-access`, `/validate-token`, `/view`, `/preferences`, `/assigned-nurse` |
+| `assistance_request_routes.py` | Root (`/` + `/api/v1/...`) | Attendant assistance request submit/list/cancel and staff acknowledge/start/resolve/reject |
+| `notification_routes.py` | `/api/v1/notifications`, `/notifications` | User notifications, unread count, mark read/dismiss/read-all, trigger |
+| `report_routes.py` | `/api/v1/reports`, `/reports` | ReportLab PDFs (`/patients/pdf`, `/patient-report/pdf`), daily &amp; discharge reports, transfer/utilization/EWS reports, `/audit-logs` |
+| `analytics_routes.py` | `/api/v1/analytics`, `/analytics` | Occupancy, transfer metrics, resource utilization, patient &amp; EWS statistics, CSV/JSON export, Doctor dashboard summary &amp; trends |
+| `backup_routes.py` | `/api/v1/admin/backups` | List, create, SHA-256 verify, download, upload, delete, and restore MySQL backups |
+| `developer_routes.py` | `/api/v1/developer`, `/api/v1` | Simulator health, `/telemetry-simulator/db-patients`, sandbox patients, scenarios, start/stop/step/interval/transition, readback, EWS verify |
 
----
+*Additional app-level routes in [app.py](Jeevan-Setu-Final/JEEVAN_SETU/app.py) cover `/qr/<token_or_code>`, `/attendant-portal`, `/dev/mail-preview` (dev localhost admin only), availability/audit aliases, and universal template/asset resolution.*
 
-## Clinical Decision Support
+</details>
+
+<br />
+
+<img src="docs/assets/readme/divider.svg" alt="" width="100%" />
+
+<img src="docs/assets/readme/eyebrows/05-portals.svg" alt="05 Portal Descriptions" />
+
+## Portal Descriptions
+
+<img src="docs/assets/readme/portals-showcase.svg" alt="Jeevan Setu Role-Scoped Portals and Shared RBAC Guard" width="100%" />
+
+The frontend (`Jeevan_setu_frontend/`) contains **43 HTML pages** spanning five operational workspaces plus shared authentication views:
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Administrator Portal &bull; 11 Views</strong>
+      <p>Full hospital configuration and operational governance: Dashboard, Patient Management (multi-nurse assignment), Beds &amp; Wards, Users &amp; Roles, Attendant QR Access control, Clinical Reports, EWS Analytics, Resource Utilization, Audit Logs, Backup &amp; Restore, and System Settings.</p>
+    </td>
+    <td width="50%" valign="top">
+      <strong>Doctor Portal &bull; 12 Views</strong>
+      <p>Clinical surveillance and order execution: Dashboard, My Patients, All Patients, Dr. Setu AI Clinical Assistant, EWS Calculator, EWS Trends, Medication Orders (with nurse allocation), Transfer Recommendations, Pending Approvals, Alerts &amp; Notifications, Patient Reports, and Unified Settings.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Nurse Portal &bull; 10 Active Views (+3 Redirects)</strong>
+      <p>Bedside care execution: Dashboard, Patient Monitoring (multi-nurse scoped), Enter Vitals, EWS Calculator, I/O Chart, Medication Log (MAR), Nursing Notes, Patient Summary AI, Alerts &amp; Tasks, and Unified Settings. Server routes redirect <code>Nurse_tasks</code> to <code>Nurse_alerts?tab=tasks</code>, and <code>Nurse_transfers</code> / <code>Nurse_reports</code> to <code>Nurse_dashboard</code>.</p>
+    </td>
+    <td width="50%" valign="top">
+      <strong>Attendant Mobile Portal &bull; 2 Views</strong>
+      <p>Mobile-first QR access: <code>attendant_access.html</code> (QR camera/manual entry + attendant name submission) redirects to <code>patient_update_mobile_view_replica.html</code> (current unit, EWS &amp; vitals, 6-language selector, assistance requests, theme toggle, bottom logout). Legacy <code>attendant_login_mobile_revised.html</code> has been removed.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Developer Web Telemetry Simulator &bull; 1 View</strong>
+      <p>Browser diagnostics UI (<code>Telemetry_Simulator.html</code>) loading real database patients via <code>/telemetry-simulator/db-patients</code> into an isolated <strong>in-memory sandbox</strong> (never overwrites live clinical vitals). Supports single/multi-select, presets, scenario transitions, readback, and EWS verification.</p>
+    </td>
+    <td width="50%" valign="top">
+      <strong>Shared Auth (4 Views) &amp; Standalone CLI Simulator</strong>
+      <p>Authentication pages include <code>Login.html</code>, <code>Forgot_password.html</code>, <code>Reset_password.html</code>, and <code>Dev_mail_preview.html</code> (dev localhost admin only). For database-persisted telemetry testing, use the standalone CLI client documented in <a href="Jeevan-Setu-Final/telemetry_simulator/README.md">telemetry_simulator/README.md</a>.</p>
+    </td>
+  </tr>
+</table>
+
+<br />
+
+<img src="docs/assets/readme/divider.svg" alt="" width="100%" />
+
+<img src="docs/assets/readme/eyebrows/06-clinical-cds.svg" alt="06 Clinical Decision-Support System" />
+
+## Clinical Decision-Support System
 
 > [!IMPORTANT]
-> **Clinical Boundaries:** Automated EWS calculations, risk classifications, and ICU/HDU transfer suggestions are **decision-support aids only**. They do not diagnose conditions, prescribe treatment, or execute patient transfers autonomously—clinician judgment and explicit doctor approval (`PENDING` &rarr; `approved` / `rejected`) are always required.
+> **Clinician-in-the-Loop Guarantee:** Automated EWS calculations, risk labels, and ICU/HDU transfer suggestions are **decision-support aids only**. They never diagnose illness, prescribe drugs, or execute autonomous bed transfers—clinician review and explicit doctor approval (`PENDING` &rarr; `approved` / `rejected`) are always required.
 
-### 1. Early Warning Score (EWS) Calculation Engine
+<img src="docs/assets/readme/clinical-monitoring-flow.svg" alt="Clinical Monitoring and Transfer Decision Pipeline" width="100%" />
 
-`modules/scoring_engine.py` and `services/ews_service.py` compute an integer score (`0–11` max across 4 parameters) exclusively from **4 core vital signs**:
+### Unit-Aware Transfer Recommendation Rules (`modules/decision_engine.py`)
 
-| Parameter | Unit | Score 3 (Low) | Score 2 (Low) | Score 1 (Low) | Score 0 (Normal) | Score 1 (High) | Score 2 (High) | Score 3 (High) |
+| Current Care Unit | Condition Criteria | Recommendation Constant | Target Ward |
+| :--- | :--- | :--- | :--- |
+| **ICU** | `EWS >= high_th`, any single vital score `>= 3`, or `HIGH` / `CRITICAL` risk | `CONTINUE_ICU` | ICU |
+| **ICU** | `EWS <= med_th` and `NORMAL` / `LOW` risk | `TRANSFER_TO_HDU` | HDU |
+| **ICU** | Borderline intermediate score (e.g., `EWS == 4`) | `RE_EVALUATE` | ICU |
+| **HDU** | `EWS >= high_th`, any single vital score `>= 3`, or `HIGH` / `CRITICAL` risk | `ESCALATE_TO_ICU` | ICU |
+| **HDU** | `1 <= EWS < high_th` and `LOW` / `MEDIUM` risk | `CONTINUE_HDU` | HDU |
+| **HDU** | `EWS == 0` (`NORMAL`) | `RE_EVALUATE` | General |
+| **General Ward** | `EWS >= crit_th` or any single vital score `>= 3` | `ESCALATE_TO_ICU` | ICU |
+| **General Ward** | `3 <= EWS <= 6` | `TRANSFER_TO_HDU` | HDU |
+| **General Ward** | Otherwise (`EWS < 3`) | `RE_EVALUATE` | General |
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <strong>Explainable Output (XAI)</strong>
+      <p><code>explanation_engine.py</code> traces every recommendation strictly to stored vital readings and lists contributing parameters inside the <code>explanations</code> table—never inventing values.</p>
+    </td>
+    <td width="33%" valign="top">
+      <strong>Duplicate-Suppressed Alerts</strong>
+      <p><code>alert_engine.py</code> checks per-vital <code>VITAL_THRESHOLDS</code> and triggers <code>CRITICAL PATIENT ALERT</code> entries (<code>ews_total</code>) only when no unacknowledged critical alert is active.</p>
+    </td>
+    <td width="34%" valign="top">
+      <strong>Handover &amp; PDF Reporting</strong>
+      <p>Combines structured <code>clinical_notes</code> shift handovers with two-pass ReportLab PDFs (<code>report_engine.py</code>) bearing repeating hospital headers and <code>Page X of Y</code> footers.</p>
+    </td>
+  </tr>
+</table>
+
+<br />
+
+<img src="docs/assets/readme/divider.svg" alt="" width="100%" />
+
+<img src="docs/assets/readme/eyebrows/07-ews-engine.svg" alt="07 EWS Engine" />
+
+## EWS Engine
+
+<img src="docs/assets/readme/ews-engine-visual.svg" alt="4-Parameter Early Warning Score Aggregation and 5-Level Risk Scale" width="100%" />
+
+### 4-Parameter Scoring Table (`modules/scoring_engine.py` &amp; `services/ews_service.py`)
+
+Each core parameter is scored independently and summed into an integer total from **`0` to `11`**:
+
+| Parameter | Unit | Score 3 | Score 2 | Score 1 | Score 0 (Normal) | Score 1 | Score 2 | Score 3 |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Heart Rate** | bpm | `0 – 40` | — | `41 – 50` | `51 – 90` | `91 – 110` | `111 – 130` | `>= 131` |
 | **Systolic BP** | mmHg | `0 – 70` | `71 – 80` | `81 – 100` | `101 – 199` | — | — | `>= 200` |
 | **Respiratory Rate** | breaths/min | `0 – 8` | — | `9 – 11` | `12 – 20` | — | `21 – 24` | `>= 25` |
 | **Temperature** | &deg;C | `0 – 35.0` | — | `35.1 – 36.0` | `36.1 – 38.0` | `38.1 – 39.0` | `>= 39.1` | — |
 
-*Note: Diastolic BP, SpO2, consciousness level, blood sugar, and urine output are recorded in `vitals` and surfaced in clinical UIs and explanations, but are not summed into the numeric EWS score.*
+*Diastolic BP, SpO2, consciousness level, blood sugar, and urine output are captured and displayed in patient timelines and explanations, but are excluded from the numeric EWS sum.*
 
-### 2. Risk Classification & Transfer Recommendation Engines
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>5-Level Risk Scale (<code>scoring_engine.get_risk_level</code>)</strong>
+      <p>Thresholds are loaded dynamically from <code>system_settings</code> (defaults: <code>medium=3</code>, <code>high=5</code>, <code>critical=7</code>):</p>
+      <ul>
+        <li><code>0</code> &rarr; <strong>normal</strong></li>
+        <li><code>1 – 2</code> &rarr; <strong>low</strong></li>
+        <li><code>3 – 4</code> &rarr; <strong>medium</strong></li>
+        <li><code>5 – 6</code> &rarr; <strong>high</strong></li>
+        <li><code>&gt;= 7</code> &rarr; <strong>critical</strong></li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <strong>Core 3-Tier Decision Service (<code>services/decision_service.py</code>)</strong>
+      <p>Pure evaluation rule used across real-time ingestion and isolated tests:</p>
+      <ul>
+        <li><code>0 – 2</code> &rarr; <strong>Stable</strong> (<em>Fit for HDU Transfer</em>)</li>
+        <li><code>3 – 4</code> &rarr; <strong>Moderate Risk</strong> (<em>Re-evaluate</em>)</li>
+        <li><code>&gt;= 5</code> &rarr; <strong>Critical</strong> (<em>Keep in ICU</em>)</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
-Risk thresholds default to `medium = 3`, `high = 5`, `critical = 7` and can be tuned by Administrators in `system_settings` (`clinical_config_service.py`):
+<br />
 
-- **5-Level Risk Scale (`scoring_engine.get_risk_level`):** `0` = `normal`, `1–2` = `low`, `3–4` = `medium`, `5–6` = `high`, `>= 7` = `critical`.
-- **Core 3-Tier Decision Service (`services/decision_service.py`):**
-  - `0 – 2`: **Stable** &rarr; *"Fit for HDU Transfer"*
-  - `3 – 4`: **Moderate Risk** &rarr; *"Re-evaluate"*
-  - `>= 5`: **Critical** &rarr; *"Keep in ICU"*
-- **Unit-Aware Decision Engine (`modules/decision_engine.py`):**
+<img src="docs/assets/readme/divider.svg" alt="" width="100%" />
 
-| Current Care Unit | Condition Criteria | Recommendation Constant | Target Ward |
-| :--- | :--- | :--- | :--- |
-| **ICU** | `EWS >= high_th`, any single vital score `>= 3`, or `HIGH`/`CRITICAL` | `CONTINUE_ICU` | ICU |
-| **ICU** | `EWS <= med_th` and `NORMAL`/`LOW` risk | `TRANSFER_TO_HDU` | HDU |
-| **ICU** | Borderline intermediate score (e.g., `EWS == 4`) | `RE_EVALUATE` | ICU |
-| **HDU** | `EWS >= high_th`, any single vital score `>= 3`, or `HIGH`/`CRITICAL` | `ESCALATE_TO_ICU` | ICU |
-| **HDU** | `1 <= EWS < high_th` and `LOW`/`MEDIUM` risk | `CONTINUE_HDU` | HDU |
-| **HDU** | `EWS == 0` (`NORMAL`) | `RE_EVALUATE` | General |
-| **General Ward** | `EWS >= crit_th` or any single vital score `>= 3` | `ESCALATE_TO_ICU` | ICU |
-| **General Ward** | `3 <= EWS <= 6` | `TRANSFER_TO_HDU` | HDU |
-| **General Ward** | Otherwise (`EWS < 3`) | `RE_EVALUATE` | General |
+<img src="docs/assets/readme/eyebrows/08-ai-architecture.svg" alt="08 AI Assistant Architecture" />
 
-### 3. Explainability, Alerts & Handover
+## AI Assistant Architecture
 
-- **Explainable Output (`explanation_engine.py`):** Links every recommendation directly to recorded vital values and lists `contributing_parameters` in the `explanations` table.
-- **Clinical Alerts (`alert_engine.py`):** Evaluates individual vitals (`VITAL_THRESHOLDS`) and triggers `CRITICAL PATIENT ALERT` rows (`parameter = 'ews_total'`) with active-alert deduplication to prevent notification storms.
-- **Handover & Reporting (`report_engine.py`):** Structured Nursing Notes (`clinical_notes`) and multi-pass ReportLab PDF patient, daily, and discharge reports with permanent hospital headers and `Page X of Y` footers.
+<img src="docs/assets/readme/ai-architecture.svg" alt="Dr. Setu AI Multimodal RAG and Strict Single-Model Pipeline" width="100%" />
 
----
+**Dr. Setu AI** acts exclusively as a grounded explanation and synthesis layer over verified hospital data—MySQL and the deterministic clinical engines remain the sole source of truth.
 
-## AI Architecture
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>1. Strict Single-Model Routing</strong>
+      <ul>
+        <li>Routes all text and vision requests exclusively to <code>google/gemma-4-31b-it:free</code> via OpenRouter (<code>/api/v1/chat/completions</code>).</li>
+        <li>Cross-model fallback is hard-disabled in <code>config.py</code>, <code>openrouter_service.py</code> (<code>is_model_fallback_enabled() == False</code>), and <code>openrouter_models.json</code>.</li>
+        <li>Upstream failures return classified errors (<code>busy</code>, <code>timeout</code>, <code>network</code>, <code>not_configured</code>, <code>auth_failed</code>) rather than silently switching models.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <strong>2. Dual-Key Failover &amp; Resilience</strong>
+      <ul>
+        <li>Retries the <strong>same configured model</strong> across <code>OPENROUTER_PRIMARY_API_KEY</code> and optional <code>OPENROUTER_SECONDARY_API_KEY</code> when <code>OPENROUTER_FAILOVER_ENABLED=true</code>.</li>
+        <li>Applies bounded exponential backoff, honors upstream <code>Retry-After</code> headers, and tracks cooldowns (<code>45s</code>) and unavailable TTLs (<code>3600s</code>).</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>3. ChromaDB RAG &amp; PHI Firewall</strong>
+      <ul>
+        <li>Local <code>PersistentClient</code> at <code>JEEVAN_SETU/vector_storage/</code> (collection <code>jeevan_setu_knowledge</code>, cosine HNSW space) indexed with 384-d <code>sentence-transformers/all-MiniLM-L6-v2</code> embeddings.</li>
+        <li>Default <code>top_k=5</code>, <code>min_relevance=0.25</code>, SHA-256 idempotent chunking, and optional MySQL metadata sync (Migration <code>009</code>).</li>
+        <li>Blocks patient keys (<code>patient_id</code>, <code>patient_name</code>, <code>uhid</code>, vital metrics), <code>UHID-YYYY-NNNNN</code> strings, raw bytes, and base64 blobs from ChromaDB.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <strong>4. Multimodal OCR &amp; Vision Privacy Gate</strong>
+      <ul>
+        <li><strong>Local OCR:</strong> <code>ocr_service.py</code> runs locally via <code>rapidocr-onnxruntime==1.4.4</code>, preserving reading-order coordinates and reported numeric confidences.</li>
+        <li><strong>Vision Gate:</strong> Patient-scoped images are blocked from leaving the server unless <code>ALLOW_EXTERNAL_PATIENT_VISION=true</code> (returns <code>skipped_privacy_policy</code> otherwise).</li>
+        <li>Sanitizes extracted text against prompt injection (<code>sanitize_untrusted_text</code>), strips diagnostic/prescribing claims, and tags outputs <code>clinician_verification_required=True</code>.</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>5. Mode-Isolated Allowlisted Tools (13)</strong>
+      <ul>
+        <li><strong>Patient Chat:</strong> Enables all 8 MySQL patient tools and 5 ChromaDB knowledge tools for the authorized active patient.</li>
+        <li><strong>General Chat:</strong> Strips all MySQL patient tools completely—zero patient telemetry leaks into general medical queries.</li>
+        <li>Rejects unknown tools, unexpected arguments, type mismatches, and SQL/code-execution patterns (<code>_UNSAFE_ARG_PATTERN</code>).</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <strong>6. Conversation Threads (<code>New Chat</code>)</strong>
+      <ul>
+        <li>Persists multi-turn chats in <code>chatbot_conversations</code> using structured JSON responses (no SSE token streaming).</li>
+        <li><code>POST /api/v1/chatbot/new-chat</code> starts an isolated thread without deleting saved history or clearing the selected patient/mode.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
-**Dr. Setu AI** operates strictly as a **grounded explanation and synthesis layer**—the MySQL database and deterministic clinical engines remain the sole source of clinical truth.
+<details>
+<summary><strong>Allowlisted AI Tools (13) &amp; Seeded Clinical Knowledge Base (4 Markdown Documents)</strong></summary>
 
-```mermaid
-flowchart LR
-    Query["Clinician Prompt & Optional Image"] --> ModeCheck{"Chat Mode"}
-    ModeCheck -->|"Patient Chat"| PatientTools["8 Allowlisted MySQL Tools + Active Patient Context"]
-    ModeCheck -->|"General Chat"| Isolation["Strict Patient Data Isolation - General Prompt Only"]
+- **MySQL Patient Tools (8 &mdash; Patient Chat Only):** `get_patient_summary`, `get_patient_vitals`, `get_patient_ews`, `get_patient_recommendations`, `get_patient_transfer_history`, `get_patient_alerts`, `get_patient_clinical_notes`, `get_patient_bed_and_ward_details`
+- **ChromaDB Knowledge Tools (5 &mdash; Both Modes):** `search_knowledge_base`, `search_approved_guidelines`, `search_clinical_protocols`, `search_hospital_sops`, `get_document_source`
+- **Seeded Knowledge Base (`JEEVAN_SETU/knowledge_base/`):**
+  - `approved_guidelines/critical_care_hemodynamics_sepsis_and_endocrine_reference.md`
+  - `approved_guidelines/early_warning_score_ews_and_monitoring_guideline.md`
+  - `clinical_protocols/icu_to_hdu_stepdown_transfer_protocol.md`
+  - `hospital_sops/nursing_bedside_escalation_and_handover_sop.md`
 
-    PatientTools & Isolation --> KBTools["5 Allowlisted ChromaDB Tools"]
-    KBTools --> Retriever["Retriever - all-MiniLM-L6-v2, Top-K=5, Cosine"]
-    Retriever --> ChromaDB["ChromaDB - jeevan_setu_knowledge"]
+</details>
 
-    Query -->|"Image Attached"| OCR["Local RapidOCR - rapidocr-onnxruntime"]
-    Query -->|"Image Attached"| PrivGate{"ALLOW_EXTERNAL_PATIENT_VISION"}
-    PrivGate -->|"true or non-patient"| OpenRouterCtrl["OpenRouter Service - Strict Single Model"]
-    PrivGate -->|"false on patient image"| SkipVision["Skipped via Privacy Policy - OCR & Local Context Only"]
+<br />
 
-    PatientTools & KBTools & OCR --> OpenRouterCtrl
-    OpenRouterCtrl -->|"Primary Key -> Secondary Key"| Gemma["OpenRouter: google/gemma-4-31b-it:free"]
-    Gemma --> Response["Sanitized JSON Response + Clinician Verification Notice"]
-```
+<img src="docs/assets/readme/divider.svg" alt="" width="100%" />
 
-### Key Architectural Guarantees
-
-1. **Strict Single-Model Policy:**
-   - All generative AI text and multimodal vision calls route exclusively to **`google/gemma-4-31b-it:free`** (`OPENROUTER_MODEL` in `.env` / `config.py`).
-   - Cross-model substitution is **disabled in code**: `config.py` enforces `OPENROUTER_MODEL_FALLBACK_ENABLED = False` (and empty fallback chains), `is_model_fallback_enabled()` returns `False`, and `openrouter_models.json` keeps empty fallback arrays.
-   - If the configured model fails, hits rate limits, or times out, the system returns a classified, non-fabricated error (`busy`, `timeout`, `network`, `not_configured`, `auth_failed`) rather than switching to another model.
-2. **Dual-Key Failover & Resilience:**
-   - Supports `OPENROUTER_PRIMARY_API_KEY` and optional `OPENROUTER_SECONDARY_API_KEY` (`OPENROUTER_FAILOVER_ENABLED`) to retry the **same configured model** across key slots with exponential backoff, `Retry-After` respect, cooldown windows (`45s`), and unavailable-model caching (`3600s`).
-3. **Allowlisted Tool Registry & Mode Isolation (`chatbot/tools/tool_registry.py`):**
-   - **8 MySQL Patient Tools (Patient Chat only):** `get_patient_summary`, `get_patient_vitals`, `get_patient_ews`, `get_patient_recommendations`, `get_patient_transfer_history`, `get_patient_alerts`, `get_patient_clinical_notes`, `get_patient_bed_and_ward_details`.
-   - **5 ChromaDB Knowledge Tools (Both Modes):** `search_knowledge_base`, `search_approved_guidelines`, `search_clinical_protocols`, `search_hospital_sops`, `get_document_source`.
-   - Rejects unknown tools, unexpected arguments, type mismatches, and embedded SQL/code-execution patterns (`_UNSAFE_ARG_PATTERN`); **General Chat** strips MySQL tools completely.
-4. **ChromaDB RAG & PHI Firewall (`chatbot/rag/`):**
-   - Persistent vector store at `JEEVAN_SETU/vector_storage/` (collection `jeevan_setu_knowledge`, `hnsw:space = "cosine"`), indexed with 384-dimensional **`sentence-transformers/all-MiniLM-L6-v2`** embeddings and SHA-256 deduplication.
-   - Pre-seeded institutional Markdown knowledge base (`JEEVAN_SETU/knowledge_base/`): critical care hemodynamics/sepsis reference, EWS monitoring guideline, ICU-to-HDU transfer protocol, and nursing escalation/handover SOP.
-   - **PHI Guardrail:** Rejects prohibited patient metadata keys (`patient_id`, `patient_name`, `uhid`, vital fields), `UHID-YYYY-NNNNN` identifiers, raw bytes, and base64 image blobs from entering the shared vector collection.
-5. **Multimodal OCR & Vision Safety (`chatbot/vision/`):**
-   - `ocr_service.py` runs **100% locally** via `rapidocr-onnxruntime==1.4.4`, preserving bounding-box reading order without inventing numeric confidence scores or uploading patient images.
-   - `vision_service.py` sends base64 `image_url` payloads to `google/gemma-4-31b-it:free` **only** when permitted (`ALLOW_EXTERNAL_PATIENT_VISION=true` for patient-scoped images), sanitizes extracted image text against prompt injection (`sanitize_untrusted_text`), neutralizes diagnostic/prescription claims, and marks all visual descriptions with `ai_generated=True` and `clinician_verification_required=True`.
-6. **Conversation Threads (`New Chat`):**
-   - Multi-turn messages persist in `chatbot_conversations`. Calling `POST /api/v1/chatbot/new-chat` starts a fresh thread (`conversation_id` / session reset) while preserving saved history, active chat mode, and selected patient context. Conversations exchange structured JSON responses (SSE token streaming is not used).
-
----
+<img src="docs/assets/readme/eyebrows/09-database.svg" alt="09 Database Architecture" />
 
 ## Database Architecture
 
-Jeevan Setu uses **MySQL 8.0+** accessed via `mysql-connector-python==9.1.0` with a thread-safe `MySQLConnectionPool` (`pool_size=32`, `autocommit=False`, automatic reconnect, and IPv4 `127.0.0.1` binding to avoid Windows IPv6 DNS delays). Across `database/schema.sql` and **16 SQL migrations**, the schema defines **40 tables**.
+<img src="docs/assets/readme/database-architecture.svg" alt="MySQL 8.0+ 40-Table Schema and Migration 016 Overview" width="100%" />
 
-### Entity-Relationship Diagram (Core Clinical & Assignment Model)
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Connection Pooling &amp; Schema Lifecycle</strong>
+      <p>MySQL 8.0+ runs through <code>mysql-connector-python==9.1.0</code> using a thread-safe <code>MySQLConnectionPool</code> (<code>pool_size=32</code>, <code>autocommit=False</code>, automatic reconnect, and IPv4 <code>127.0.0.1</code> resolution to avoid Windows IPv6 DNS delays). Across <code>schema.sql</code> and <strong>16 migrations</strong>, the database defines <strong>40 tables</strong> tracked in <code>schema_migrations</code>.</p>
+    </td>
+    <td width="50%" valign="top">
+      <strong>Multi-Nurse &amp; Medication Allocation (Migration 016)</strong>
+      <p><code>patient_nurse_assignments</code> and <code>medication_nurse_assignments</code> implement many-to-many active care and medication accountability while keeping <code>inactive</code> historical rows. Uniqueness of active pairs is enforced via a stored generated column (<code>active_unique_guard</code>) inside a MySQL <code>UNIQUE KEY</code>, migrated idempotently from legacy single-nurse columns.</p>
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary><strong>Complete 40-Table Database Directory (Grouped Across 7 Domains)</strong></summary>
+
+| Domain | Count | Tables |
+| :--- | :---: | :--- |
+| **Identity, Auth &amp; Access** | 9 | `roles`, `users`, `admins`, `doctors`, `nurses`, `user_preferences`, `token_blacklist`, `password_reset_tokens`, `attendants` |
+| **Patients, Wards &amp; Assignments** | 6 | `patients`, `wards`, `beds`, `bed_management`, `patient_nurse_assignments`, `patient_qr_tokens` |
+| **Clinical Monitoring &amp; CDS** | 7 | `vitals`, `ews_scores`, `recommendations`, `decisions`, `explanations`, `transfers`, `clinical_notes` |
+| **Medications &amp; MAR** | 3 | `medication_orders`, `medication_nurse_assignments`, `medication_administrations` |
+| **Alerts, Attendant &amp; Config** | 5 | `alerts`, `notifications`, `attendant_assistance_requests`, `reports`, `system_settings` |
+| **AI, RAG &amp; Multimodal** | 5 | `chatbot_conversations`, `patient_medical_images`, `rag_documents`, `rag_document_images`, `rag_document_chunks` |
+| **Audit, Migrations &amp; Simulator** | 5 | `audit_log` *(legacy)*, `audit_logs`, `schema_migrations`, `simulator_patient_states`, `simulator_scenario_transitions` |
+
+</details>
+
+<details>
+<summary><strong>SQL Migration History (001 &ndash; 016)</strong></summary>
+
+| Migration | Purpose |
+| :--- | :--- |
+| `001_initial_schema.sql` | Initial users, patients, vitals, decisions, explanations, alerts, audit_log, reports, chatbot, attendants |
+| `002_core_phase2_tables.sql` | Roles, wards, beds, bed_management, ews_scores, recommendations, transfers, notifications, patient_qr_tokens, audit_logs |
+| `003_seed_data.sql` | Baseline roles, wards, and seed entities |
+| `004_auth_tokens.sql` | `token_blacklist` and `password_reset_tokens` for JWT revocation and resets |
+| `005_remove_unused_ews_score_columns.sql` | Removes legacy unused EWS score columns |
+| `006_add_patient_name_to_decisions.sql` | Adds patient name snapshot column to `decisions` |
+| `007_create_attendant_assistance_requests.sql` | Adds `attendant_assistance_requests` bedside assistance queue |
+| `008_create_simulator_scenario_transitions.sql` | Adds `simulator_patient_states` and `simulator_scenario_transitions` |
+| `009_agentic_hybrid_multimodal_rag.sql` | Adds `rag_documents`, `rag_document_images`, `rag_document_chunks`, `patient_medical_images` |
+| `010_add_nurse_phone_number.sql` | Extends `nurses` contact phone number column |
+| `011_add_availability_to_doctors_and_nurses.sql` | Adds duty availability status columns for doctors and nurses |
+| `012_extend_clinical_notes_for_nursing.sql` | Extends `clinical_notes` for structured nursing observations &amp; handovers |
+| `013_create_system_settings_table.sql` | Adds persistent `system_settings` (EWS &amp; alert thresholds) |
+| `014_create_medication_orders_and_mar.sql` | Adds `medication_orders` and `medication_administrations` (MAR) |
+| `015_create_admins_table.sql` | Adds dedicated `admins` profile table linked to `users` |
+| `016_multi_nurse_and_medication_assignments.sql` | Adds `patient_nurse_assignments`, `medication_nurse_assignments`, extends `medication_orders`, migrates legacy links |
+
+</details>
+
+<br />
+
+<img src="docs/assets/readme/divider.svg" alt="" width="100%" />
+
+<img src="docs/assets/readme/eyebrows/10-er-diagram.svg" alt="10 Database ER Diagram" />
+
+## Database ER Diagram
 
 ```mermaid
+%%{init: {
+  'theme': 'base',
+  'themeVariables': {
+    'background': '#090D1A',
+    'primaryColor': '#0F1629',
+    'primaryTextColor': '#F8FAFC',
+    'primaryBorderColor': '#38BDF8',
+    'secondaryColor': '#141F38',
+    'tertiaryColor': '#10182E',
+    'lineColor': '#6366F1',
+    'textColor': '#E2E8F0',
+    'fontFamily': 'Inter, Segoe UI, sans-serif'
+  }
+}}%%
 erDiagram
     roles ||--o{ users : assigns
     users ||--o| admins : profile
@@ -446,61 +642,24 @@ erDiagram
     rag_documents ||--o{ rag_document_chunks : splits_into
 ```
 
-### Multi-Nurse & Medication Allocation Design (Migration 016)
+*Core relational clusters shown above include Staff Identity (`roles`, `users`, `admins`, `doctors`, `nurses`), Ward/Bed Capacity, M:N Care &amp; Medication Allocation, Telemetry/CDS/Transfers, QR Attendant Access, and RAG Document Indexing.*
 
-- **`patient_nurse_assignments`** and **`medication_nurse_assignments`** implement many-to-many active care and medication accountability without losing historical records (`assignment_status ENUM('active', 'inactive')`).
-- Both tables enforce a single active assignment per `(patient_id, nurse_id)` or `(order_id, nurse_id)` via a stored generated column (`active_unique_guard`) inside a MySQL `UNIQUE KEY`, while preserving legacy single-nurse assignments via idempotent data migration.
+<br />
 
-<details>
-<summary><strong>Complete 40-Table Database Directory (Grouped by Domain)</strong></summary>
+<img src="docs/assets/readme/divider.svg" alt="" width="100%" />
 
-| Domain | Tables |
-| :--- | :--- |
-| **Identity, Auth & Access (9)** | `roles`, `users`, `admins`, `doctors`, `nurses`, `user_preferences`, `token_blacklist`, `password_reset_tokens`, `attendants` |
-| **Patients, Wards & Assignments (6)** | `patients`, `wards`, `beds`, `bed_management`, `patient_nurse_assignments`, `patient_qr_tokens` |
-| **Clinical Monitoring & CDS (7)** | `vitals`, `ews_scores`, `recommendations`, `decisions`, `explanations`, `transfers`, `clinical_notes` |
-| **Medications & MAR (3)** | `medication_orders`, `medication_nurse_assignments`, `medication_administrations` |
-| **Alerts, Attendant & Config (5)** | `alerts`, `notifications`, `attendant_assistance_requests`, `reports`, `system_settings` |
-| **AI, RAG & Multimodal (5)** | `chatbot_conversations`, `patient_medical_images`, `rag_documents`, `rag_document_images`, `rag_document_chunks` |
-| **Audit, Migrations & Simulator (5)** | `audit_log` *(legacy)*, `audit_logs`, `schema_migrations`, `simulator_patient_states`, `simulator_scenario_transitions` |
-
-</details>
-
-<details>
-<summary><strong>SQL Migration History (001 &ndash; 016)</strong></summary>
-
-| Migration | Description |
-| :--- | :--- |
-| `001_initial_schema.sql` | Initial users, patients, vitals, decisions, explanations, alerts, audit_log, reports, chatbot, attendants |
-| `002_core_phase2_tables.sql` | Roles, wards, beds, bed_management, ews_scores, recommendations, transfers, notifications, patient_qr_tokens, audit_logs |
-| `003_seed_data.sql` | Baseline roles, wards, and seed entities |
-| `004_auth_tokens.sql` | `token_blacklist` and `password_reset_tokens` for JWT revocation and resets |
-| `005_remove_unused_ews_score_columns.sql` | Cleans up legacy unused EWS score columns |
-| `006_add_patient_name_to_decisions.sql` | Adds patient name snapshot column to `decisions` |
-| `007_create_attendant_assistance_requests.sql` | Adds `attendant_assistance_requests` bedside assistance queue |
-| `008_create_simulator_scenario_transitions.sql` | Adds `simulator_patient_states` and `simulator_scenario_transitions` |
-| `009_agentic_hybrid_multimodal_rag.sql` | Adds `rag_documents`, `rag_document_images`, `rag_document_chunks`, `patient_medical_images` |
-| `010_add_nurse_phone_number.sql` | Extends `nurses` profile contact details |
-| `011_add_availability_to_doctors_and_nurses.sql` | Adds duty availability status for doctors and nurses |
-| `012_extend_clinical_notes_for_nursing.sql` | Extends `clinical_notes` for structured nursing observations & shift handovers |
-| `013_create_system_settings_table.sql` | Adds persistent `system_settings` (EWS & alert thresholds) |
-| `014_create_medication_orders_and_mar.sql` | Adds `medication_orders` and `medication_administrations` (MAR) |
-| `015_create_admins_table.sql` | Adds dedicated `admins` profile table linked to `users` |
-| `016_multi_nurse_and_medication_assignments.sql` | Adds `patient_nurse_assignments`, `medication_nurse_assignments`, extends `medication_orders`, and migrates legacy assignments |
-
-</details>
-
----
+<img src="docs/assets/readme/eyebrows/11-directory.svg" alt="11 Project Directory Structure" />
 
 ## Project Directory Structure
 
 ```text
 JSF-Web_Broswer_simulator/
 ├── README.md                                      # Repository root documentation
+├── docs/assets/readme/                            # SVG visual system & section eyebrow assets for README
 └── Jeevan-Setu-Final/
     ├── .env.example                               # Root environment template (checked first by config.py)
     ├── JEEVAN_SETU/                               # Flask backend application & clinical engines
-    │   ├── app.py                                 # Application factory, 21 blueprints, static/template resolver, HTTPS spawn
+    │   ├── app.py                                 # Application factory, 21 blueprints, static resolver, HTTPS gateway spawn
     │   ├── config.py                              # Env loader, strict single-model AI config, production validation
     │   ├── requirements.txt                       # Pinned Python backend & ML/RAG dependencies
     │   ├── .env.example                           # Extended backend env template (includes SMTP vars)
@@ -509,25 +668,13 @@ JSF-Web_Broswer_simulator/
     │   ├── inspect_chromadb.py                    # Diagnostic CLI to inspect stored ChromaDB chunks
     │   ├── run.md                                 # Internal run & testing quick notes
     │   ├── run_all_tests.py                       # Legacy unittest runner (use pytest instead)
-    │   ├── routes/                                # 21 Flask Blueprints (286 API/web endpoints)
+    │   ├── routes/                                # 21 Flask Blueprints (286 route decorators)
     │   ├── services/                              # Business logic (auth, email, EWS, decision, simulator, backup, config)
     │   ├── modules/                               # Pure clinical engines (scoring, decision, alert, explanation, report, analytics)
-    │   ├── models/                                # MySQL data-access models (users, patients, meds, notes, RAG, audit, etc.)
+    │   ├── models/                                # MySQL data-access models (users, patients, meds, notes, RAG, audit)
     │   ├── utils/                                 # Security headers, CSRF, rate limiter, decorators, QR, validators
-    │   ├── chatbot/                               # Dr. Setu AI package
-    │   │   ├── config/openrouter_models.json      # Verified OpenRouter model modality & single-model defaults
-    │   │   ├── prompts/                           # System prompts for Patient Chat & General Chat
-    │   │   ├── rag/                               # Embeddings (all-MiniLM-L6-v2), ChromaDB store, retriever, chunking
-    │   │   ├── services/                          # chatbot_engine, chatbot_service, openrouter_service
-    │   │   ├── tools/                             # 13 allowlisted MySQL & ChromaDB tools + validator/executor
-    │   │   ├── vision/                            # Local RapidOCR, image loader/processor, privacy-gated vision service
-    │   │   └── evaluation/                        # Clinical AI evaluation scripts & baseline report
-    │   ├── database/
-    │   │   ├── schema.sql                         # Consolidated MySQL schema
-    │   │   ├── db.py                              # MySQLConnectionPool (size=32) & transactional context helpers
-    │   │   ├── init_db.py                         # DB creation, schema load, migrations, initial seeding
-    │   │   ├── migrate.py & migration_manager.py  # Migration CLI (`up`, `status`, `init`)
-    │   │   └── migrations/                        # Ordered SQL migrations 001 through 016
+    │   ├── chatbot/                               # Dr. Setu AI package (config, prompts, rag, services, tools, vision, evaluation)
+    │   ├── database/                              # schema.sql, db.py (Pool 32), init_db.py, migrate.py, migrations/ (001-016)
     │   ├── knowledge_base/                        # 4 curated clinical Markdown protocols & SOPs for RAG
     │   ├── static/                                # Backend-hosted JS/CSS & avatars
     │   └── tests/                                 # 17 active pytest test suites
@@ -538,102 +685,83 @@ JSF-Web_Broswer_simulator/
     │   ├── Attendant/                             # QR access + mobile patient view + html5-qrcode.min.js + i18n
     │   ├── Developer/Telemetry_Simulator/         # In-browser Telemetry Simulator UI
     │   ├── Login/                                 # Login, Forgot Password, Reset Password, Dev Mail Preview
-    │   ├── assets/                                # Logo (`jeevan_setu_logo.png`) & backdrop (`login_healthcare_bg.jpg`)
-    │   └── static/                                # Shared `theme.css`, `theme_manager.js`, `auto_refresh_manager.js`, headers, settings, i18n
-    └── telemetry_simulator/                       # Standalone CLI ICU Telemetry Simulator package
-        ├── simulator.py, client.py, scenarios.py  # Continuous vitals generator & HTTP submitter
-        ├── config.py, models.py, logger.py        # CLI config & physiology bounds
-        ├── requirements.txt & .env.example        # Minimal client dependencies & env template
-        ├── README.md & TELEMETRY_API.md           # CLI usage & endpoint contract docs
-        └── tests/                                 # 5 pytest test suites
+    │   ├── assets/                                # Brand logo (jeevan_setu_logo.png) & backdrop (login_healthcare_bg.jpg)
+    │   └── static/                                # Shared theme.css, theme_manager.js, auto_refresh_manager.js, headers, settings, i18n
+    └── telemetry_simulator/                       # Standalone CLI ICU Telemetry Simulator package (5 pytest suites)
 ```
 
 *Runtime-generated directories such as `vector_storage/`, `secure_storage/`, `database/backups/`, `dev_mail_outbox/`, `logs/`, and local SSL certificates (`cert.pem`, `key.pem`) are excluded from version control via `.gitignore`.*
 
----
+<br />
 
-## Installation and Setup
+<img src="docs/assets/readme/divider.svg" alt="" width="100%" />
 
-### 1. Prerequisites
+<img src="docs/assets/readme/eyebrows/12-installation.svg" alt="12 Installation Instructions" />
 
-- **Python 3.10+** (verified on **Python 3.12.10**)
-- **MySQL Server 8.0+** (with `mysql` and `mysqldump` binaries available on `PATH` for Admin backup/restore)
-- **Git**
-- **Internet connectivity** on first run (to download Tailwind Play CDN, Google Fonts, `sentence-transformers/all-MiniLM-L6-v2`, and reach OpenRouter if AI features are enabled)
+## Installation Instructions
 
-### 2. Clone the Repository & Create Virtual Environment
+<img src="docs/assets/readme/install-pipeline.svg" alt="Six-Step Jeevan Setu Installation Pipeline" width="100%" />
 
-```powershell
-git clone https://github.com/Thanush505/Jeevan-Setu.git
-cd Jeevan-Setu\Jeevan-Setu-Final
-
-python -m venv .venv-rag
-.\.venv-rag\Scripts\Activate.ps1
-```
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Step 01 &bull; Prerequisites</strong>
+      <ul>
+        <li><strong>Python 3.10+</strong> (verified on <strong>Python 3.12.10</strong>) &amp; <strong>Git</strong></li>
+        <li><strong>MySQL Server 8.0+</strong> (<code>mysql</code> &amp; <code>mysqldump</code> on <code>PATH</code> for backups)</li>
+        <li>Internet access on first run for Tailwind Play CDN, Google Fonts, <code>all-MiniLM-L6-v2</code>, and OpenRouter</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <strong>Step 02 &bull; Clone &amp; Create Virtual Environment</strong><br />
+      <code>git clone https://github.com/Thanush505/Jeevan-Setu.git</code><br />
+      <code>cd Jeevan-Setu\Jeevan-Setu-Final</code><br />
+      <code>python -m venv .venv-rag</code><br />
+      <code>.\.venv-rag\Scripts\Activate.ps1</code>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Step 03 &bull; Install Backend Dependencies</strong><br />
+      <code>cd JEEVAN_SETU</code><br />
+      <code>pip install -r requirements.txt</code>
+    </td>
+    <td width="50%" valign="top">
+      <strong>Step 04 &bull; Configure Environment Variables</strong><br />
+      <code>copy .env.example ..\.env</code><br />
+      <p>Set at minimum <code>DB_USER</code>, <code>DB_PASSWORD</code>, <code>SECRET_KEY</code>, and <code>JWT_SECRET_KEY</code> (plus <code>OPENROUTER_PRIMARY_API_KEY</code> for AI and optional <code>INITIAL_ADMIN_PASSWORD</code>).</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Step 05 &bull; Initialize Database &amp; Migrations</strong><br />
+      <code>python database/init_db.py</code><br />
+      <code>python database/migrate.py status</code><br />
+      <code>python database/migrate.py up</code>
+    </td>
+    <td width="50%" valign="top">
+      <strong>Step 06 &bull; Launch Flask Application</strong><br />
+      <code>python app.py</code><br />
+      <p>Binds HTTP on <code>0.0.0.0:5000</code> and auto-spawns <code>run_https_gateway.py</code> on <code>:5443</code> if <code>cert.pem</code> &amp; <code>key.pem</code> exist.</p>
+    </td>
+  </tr>
+</table>
 
 <details>
-<summary>macOS / Linux shell activation equivalent</summary>
+<summary><strong>macOS / Linux Activation &amp; Production WSGI Command</strong></summary>
 
 ```bash
-git clone https://github.com/Thanush505/Jeevan-Setu.git
-cd Jeevan-Setu/Jeevan-Setu-Final
-
+# macOS / Linux virtual environment activation
 python3 -m venv .venv-rag
 source .venv-rag/bin/activate
+
+# Production WSGI server (Linux; single worker recommended while rate limiter is in-memory)
+FLASK_ENV=production gunicorn -w 1 -b 0.0.0.0:5000 "app:create_app()"
 ```
 
 </details>
 
-### 3. Install Backend Dependencies
-
-```powershell
-cd JEEVAN_SETU
-pip install -r requirements.txt
-```
-
-### 4. Configure Environment Variables
-
-Copy `Jeevan-Setu-Final\JEEVAN_SETU\.env.example` (which includes SMTP settings) to `Jeevan-Setu-Final\.env`:
-
-```powershell
-# From Jeevan-Setu-Final\JEEVAN_SETU:
-copy .env.example ..\.env
-```
-
-Update at minimum `DB_USER`, `DB_PASSWORD`, `SECRET_KEY`, and `JWT_SECRET_KEY` (plus `OPENROUTER_PRIMARY_API_KEY` for Dr. Setu AI and `INITIAL_ADMIN_PASSWORD` if you want a known initial admin password instead of a randomly generated one-time password).
-
-### 5. Initialize the Database & Run Migrations
-
-Ensure your MySQL service is running, then run:
-
-```powershell
-python database/init_db.py
-```
-
-`init_db.py` creates the `jeevan_setu` database, loads `schema.sql`, executes pending migrations, and seeds base roles, initial accounts, and default wards. You can inspect or run future migrations at any time with:
-
-```powershell
-python database/migrate.py status
-python database/migrate.py up
-```
-
-### 6. Start the Flask Application
-
-```powershell
-python app.py
-```
-
-- **HTTP server:** Starts on `http://127.0.0.1:5000` (bound to `HOST:PORT`, default `0.0.0.0:5000`).
-- **Optional HTTPS Mobile Gateway:** If `cert.pem` and `key.pem` exist inside `JEEVAN_SETU/` and port `5443` is available, `app.py` automatically launches `run_https_gateway.py` on `https://0.0.0.0:5443` so mobile browsers have a secure context for camera QR scanning.
-- **Production WSGI example (Linux):**
-
-```bash
-FLASK_ENV=production gunicorn -w 1 -b 0.0.0.0:5000 "app:create_app()"
-```
-
-*(Note: Use a single worker or external shared storage for rate-limiting consistency—see [Security and Privacy](#security-and-privacy).)*
-
-### 7. Access Local Portals
+### Local Access URLs
 
 | Interface | Local URL |
 | :--- | :--- |
@@ -642,13 +770,18 @@ FLASK_ENV=production gunicorn -w 1 -b 0.0.0.0:5000 "app:create_app()"
 | **Developer Telemetry Simulator** | `http://127.0.0.1:5000/Developer/Telemetry_Simulator/Telemetry_Simulator.html` |
 | **Dev Mail Preview** *(dev localhost admin only)* | `http://127.0.0.1:5000/dev/mail-preview` |
 
----
+<br />
+
+<img src="docs/assets/readme/divider.svg" alt="" width="100%" />
+
+<img src="docs/assets/readme/eyebrows/13-environment.svg" alt="13 Environment Configuration" />
 
 ## Environment Configuration
 
-`config.py` loads `Jeevan-Setu-Final/.env` first and falls back to `Jeevan-Setu-Final/JEEVAN_SETU/.env`, dynamically reloading values when `.env` is modified on disk (`reload_env_if_modified()`).
+`config.py` resolves `Jeevan-Setu-Final/.env` first, falls back to `Jeevan-Setu-Final/JEEVAN_SETU/.env`, and reloads updated values automatically via `reload_env_if_modified()`.
 
-### Safe `.env.example` Template
+<details>
+<summary><strong>Safe <code>.env.example</code> Reference Template (Placeholders Only &mdash; Never Commit Real Secrets)</strong></summary>
 
 ```env
 # --- Server & Network ---
@@ -668,7 +801,7 @@ SESSION_COOKIE_SECURE=false
 SECRET_KEY=replace-with-a-random-64-char-hex-secret-key
 JWT_SECRET_KEY=replace-with-a-different-random-64-char-jwt-secret
 JWT_ACCESS_TOKEN_EXPIRES=86400
-PASSWORD_RESET_TIMEOUT=900
+PASSWORD_RESET_TIMEOUT=3600
 DEMO_QUICK_FILL_ENABLED=false
 INITIAL_ADMIN_USERNAME=admin_js
 INITIAL_ADMIN_EMAIL=admin@example.org
@@ -720,131 +853,200 @@ TRANSFER_WAITING_PERIOD_MINUTES=120
 TELEMETRY_SIMULATOR_ENABLED=true
 ```
 
+</details>
+
 ### Variable Reference
 
 | Category | Variable(s) | Required? | Default | Purpose |
 | :--- | :--- | :--- | :--- | :--- |
-| **Database** | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | **Required** | `localhost`, `3306`, `root`, `""`, `jeevan_setu` | MySQL 8.0+ connection settings; production fails closed if `DB_PASSWORD` is empty/placeholder |
-| **Security** | `SECRET_KEY`, `JWT_SECRET_KEY` *(or `JWT_SECRET`)* | **Required in Prod** | Random ephemeral hex in dev | Flask session & HS256 JWT signing keys (must be `>= 32` chars and unique in production) |
-| **Auth / Seeds** | `JWT_ACCESS_TOKEN_EXPIRES`, `PASSWORD_RESET_TIMEOUT`, `DEMO_QUICK_FILL_ENABLED`, `INITIAL_ADMIN_*` | Optional | `86400`s, `900`s, `true` in dev / `false` in prod | Token TTLs, login quick-fill buttons (blocked in prod), initial admin seeding |
-| **Networking** | `HOST`, `PORT`, `LAN_IP`, `APP_BASE_URL`, `EXTERNAL_BASE_URL`, `ATTENDEE_PORTAL_BASE_URL`, `CORS_ALLOWED_ORIGINS`, `TRUSTED_PROXIES`, `SESSION_COOKIE_SECURE` | Optional | `0.0.0.0:5000`, local origins | Server binding, Dev Tunnel / external QR URL construction, CORS allowlist, proxy IP trust |
-| **OpenRouter AI** | `OPENROUTER_ENABLED`, `OPENROUTER_MODEL`, `OPENROUTER_PRIMARY_API_KEY`, `OPENROUTER_SECONDARY_API_KEY`, `OPENROUTER_FAILOVER_ENABLED` | Optional *(needed for live AI)* | `google/gemma-4-31b-it:free` | Enables Dr. Setu AI with primary/secondary API-key failover on the single configured model |
-| **AI Guardrails** | `ALLOW_EXTERNAL_PATIENT_VISION`, `AI_DEMO_MODE_ENABLED`, `OPENROUTER_LIVE_CATALOG_SYNC` | Optional | `false` | Opt-in gate before patient images are sent to OpenRouter; demo mode flag; live `/models` sync |
-| **SMTP / Mail** | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_SENDER_*`, `SMTP_USE_TLS`, `SMTP_USE_SSL`, `DEV_MAIL_FALLBACK_ENABLED` | Optional *(needed for email reset)* | Port `587`, TLS `true`, dev fallback `false` | Password-reset email delivery (`DEV_MAIL_FALLBACK_ENABLED` blocked in production) |
-| **Clinical / Dev** | `TRANSFER_WAITING_PERIOD_MINUTES`, `TELEMETRY_SIMULATOR_ENABLED`, `HOSPITAL_*` | Optional | `120` min, `true` in dev | Transfer cadence, simulator toggle (disabled in prod), report/branding header metadata |
+| **Database** | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | **Required** | `localhost`, `3306`, `root`, `""`, `jeevan_setu` | MySQL 8.0+ connection settings; production fails closed if `DB_PASSWORD` is empty or placeholder |
+| **Security** | `SECRET_KEY`, `JWT_SECRET_KEY` *(or `JWT_SECRET`)* | **Required in Prod** | Ephemeral random hex in dev | Flask session &amp; HS256 JWT signing keys (`>= 32` bytes and unique in production) |
+| **Auth / Seeds** | `JWT_ACCESS_TOKEN_EXPIRES`, `PASSWORD_RESET_TIMEOUT`, `DEMO_QUICK_FILL_ENABLED`, `INITIAL_ADMIN_*` | Optional | `86400`s, `3600`s, `true` in dev / `false` in prod | Token TTLs, login quick-fill buttons (blocked in prod), initial admin seeding |
+| **Networking** | `HOST`, `PORT`, `LAN_IP`, `APP_BASE_URL`, `EXTERNAL_BASE_URL`, `ATTENDEE_PORTAL_BASE_URL`, `CORS_ALLOWED_ORIGINS`, `TRUSTED_PROXIES`, `SESSION_COOKIE_SECURE` | Optional | `0.0.0.0:5000`, local origins | Server binding, Dev Tunnel / external QR URL generation, CORS allowlist, proxy IP trust |
+| **OpenRouter AI** | `OPENROUTER_ENABLED`, `OPENROUTER_MODEL`, `OPENROUTER_PRIMARY_API_KEY`, `OPENROUTER_SECONDARY_API_KEY`, `OPENROUTER_FAILOVER_ENABLED` | Optional *(live AI)* | `google/gemma-4-31b-it:free` | Enables Dr. Setu AI with primary/secondary API-key failover on the single configured model |
+| **AI Guardrails** | `ALLOW_EXTERNAL_PATIENT_VISION`, `AI_DEMO_MODE_ENABLED`, `OPENROUTER_LIVE_CATALOG_SYNC` | Optional | `false` | Opt-in gate before patient images reach OpenRouter; demo flag; live `/models` sync |
+| **SMTP / Mail** | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_SENDER_*`, `SMTP_USE_TLS`, `SMTP_USE_SSL`, `DEV_MAIL_FALLBACK_ENABLED` | Optional *(email reset)* | Port `587`, TLS `true`, dev fallback `false` | Password-reset email delivery (`DEV_MAIL_FALLBACK_ENABLED` blocked in production) |
+| **Clinical / Dev** | `TRANSFER_WAITING_PERIOD_MINUTES`, `TELEMETRY_SIMULATOR_ENABLED`, `HOSPITAL_*` | Optional | `120` min, `true` in dev | Transfer cadence, simulator toggle (disabled in prod), report header metadata |
 
 > [!NOTE]
-> `config.py` reads `JWT_ACCESS_TOKEN_EXPIRES` (seconds), whereas legacy `.env.example` lists `JWT_EXPIRATION_HOURS`. Additionally, `OPENROUTER_MODEL_FALLBACK_ENABLED` in `.env.example` is ignored in code because cross-model fallback is hard-disabled.
+> `config.py` reads `JWT_ACCESS_TOKEN_EXPIRES` (in seconds), whereas legacy `.env.example` lists `JWT_EXPIRATION_HOURS`. `OPENROUTER_MODEL_FALLBACK_ENABLED` in `.env.example` is also ignored because cross-model fallback is hard-disabled in code.
 
----
+<br />
 
-## Application Screenshots
+<img src="docs/assets/readme/divider.svg" alt="" width="100%" />
+
+<img src="docs/assets/readme/eyebrows/14-screenshots.svg" alt="14 Screenshots Gallery" />
+
+## Screenshots Gallery
 
 > [!NOTE]
-> No portal UI screenshots are currently committed in the repository (`Jeevan_setu_frontend/assets/` contains only `jeevan_setu_logo.png` and `login_healthcare_bg.jpg`). Rather than inventing mockups or adding broken image links, the gallery schedule below lists recommended real captures to add under `docs/screenshots/`.
+> No portal UI screenshots are currently committed (`Jeevan_setu_frontend/assets/` stores only `jeevan_setu_logo.png` and `login_healthcare_bg.jpg`). To avoid fabricated mockups or broken images, the structured slots below identify recommended real captures to commit under `docs/screenshots/`.
 
-| Portal / Screen | Suggested File Path | Recommended Views to Capture |
-| :--- | :--- | :--- |
-| **Login & Recovery** | `docs/screenshots/01_login.png` | Role sign-in screen and Forgot/Reset password workflow |
-| **Admin Portal** | `docs/screenshots/02_admin_dashboard.png` | Admin Dashboard, Multi-Nurse Assignment modal, Backup & Restore, System Settings |
-| **Doctor Portal** | `docs/screenshots/03_doctor_cds.png` | Clinical Assistant (`Dr. Setu AI` Patient & General Chat + `New Chat`), EWS Trends, Medication Orders |
-| **Nurse Portal** | `docs/screenshots/04_nurse_monitoring.png` | Patient Monitoring Dashboard, Enter Vitals, Medication Administration Record (MAR), Nursing Notes |
-| **Unified Settings** | `docs/screenshots/05_unified_settings.png` | Doctor and Nurse Settings in both Dark Mode and Light Mode |
-| **Attendant Mobile Portal** | `docs/screenshots/06_attendant_mobile.png` | QR Access page, Mobile Patient Card, 6-language switcher, Request Assistance, Light/Dark modes |
-| **Telemetry Simulator** | `docs/screenshots/07_telemetry_simulator.png` | Real DB patient selection cards, Monitoring Matrix, Readback & EWS verification panels |
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="https://img.shields.io/badge/STATUS-AWAITING%20CAPTURE-334155?style=flat-square&amp;labelColor=0F1629" alt="Awaiting Capture" /><br />
+      <strong>01 &bull; Login &amp; Password Recovery</strong><br />
+      <code>docs/screenshots/01_login.png</code>
+      <p>Role sign-in view and Forgot/Reset password workflow.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="https://img.shields.io/badge/STATUS-AWAITING%20CAPTURE-334155?style=flat-square&amp;labelColor=0F1629" alt="Awaiting Capture" /><br />
+      <strong>02 &bull; Admin Operations Dashboard</strong><br />
+      <code>docs/screenshots/02_admin_dashboard.png</code>
+      <p>Dashboard, Multi-Nurse Assignment modal, Backup &amp; Restore, and System Settings.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="https://img.shields.io/badge/STATUS-AWAITING%20CAPTURE-334155?style=flat-square&amp;labelColor=0F1629" alt="Awaiting Capture" /><br />
+      <strong>03 &bull; Doctor CDS &amp; Dr. Setu AI</strong><br />
+      <code>docs/screenshots/03_doctor_cds.png</code>
+      <p>Clinical Assistant (Patient &amp; General Chat + New Chat), EWS Trends, and Medication Orders.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="https://img.shields.io/badge/STATUS-AWAITING%20CAPTURE-334155?style=flat-square&amp;labelColor=0F1629" alt="Awaiting Capture" /><br />
+      <strong>04 &bull; Nurse Monitoring &amp; MAR</strong><br />
+      <code>docs/screenshots/04_nurse_monitoring.png</code>
+      <p>Patient Monitoring dashboard, Enter Vitals, MAR administration log, and Nursing Notes.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="https://img.shields.io/badge/STATUS-AWAITING%20CAPTURE-334155?style=flat-square&amp;labelColor=0F1629" alt="Awaiting Capture" /><br />
+      <strong>05 &bull; Unified Doctor &amp; Nurse Settings</strong><br />
+      <code>docs/screenshots/05_unified_settings.png</code>
+      <p>Matching Settings layout rendered in both Dark Mode and Light Mode.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="https://img.shields.io/badge/STATUS-AWAITING%20CAPTURE-334155?style=flat-square&amp;labelColor=0F1629" alt="Awaiting Capture" /><br />
+      <strong>06 &bull; Attendant Mobile QR Portal</strong><br />
+      <code>docs/screenshots/06_attendant_mobile.png</code>
+      <p>QR Access screen, Mobile Patient Card, 6-language switcher, and Request Assistance.</p>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" valign="top">
+      <img src="https://img.shields.io/badge/STATUS-AWAITING%20CAPTURE-334155?style=flat-square&amp;labelColor=0F1629" alt="Awaiting Capture" /><br />
+      <strong>07 &bull; Developer Telemetry Simulator</strong> &mdash; <code>docs/screenshots/07_telemetry_simulator.png</code>
+      <p>Database patient selection cards, Monitoring Matrix, Readback &amp; EWS verification panels in Dark/Light themes.</p>
+    </td>
+  </tr>
+</table>
 
----
+<br />
+
+<img src="docs/assets/readme/divider.svg" alt="" width="100%" />
+
+<img src="docs/assets/readme/eyebrows/15-security.svg" alt="15 Security and Privacy" />
 
 ## Security and Privacy
 
-### Implemented Controls
+<img src="docs/assets/readme/security-layers.svg" alt="Jeevan Setu Four-Layer Security Architecture" width="100%" />
 
-- **Password Security (`models/user_model.py`, `services/auth_service.py`):** Uses Werkzeug `generate_password_hash` (scrypt/PBKDF2) with `bcrypt` fallback, transparently upgrades legacy 64-char SHA-256 hashes on login, uses a precomputed dummy hash (`_DUMMY_PW_HASH`) to equalize login timing, and enforces constant anti-enumeration login errors.
-- **Session & Token Lifecycle:** HS256 JWT tokens include unique `jti` claims checked against `token_blacklist`, enforce `iat_ms` cutoff invalidation after password changes or resets, support explicit revocation via `POST /api/v1/auth/revoke-sessions`, and set `HttpOnly`, `SameSite=Lax`, and production-enforced `Secure` cookie attributes. Reset tokens are hashed before DB storage.
-- **HTTP, CSRF & Input Defenses (`utils/security.py`):**
-  - Cookie-authenticated mutating requests (`POST`/`PUT`/`PATCH`/`DELETE`) pass `enforce_csrf_origin_check()` (`Sec-Fetch-Site`, `Origin`, `Referer`).
-  - Applies `HSTS`, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, and `CSP` (without `'unsafe-eval'`).
-  - Bounded thread-safe sliding-window rate limiter (`ip:` and `acct:` buckets) with `X-Forwarded-For` ignored unless `remote_addr` matches `TRUSTED_PROXIES`.
-  - Safe redirect checking (`is_safe_redirect_url`), path traversal confinement (`validate_safe_path`), URL token redaction (`redact_url_tokens`), and recursive response redaction (`sanitize_dict`).
-- **Database, Backup & AI Privacy:** Parameterized MySQL queries across models; production fail-closed validator (`validate_production_config`); backup/restore confined to `database/backups/mysql/` with SHA-256 verification and `MYSQL_PWD` env-passing (no CLI password args); PHI-free ChromaDB metadata firewall; `ALLOW_EXTERNAL_PATIENT_VISION` privacy gate (`false` by default); and strict General Chat isolation from patient tables.
-- **Repository Hygiene:** `.env`, `*.pem`, `*.key`, `secure_storage/`, and `database/backups/` are gitignored and confirmed untracked.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Implemented Controls</strong>
+      <ul>
+        <li><strong>Passwords:</strong> Werkzeug <code>generate_password_hash</code> (scrypt/PBKDF2) + <code>bcrypt</code> fallback, legacy SHA-256 upgrade on login, dummy-hash timing equalization (<code>_DUMMY_PW_HASH</code>), and anti-enumeration messages.</li>
+        <li><strong>Tokens &amp; Cookies:</strong> HS256 JWT with <code>jti</code> blacklist, <code>iat_ms</code> cutoff on password change/reset, <code>POST /api/v1/auth/revoke-sessions</code>, hashed reset tokens, and <code>HttpOnly</code> / <code>SameSite=Lax</code> / prod <code>Secure</code> cookies.</li>
+        <li><strong>Web &amp; HTTP:</strong> <code>enforce_csrf_origin_check()</code>, strict CORS allowlist, <code>HSTS</code>, <code>CSP</code> (no <code>unsafe-eval</code>), <code>X-Frame-Options: SAMEORIGIN</code>, <code>nosniff</code>, <code>Permissions-Policy</code>, and <code>TRUSTED_PROXIES</code>-gated rate limiting.</li>
+        <li><strong>Input &amp; Redaction:</strong> Parameterized MySQL queries, <code>is_safe_redirect_url()</code>, <code>validate_safe_path()</code>, <code>redact_url_tokens()</code>, and recursive <code>sanitize_dict()</code>.</li>
+        <li><strong>Backup, AI &amp; Repo:</strong> Fail-closed prod config check, SHA-256 MySQL backups using <code>MYSQL_PWD</code>, PHI-free ChromaDB firewall, opt-in patient vision, and gitignored <code>.env</code> / <code>*.pem</code> / <code>secure_storage/</code>.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <strong>Verified Operational Limitations</strong>
+      <ul>
+        <li><strong>Per-Process Rate Limiter:</strong> <code>RateLimiter</code> stores sliding windows in process memory; multi-worker deployments do not share limits across workers.</li>
+        <li><strong>CSP Trade-Offs:</strong> <code>CSP</code> permits <code>'unsafe-inline'</code> for inline scripts/Tailwind CDN, and 3 Nurse HTML pages reference <code>https://unpkg.com/lucide@latest</code> which is absent from <code>script-src</code>.</li>
+        <li><strong>Camera Header:</strong> <code>Permissions-Policy</code> sets <code>camera=()</code>, restricting in-browser <code>html5-qrcode</code> camera access where strictly enforced (native camera QR scanning to <code>/qr/&lt;token&gt;</code> still works).</li>
+        <li><strong>Dev Defaults:</strong> In <code>development</code>, <code>DEMO_QUICK_FILL_ENABLED</code> defaults to <code>true</code> and <code>init_db.py</code> seeds default dev <code>doctor</code>/<code>nurse</code> accounts—disable/rotate before external deployment.</li>
+        <li><strong>Dev-Only Simulator &amp; Legacy:</strong> Local non-prod/non-test runs enable <code>TELEMETRY_SIMULATOR_ALLOW_DEV_ANON</code>; backend TOTP/2FA is unimplemented; legacy <code>audit_log</code> and <code>schema.db</code> remain; no <code>LICENSE</code> file is committed.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
-### Verified Security & Operational Limitations
+<br />
 
-1. **Per-Process Rate Limiter:** `RateLimiter` in `utils/security.py` stores sliding windows in process memory; multi-worker deployments do not share rate-limit counters without an external store.
-2. **CSP Policy Trade-Offs:** `Content-Security-Policy` allows `'unsafe-inline'` for `script-src`/`style-src` (Tailwind Play CDN and inline page scripts), and 3 Nurse HTML pages load `https://unpkg.com/lucide@latest`, which is not currently allowlisted in `script-src`.
-3. **Camera Permissions Header:** `Permissions-Policy` sets `camera=()`, which can restrict browser camera access for `html5-qrcode` in browsers that enforce the header strictly (native phone camera QR scanning to `/qr/<token>` is unaffected).
-4. **Development Defaults:** When `FLASK_ENV=development`, `DEMO_QUICK_FILL_ENABLED` defaults to `true` and `init_db.py` creates default development `doctor`/`nurse` accounts; set `DEMO_QUICK_FILL_ENABLED=false` and rotate/remove dev accounts before any non-local deployment.
-5. **Dev-Only Anonymous Simulator Access:** In local non-production, non-testing runs, `TELEMETRY_SIMULATOR_ALLOW_DEV_ANON` permits unauthenticated access to `/api/v1/developer/telemetry-simulator/*` and reads patient metadata via `/db-patients` into the in-memory sandbox (strictly disabled when `FLASK_ENV=production`).
-6. **Authentication Scope & Schema Legacy Artifacts:** Backend TOTP/2FA is not implemented; legacy `audit_log` coexists with `audit_logs`; a legacy `database/schema.db` file remains tracked in git; and no `LICENSE` file is committed.
+<img src="docs/assets/readme/divider.svg" alt="" width="100%" />
 
----
+<img src="docs/assets/readme/eyebrows/16-testing.svg" alt="16 Testing and Development" />
 
 ## Testing and Development
 
-### Running the Pytest Suites
-
-Run the **17 backend test suites** from `Jeevan-Setu-Final\JEEVAN_SETU`:
-
-```powershell
-cd Jeevan-Setu-Final\JEEVAN_SETU
-pytest -v
-```
-
-Run the **5 CLI telemetry simulator tests** from `Jeevan-Setu-Final\telemetry_simulator`:
-
-```powershell
-cd Jeevan-Setu-Final\telemetry_simulator
-pytest -v
-```
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Backend Pytest Suite &bull; 17 Suites</strong><br />
+      <code>cd Jeevan-Setu-Final\JEEVAN_SETU</code><br />
+      <code>pytest -v</code>
+    </td>
+    <td width="50%" valign="top">
+      <strong>CLI Simulator Suite &bull; 5 Suites</strong><br />
+      <code>cd Jeevan-Setu-Final\telemetry_simulator</code><br />
+      <code>pytest -v</code>
+    </td>
+  </tr>
+</table>
 
 > [!NOTE]
-> `JEEVAN_SETU/run_all_tests.py` is a legacy `unittest` runner referencing earlier phase test filenames that are no longer in `tests/`. Use `pytest` directly.
+> `JEEVAN_SETU/run_all_tests.py` is a legacy `unittest` runner referencing removed `test_phase*.py` files. Always run `pytest` directly.
 
 <details>
 <summary><strong>Test Inventory (17 Backend Suites + 5 CLI Simulator Suites)</strong></summary>
 
-#### Backend (`Jeevan-Setu-Final/JEEVAN_SETU/tests/`)
-- **Security & Auth:** `test_checkpoint2_gate1_security.py`, `test_checkpoint2_full_security.py`, `test_checkpoint3_repo_and_verification.py`, `test_password_reset_smtp_and_flow.py`
-- **Multi-Nurse, Meds & Admin:** `test_multi_nurse_and_med_allocation.py`, `test_admins_table_and_integration.py`
-- **AI, RAG & Single-Model Routing:** `test_single_model_routing.py`, `test_openrouter_resilience_and_fallback.py`, `test_dr_setu_clinical_upgrade.py`, `test_dr_setu_new_chat.py`, `test_dr_setu_qa_and_status.py`
-- **Portals, Settings & Simulator:** `test_attendant_devtunnel_qr.py`, `test_doctor_settings_save.py`, `test_doctor_settings_persistence.py`, `test_unified_doctor_nurse_settings.py`, `test_theme_consistency.py`, `test_telemetry_simulator_real_patients.py`
-
-#### Standalone Telemetry Simulator (`Jeevan-Setu-Final/telemetry_simulator/tests/`)
-- `test_client.py`, `test_config.py`, `test_scenarios.py`, `test_simulator.py`, `test_validation.py`
+- **Security &amp; Auth (`4`):** `test_checkpoint2_gate1_security.py`, `test_checkpoint2_full_security.py`, `test_checkpoint3_repo_and_verification.py`, `test_password_reset_smtp_and_flow.py`
+- **Multi-Nurse, Meds &amp; Admin (`2`):** `test_multi_nurse_and_med_allocation.py`, `test_admins_table_and_integration.py`
+- **AI, RAG &amp; Single-Model Routing (`5`):** `test_single_model_routing.py`, `test_openrouter_resilience_and_fallback.py`, `test_dr_setu_clinical_upgrade.py`, `test_dr_setu_new_chat.py`, `test_dr_setu_qa_and_status.py`
+- **Portals, Settings &amp; Simulator (`6`):** `test_attendant_devtunnel_qr.py`, `test_doctor_settings_save.py`, `test_doctor_settings_persistence.py`, `test_unified_doctor_nurse_settings.py`, `test_theme_consistency.py`, `test_telemetry_simulator_real_patients.py`
+- **CLI Simulator (`5` in `telemetry_simulator/tests/`):** `test_client.py`, `test_config.py`, `test_scenarios.py`, `test_simulator.py`, `test_validation.py`
 
 </details>
 
-### Simulator Verification & Developer Tools
-
-- **Browser Simulator (Non-Destructive):** Navigate to `/Developer/Telemetry_Simulator/Telemetry_Simulator.html`, select real DB patients (`Single` or `Multiple`), trigger scenario transitions (`STABLE`, `MODERATE`, `CRITICAL`, `RECOVERY`, `MANUAL`), and inspect **Verify Selected DB Data** (`/readback`) and **Verify Selected EWS** (`/ews-verify`). Vitals remain in memory.
-- **CLI Simulator (Writes to Backend Pipeline):**
-
-```powershell
-cd Jeevan-Setu-Final\telemetry_simulator
-pip install -r requirements.txt
-python simulator.py --patient-id 1 --scenario STABLE --interval 5
-```
-
-- **Local SMTP Sink:** Run `python dev_smtp_sink.py` inside `JEEVAN_SETU/` (captures emails on `127.0.0.1:1025` into `dev_mail_outbox/` without sending external mail).
-- **ChromaDB Inspection:** Run `python inspect_chromadb.py` inside `JEEVAN_SETU/` to print stored collection counts, documents, and metadata.
-- **AI Evaluation:** Inspect `chatbot/evaluation/clinical_eval_framework.py` and `chatbot/evaluation/evaluate_live_chatbot.py`.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Browser &amp; CLI Telemetry Simulators</strong>
+      <ul>
+        <li><strong>Web Sandbox:</strong> Open <code>/Developer/Telemetry_Simulator/Telemetry_Simulator.html</code>, select DB patients, transition scenarios, and inspect <code>/readback</code> &amp; <code>/ews-verify</code> in memory.</li>
+        <li><strong>CLI Streamer (writes to MySQL):</strong><br /><code>cd Jeevan-Setu-Final\telemetry_simulator</code><br /><code>pip install -r requirements.txt</code><br /><code>python simulator.py --patient-id 1 --scenario STABLE --interval 5</code></li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <strong>Developer Diagnostics</strong>
+      <ul>
+        <li><strong>Local SMTP Sink:</strong> <code>python dev_smtp_sink.py</code> inside <code>JEEVAN_SETU/</code> captures test mail on <code>127.0.0.1:1025</code> to <code>dev_mail_outbox/</code>.</li>
+        <li><strong>ChromaDB Inspector:</strong> <code>python inspect_chromadb.py</code> prints stored vector chunk counts and metadata.</li>
+        <li><strong>AI Evaluation:</strong> <code>chatbot/evaluation/clinical_eval_framework.py</code> &amp; <code>evaluate_live_chatbot.py</code>.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
 ### Troubleshooting
 
 | Symptom | Likely Cause | Resolution |
 | :--- | :--- | :--- |
-| MySQL connection error or slow startup | Service stopped, wrong `DB_*` values, or `localhost` IPv6 delay | Ensure MySQL 8.0+ is running and set `DB_HOST=127.0.0.1` in `.env` |
-| Production boot refused by `validate_production_config` | `DEBUG=true`, `DEMO_QUICK_FILL_ENABLED=true`, `DEV_MAIL_FALLBACK_ENABLED=true`, or weak/missing secrets | Set unique `>= 32`-byte `SECRET_KEY` & `JWT_SECRET_KEY`, set `DB_PASSWORD`, and disable debug/demo/dev-mail flags |
-| Dr. Setu AI returns `not_configured` or `busy` | Missing OpenRouter key or upstream rate limit on `google/gemma-4-31b-it:free` | Set `OPENROUTER_PRIMARY_API_KEY` (and optional secondary key); retries target the same configured model without substituting others |
-| Patient image analysis returns `skipped_privacy_policy` | `ALLOW_EXTERNAL_PATIENT_VISION` is `false` (default privacy gate) | Keep `false` for PHI protection, or explicitly set `ALLOW_EXTERNAL_PATIENT_VISION=true` in non-PHI environments |
-| Mobile QR opens `127.0.0.1` instead of reachable URL | Tunnel/LAN base URL not configured | Set `ATTENDEE_PORTAL_BASE_URL` (e.g., your Dev Tunnel HTTPS URL) in `.env` and regenerate QR |
-| Lucide icons missing on Nurse Dashboard / I/O / Settings | `https://unpkg.com` is absent from `CSP` `script-src` in `utils/security.py` | Monitor browser console; avoid unapproved external CDNs or update `script-src` intentionally |
-| Admin backup fails citing `mysqldump` | MySQL client binaries not on `PATH` or standard Windows install path | Install MySQL CLI utilities and add `MySQL Server 8.0\bin` to system `PATH` |
+| MySQL error or slow local boot | Service stopped, wrong `DB_*`, or `localhost` IPv6 delay | Ensure MySQL 8.0+ is running and set `DB_HOST=127.0.0.1` in `.env` |
+| Production boot blocked by `validate_production_config` | `DEBUG=true`, `DEMO_QUICK_FILL_ENABLED=true`, `DEV_MAIL_FALLBACK_ENABLED=true`, or weak secrets | Set unique `>= 32`-byte `SECRET_KEY` &amp; `JWT_SECRET_KEY`, set `DB_PASSWORD`, and disable debug/demo flags |
+| Dr. Setu AI returns `not_configured` or `busy` | Missing key or upstream limit on `google/gemma-4-31b-it:free` | Set `OPENROUTER_PRIMARY_API_KEY` (and optional secondary key); retries stay on the same configured model |
+| Patient image returns `skipped_privacy_policy` | `ALLOW_EXTERNAL_PATIENT_VISION` defaults to `false` | Keep `false` for PHI safety, or set `true` explicitly in approved non-PHI environments |
+| Mobile QR opens `127.0.0.1` instead of reachable URL | Tunnel or LAN base URL not set | Set `ATTENDEE_PORTAL_BASE_URL` (e.g., Dev Tunnel HTTPS URL) in `.env` and regenerate QR |
+| Lucide icons missing on 3 Nurse pages | `https://unpkg.com` is absent from `CSP` `script-src` | Expected under strict CSP; host icons locally or update `script-src` deliberately |
+| Admin backup fails citing `mysqldump` | MySQL client utilities missing from `PATH` | Add `MySQL Server 8.0\bin` to system `PATH` |
 
----
+<br />
+
+<img src="docs/assets/readme/divider.svg" alt="" width="100%" />
+
+<img src="docs/assets/readme/eyebrows/17-roadmap.svg" alt="17 Roadmap" />
 
 ## Roadmap
+
+<img src="docs/assets/readme/roadmap-timeline.svg" alt="Jeevan Setu Development Roadmap Timeline" width="100%" />
 
 | Status | Milestone / Capability |
 | :--- | :--- |
@@ -852,41 +1054,57 @@ python simulator.py --patient-id 1 --scenario STABLE --interval 5
 | **Implemented** | 4-parameter EWS scoring, unit-aware ICU/HDU/General transfer rules, parameter explanations, and duplicate-suppressed alerts |
 | **Implemented** | 40-table MySQL schema (16 migrations) including multi-nurse patient coverage (`patient_nurse_assignments`) and per-medication nurse allocation + MAR |
 | **Implemented** | Dr. Setu AI with ChromaDB (`all-MiniLM-L6-v2`), 13 allowlisted tools, `New Chat`, local `RapidOCR`, privacy-gated vision, and strict `google/gemma-4-31b-it:free` routing |
-| **Implemented** | QR-gated Attendant mobile view (6 languages + assistance requests), MySQL Backup & Restore, SMTP password reset + dev sink, browser & CLI telemetry simulators, and 22 pytest suites |
-| **Partially Wired / Hardening** | Multi-worker rate-limit store, activating `APScheduler` (`services/scheduler.py`) or removing unused `Flask-SocketIO` dependency, unifying `audit_log`/`audit_logs`, bundling CSS/icons to remove `'unsafe-inline'` and fix `unpkg.com` CSP, adding a `LICENSE` file, retiring `schema.db` & `run_all_tests.py`, and adding genuine UI screenshots |
-| **Future Enhancements** | Backend TOTP/2FA authentication, SSE/WebSocket real-time alert & AI response streaming, HL7 FHIR / bedside monitor integrations, bundled offline PWA assets, CI test pipeline, and configurable NEWS2/SpO2 scoring profiles |
+| **Implemented** | QR-gated Attendant mobile view (6 languages + assistance requests), MySQL Backup &amp; Restore, SMTP password reset + dev sink, browser &amp; CLI simulators, and 22 pytest suites |
+| **Partially Wired / Hardening** | Shared/Redis rate-limit store across workers, wiring `APScheduler` (`services/scheduler.py`) or removing unused `Flask-SocketIO`, consolidating `audit_log` / `audit_logs`, bundling assets to remove `'unsafe-inline'` and resolve `unpkg.com` CSP, adding a `LICENSE` file, retiring `schema.db` &amp; `run_all_tests.py`, and committing UI screenshots |
+| **Future Enhancements** | Backend TOTP/2FA authentication, SSE/WebSocket real-time alert &amp; AI streaming, HL7 FHIR / bedside monitor integrations, offline PWA assets, automated CI pipeline, and configurable NEWS2/SpO2 scoring profiles |
 
----
+<br />
+
+<img src="docs/assets/readme/divider.svg" alt="" width="100%" />
+
+<img src="docs/assets/readme/eyebrows/18-contributing.svg" alt="18 Contribution Guidelines" />
 
 ## Contribution Guidelines
 
-1. **Fork & Branch:** Fork the repository and create a feature branch from `main`.
-2. **Respect Layer Boundaries:** Keep HTTP validation in `routes/`, orchestration in `services/`, pure clinical logic in `modules/`, and parameterized SQL in `models/`.
-3. **Additive Schema Changes:** Add new numbered SQL files under `Jeevan-Setu-Final/JEEVAN_SETU/database/migrations/`—never edit previously committed migrations.
-4. **Protect Privacy & Secrets:** Never commit `.env`, `.pem`/`.key` files, real patient data, or credentials.
-5. **Verify Changes:** Run `pytest` inside `Jeevan-Setu-Final/JEEVAN_SETU` (and `Jeevan-Setu-Final/telemetry_simulator` when simulator files change), and verify UI updates in both Dark Mode and Light Mode.
+| Step | Practice | Details |
+| :---: | :--- | :--- |
+| **01** | **Fork &amp; Branch** | Fork the repository and create a focused feature branch from `main`. |
+| **02** | **Respect Layer Boundaries** | Keep HTTP validation in `routes/`, orchestration in `services/`, pure clinical rules in `modules/`, and parameterized SQL in `models/`. |
+| **03** | **Additive Schema Migrations** | Place new numbered SQL files under `Jeevan-Setu-Final/JEEVAN_SETU/database/migrations/`—never edit previously committed migrations. |
+| **04** | **Protect Secrets &amp; PHI** | Never commit `.env`, `.pem` / `.key` certificates, credentials, or real patient data. |
+| **05** | **Verify Before PR** | Run `pytest` in `Jeevan-Setu-Final/JEEVAN_SETU` (and `telemetry_simulator/` when touched), and verify UI changes in both Dark Mode and Light Mode. |
 
----
+<br />
 
-## Disclaimer
+<img src="docs/assets/readme/divider.svg" alt="" width="100%" />
+
+<img src="docs/assets/readme/eyebrows/19-disclaimer.svg" alt="19 Medical Disclaimer" />
+
+## Medical Disclaimer
 
 > [!CAUTION]
-> **Medical & Clinical Decision-Support Disclaimer**
->
 > **Jeevan Setu** is an academic and software engineering clinical decision-support project developed for workflow demonstration, research, and educational evaluation. It is **NOT** a certified medical device, **NOT** approved by any healthcare regulatory authority (such as CDSCO, FDA, or CE), and **MUST NOT** be relied upon as a substitute for qualified physicians, bedside clinical examination, institutional hospital protocols, or emergency response procedures.
 >
-> All vital signs generated by the **Developer Web Telemetry Simulator** and the **CLI Telemetry Simulator** are synthetic test values. All **Dr. Setu AI** responses and visual image descriptions are AI-assisted summaries requiring independent verification by licensed healthcare professionals.
+> Vital signs generated by the **Developer Web Telemetry Simulator** and the **CLI Telemetry Simulator** are synthetic test values. All **Dr. Setu AI** outputs and visual image descriptions are AI-assisted summaries requiring independent verification by licensed healthcare professionals.
 
----
+<br />
+
+<img src="docs/assets/readme/divider.svg" alt="" width="100%" />
 
 ## Closing Summary
 
 <div align="center">
 
-**Jeevan Setu** brings deterministic clinical scoring, accountable care coordination, grounded AI knowledge retrieval, and compassionate family communication together on a transparent open codebase.
+<img src="docs/assets/readme/footer-banner.svg" alt="Jeevan Setu Footer Banner" width="100%" />
 
-Repository: [github.com/Thanush505/Jeevan-Setu](https://github.com/Thanush505/Jeevan-Setu) &bull; [Back to Top](#jeevan-setu)
+<p>
+  <a href="https://github.com/Thanush505/Jeevan-Setu">Repository</a> &bull;
+  <a href="#top">Back to Top</a> &bull;
+  <a href="#project-overview">Overview</a> &bull;
+  <a href="#installation-instructions">Setup</a> &bull;
+  <a href="#security-and-privacy">Security</a>
+</p>
 
-*No `LICENSE` file is currently committed in this repository; please contact the repository maintainer regarding usage or distribution terms.*
+<sub>No <code>LICENSE</code> file is currently committed in this repository; contact the repository maintainer regarding usage or distribution terms.</sub>
 
 </div>

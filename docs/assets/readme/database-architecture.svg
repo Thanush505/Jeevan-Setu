@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 232" role="img" aria-label="database-architecture.svg">
+  <defs>
+    <linearGradient id="grad-hero-border" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#C084FC"/>
+    </linearGradient>
+    <linearGradient id="grad-horiz" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#C084FC"/>
+    </linearGradient>
+    <linearGradient id="grad-fade-line" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#090D1A" stop-opacity="0"/>
+      <stop offset="15%" stop-color="#1E2942" stop-opacity="0.9"/>
+      <stop offset="40%" stop-color="#38BDF8" stop-opacity="0.85"/>
+      <stop offset="50%" stop-color="#6366F1" stop-opacity="1"/>
+      <stop offset="60%" stop-color="#C084FC" stop-opacity="0.85"/>
+      <stop offset="85%" stop-color="#1E2942" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#090D1A" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glow-cyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-indigo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-purple" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#A855F7" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#A855F7" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-emerald" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="icon-glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="3.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <pattern id="dot-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <circle cx="16" cy="16" r="1" fill="#334155" opacity="0.24"/>
+    </pattern>
+    <clipPath id="outer-clip">
+      <rect x="8" y="8" width="1184" height="216" rx="20"/>
+    </clipPath>
+  </defs>
+  <rect x="8" y="8" width="1184" height="216" rx="20" fill="#090D1A"/>
+  <g clip-path="url(#outer-clip)">
+    <circle cx="168" cy="34" r="288" fill="url(#glow-cyan)"/>
+    <circle cx="1032" cy="197" r="288" fill="url(#glow-purple)"/>
+  </g>
+  <rect x="8" y="8" width="1184" height="216" rx="20" fill="none" stroke="#1C2640" stroke-width="1.2"/>
+  <rect x="38" y="30" width="186" height="78" rx="12" fill="#0F1629" stroke="#212E4D" stroke-width="1.1"/>
+  <circle cx="54.0" cy="52.0" r="7.0" fill="#38BDF8" opacity="0.22"/>
+  <circle cx="54.0" cy="52.0" r="3.2" fill="#38BDF8"/>
+  <text x="66" y="56" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#F8FAFC">Identity &amp; Auth</text>
+  <text x="52" y="82" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" fill="#94A3B8">9 Tables · Users, Roles, Admins</text>
+  <rect x="238" y="30" width="186" height="78" rx="12" fill="#0F1629" stroke="#212E4D" stroke-width="1.1"/>
+  <circle cx="254.0" cy="52.0" r="7.0" fill="#3B82F6" opacity="0.22"/>
+  <circle cx="254.0" cy="52.0" r="3.2" fill="#3B82F6"/>
+  <text x="266" y="56" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#F8FAFC">Patients &amp; Wards</text>
+  <text x="252" y="82" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" fill="#94A3B8">6 Tables · M:N Nurses, QR</text>
+  <rect x="438" y="30" width="186" height="78" rx="12" fill="#0F1629" stroke="#212E4D" stroke-width="1.1"/>
+  <circle cx="454.0" cy="52.0" r="7.0" fill="#6366F1" opacity="0.22"/>
+  <circle cx="454.0" cy="52.0" r="3.2" fill="#6366F1"/>
+  <text x="466" y="56" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#F8FAFC">Clinical &amp; CDS</text>
+  <text x="452" y="82" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" fill="#94A3B8">7 Tables · Vitals, EWS, XAI</text>
+  <rect x="638" y="30" width="186" height="78" rx="12" fill="#0F1629" stroke="#212E4D" stroke-width="1.1"/>
+  <circle cx="654.0" cy="52.0" r="7.0" fill="#A855F7" opacity="0.22"/>
+  <circle cx="654.0" cy="52.0" r="3.2" fill="#A855F7"/>
+  <text x="666" y="56" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#F8FAFC">Meds &amp; MAR</text>
+  <text x="652" y="82" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" fill="#94A3B8">3 Tables · Orders &amp; MAR Logs</text>
+  <rect x="38" y="124" width="186" height="78" rx="12" fill="#0F1629" stroke="#212E4D" stroke-width="1.1"/>
+  <circle cx="54.0" cy="146.0" r="7.0" fill="#C084FC" opacity="0.22"/>
+  <circle cx="54.0" cy="146.0" r="3.2" fill="#C084FC"/>
+  <text x="66" y="150" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#F8FAFC">Alerts &amp; Config</text>
+  <text x="52" y="176" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" fill="#94A3B8">5 Tables · Queue &amp; Thresholds</text>
+  <rect x="238" y="124" width="186" height="78" rx="12" fill="#0F1629" stroke="#212E4D" stroke-width="1.1"/>
+  <circle cx="254.0" cy="146.0" r="7.0" fill="#38BDF8" opacity="0.22"/>
+  <circle cx="254.0" cy="146.0" r="3.2" fill="#38BDF8"/>
+  <text x="266" y="150" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#F8FAFC">AI &amp; Multimodal RAG</text>
+  <text x="252" y="176" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" fill="#94A3B8">5 Tables · Chat &amp; Doc Chunks</text>
+  <rect x="438" y="124" width="186" height="78" rx="12" fill="#0F1629" stroke="#212E4D" stroke-width="1.1"/>
+  <circle cx="454.0" cy="146.0" r="7.0" fill="#34D399" opacity="0.22"/>
+  <circle cx="454.0" cy="146.0" r="3.2" fill="#34D399"/>
+  <text x="466" y="150" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#F8FAFC">Audit &amp; Simulator</text>
+  <text x="452" y="176" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" fill="#94A3B8">5 Tables · Logs &amp; Migrations</text>
+  <g>
+    <line x1="824.0" y1="116.0" x2="886.0" y2="116.0" stroke="#2B3B5E" stroke-width="1.6" stroke-dasharray="5 6"/>
+    <circle cx="862.1" cy="116.0" r="8" fill="#3B82F6" opacity="0.22"/>
+    <circle cx="862.1" cy="116.0" r="3.6" fill="#3B82F6"/>
+    <polygon points="892.0,116.0 885.0,111.8 885.0,120.2" fill="#C084FC"/>
+  </g>
+  <circle cx="1026.0" cy="116.0" r="115" fill="url(#glow-cyan)" opacity="0.5"/>
+  <rect x="892" y="26" width="268" height="180" rx="16" fill="#10182E" stroke="url(#grad-hero-border)" stroke-width="2"/>
+  <g transform="translate(912.0,46.0) scale(0.9167)" fill="none" stroke="#38BDF8" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" filter="url(#icon-glow)"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></g>
+  <text x="942" y="61" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#38BDF8" letter-spacing="1.0">MYSQL 8.0+  ·  POOL 32</text>
+  <text x="912" y="98" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="800" fill="#F8FAFC">40 Tables</text>
+  <text x="912" y="122" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#94A3B8">16 Migrations · M:N Nurse Guard</text>
+  <rect x="908.0" y="153.0" width="236.0" height="30.0" rx="15.0" fill="#141F38" stroke="#2A3E63" stroke-width="1"/>
+  <circle cx="924.0" cy="168.0" r="7.0" fill="#34D399" opacity="0.22"/>
+  <circle cx="924.0" cy="168.0" r="3.2" fill="#34D399"/>
+  <text x="936.0" y="171.8" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#F8FAFC">M:N Nurse Unique Guard</text>
+</svg>
