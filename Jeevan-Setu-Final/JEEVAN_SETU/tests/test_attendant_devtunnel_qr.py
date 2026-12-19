@@ -238,3 +238,95 @@ def test_end_to_end_qr_scan_name_submit_redirect_and_patient_details(devtunnel_a
     bad_scan = client.get("/qr/JS-QR-INVALID-TOKEN-000", headers=dt_headers)
     assert bad_scan.status_code in (403, 404)
     assert client.get(f"/api/v1/attendant/patient?patient_id={pid}").status_code == 401
+
+
+def test_attendant_mobile_html_has_no_windo_typo_and_resilient_fetch(devtunnel_app):
+    client = devtunnel_app.test_client()
+    resp = client.get(
+        "/Attendant/patient_update_mobile_view_replica/patient_update_mobile_view_replica.html",
+        headers={
+            "Host": "p4bbm247-5000.inc1.devtunnels.ms",
+            "X-Forwarded-Proto": "https",
+        },
+    )
+    assert resp.status_code == 200
+    body = resp.get_data(as_text=True)
+
+    # Fatal typo removed; guarded AutoRefreshManager indicator call present
+    assert "windoAuthManager" not in body
+    assert "window.AutoRefreshManager.attachIndicator('#attendant-sync-indicator-wrap')" in body
+
+    # Same-origin relative API URL (no hardcoded localhost/127.0.0.1 API calls)
+    assert "'/api/v1/attendant/patient'" in body
+    assert "http://localhost" not in body
+    assert "http://127.0.0.1" not in body
+    assert "credentials: 'same-origin'" in body
+
+    # Non-destructive timeout/network/server error banner + Retry control
+    assert "attendant-load-error-banner" in body
+    assert "window.retryAttendantLoad" in body
+
+
+def test_attendant_patient_api_edge_cases_and_db_failure(devtunnel_app):
+    from database.db import db
+    from models.patient_model import Patient
+
+    client = devtunnel_app.test_client()
+    dt_headers = {
+        "Host": "p4bbm247-5000.inc1.devtunnels.ms",
+        "X-Forwarded-Proto": "https",
+        "Origin": DEV_TUNNEL_BASE,
+    }
+
+    admitted = db.execute_query(
+        "SELECT patient_id, name FROM patients WHERE status = 'admitted' ORDER BY patient_id ASC LIMIT 1",
+        fetch="one",
+    )
+    assert admitted is not None
+    pid = admitted["patient_id"]
+
+    qr_info = PatientQRToken.generate_token(pid, base_url=DEV_TUNNEL_BASE)
+    raw_token = qr_info.get("raw_token")
+    if not raw_token:
+        qr_info = PatientQRToken.generate_token(pid, base_url=DEV_TUNNEL_BASE, force=True)
+        raw_token = qr_info["raw_token"]
+
+    v_resp = client.post(
+        "/api/v1/attendant/qr-access/verify",
+        json={"token": raw_token, "attendant_name": "Test Attendant"},
+        headers=dt_headers,
+    )
+    assert v_resp.status_code == 200
+    token = v_resp.get_json()["access_token"]
+
+    # 1. Invalid Bearer token -> 401
+    bad_tok = client.get(
+        f"/api/v1/attendant/patient?patient_id={pid}",
+        headers={**dt_headers, "Authorization": "Bearer invalid.jwt.token"},
+    )
+    assert bad_tok.status_code == 401
+
+    # 2. Valid token + cookie (simulating Mobile Safari without Authorization header) -> 200 with full fields
+    client.set_cookie("jeevan_setu_token", token, domain="p4bbm247-5000.inc1.devtunnels.ms")
+    ok_resp = client.get(f"/api/v1/attendant/patient?patient_id={pid}", headers=dt_headers)
+    assert ok_resp.status_code == 200
+    data = ok_resp.get_json()["data"]
+    for key in ("patient_id", "name", "age", "gender", "admission_date", "ward_type", "bed_number", "total_score", "latest_vitals"):
+        assert key in data
+
+    # 3. Cross-patient tampering -> 403
+    tamper = client.get(f"/api/v1/attendant/patient?patient_id={pid + 9999}", headers=dt_headers)
+    assert tamper.status_code == 403
+
+    # 4. Non-existent patient -> 404
+    with patch.object(Patient, "get_by_id", return_value=None):
+        nf = client.get(f"/api/v1/attendant/patient?patient_id={pid}", headers=dt_headers)
+        assert nf.status_code == 404
+
+    # 5. Simulated MySQL outage -> graceful JSON 503
+    with patch.object(Patient, "get_by_id", side_effect=RuntimeError("DB down")):
+        err = client.get(f"/api/v1/attendant/patient?patient_id={pid}", headers=dt_headers)
+        assert err.status_code == 503
+        err_json = err.get_json()
+        assert err_json["success"] is False
+        assert "Unable to retrieve patient data" in err_json["error"]

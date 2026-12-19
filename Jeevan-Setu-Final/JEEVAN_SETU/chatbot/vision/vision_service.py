@@ -1,13 +1,13 @@
 """
 chatbot/vision/vision_service.py
 
-Multimodal Vision Description Service for Jeevan Setu (`google/gemma-4-31b-it:free`
+Multimodal Vision Description Service for Jeevan Setu (`inclusionai/lingsante-3.1-air-vl`
 via OpenRouter).
 
 Capabilities & Safety Architecture:
 1. Verifies OpenRouter model vision capability (`verify_vision_provider_capability`).
-   Confirmed via OpenRouter `/api/v1/models`: `google/gemma-4-31b-it:free`
-   supports `input_modalities=["image", "text", "video"]`
+   Confirmed via OpenRouter `/api/v1/models`: `inclusionai/lingsante-3.1-air-vl`
+   supports `input_modalities=["text", "image"]`
    and `tools` using standard OpenAI-compatible `image_url` (`data:<mime>;base64,...`)
    content blocks.
 2. Enforces strict Patient Privacy Guardrails:
@@ -52,6 +52,8 @@ from chatbot.services.openrouter_service import (
 from chatbot.vision.image_loader import assess_image_quality, encode_image_to_data_url, load_image
 
 logger = logging.getLogger("jeevan_setu.vision.vision_service")
+
+MAX_MULTI_IMAGES_PER_REQUEST = 4
 
 VISION_AI_DISCLAIMER = (
     "[AI-Generated Visual Description — Clinician Verification Required] "
@@ -211,7 +213,7 @@ def analyze_image_with_vision(
 ) -> Dict[str, Any]:
     """
     Analyze an image using the configured OpenRouter multimodal vision model
-    (`google/gemma-4-31b-it:free`) while enforcing privacy and clinical safety rules.
+    (`inclusionai/lingsante-3.1-air-vl`) while enforcing privacy and clinical safety rules.
 
     Parameters:
         - `image_scope`: `'knowledge_base'` or `'patient'`.
@@ -345,7 +347,7 @@ def analyze_image_with_vision(
         "messages": messages,
         "tools": None,
         "temperature": 0.1,
-        "max_tokens": 600,
+        "max_tokens": 2500,
         "model_override": target_model,
     }
     if vision_caller is None:
@@ -744,10 +746,11 @@ def format_image_qa_response(
 
 
 def answer_image_question(
-    image_source: Union[str, Path, bytes, io.BytesIO, Dict[str, Any]],
+    image_source: Union[str, Path, bytes, io.BytesIO, Dict[str, Any], List[Any], tuple],
     user_question: str,
     *,
     image_scope: str = "patient",
+    additional_images: Optional[List[Any]] = None,
     conversation_history: Optional[List[Dict[str, str]]] = None,
     image_id: Optional[str] = None,
     document_id: Optional[str] = None,
@@ -759,8 +762,9 @@ def answer_image_question(
 ) -> Dict[str, Any]:
     """
     Direct multimodal image question-answering with strict response isolation.
-    Sends actual image bytes (base64 data URL) alongside the user's question
-    to the configured vision model (`google/gemma-4-31b-it:free` or verified fallback).
+    Sends actual image bytes (base64 data URLs) alongside the user's question
+    to the configured vision model (`inclusionai/lingsante-3.1-air-vl`).
+    Supports single or multiple images (up to `MAX_MULTI_IMAGES_PER_REQUEST`).
 
     Strict Response Isolation:
     - Answers ONLY the question about the specific uploaded image.
@@ -850,14 +854,38 @@ def answer_image_question(
             "patient_summary": None,
         }
 
-    # 3. Load, assess quality, and encode image to data URL
+    # 3. Load, assess quality, and encode one or more images to data URLs
     try:
-        if isinstance(image_source, dict) and image_source.get("valid") and "pil_image" in image_source:
-            img_info = image_source
+        raw_sources: List[Any] = []
+        if isinstance(image_source, (list, tuple)):
+            raw_sources.extend(list(image_source))
         else:
-            img_info = load_image(image_source, base_dir=base_dir)
-        quality_info = assess_image_quality(img_info)
-        data_url = encode_image_to_data_url(img_info)
+            raw_sources.append(image_source)
+        if additional_images:
+            raw_sources.extend(list(additional_images))
+
+        if not raw_sources:
+            raise ValueError("No image provided for multimodal analysis.")
+        if len(raw_sources) > MAX_MULTI_IMAGES_PER_REQUEST:
+            raise ValueError(
+                f"Too many images ({len(raw_sources)}). Maximum allowed per request is {MAX_MULTI_IMAGES_PER_REQUEST}."
+            )
+
+        encoded_images: List[Dict[str, Any]] = []
+        for src in raw_sources:
+            if isinstance(src, dict) and src.get("valid") and "pil_image" in src:
+                loaded_info = src
+            else:
+                loaded_info = load_image(src, base_dir=base_dir)
+            encoded_images.append({
+                "info": loaded_info,
+                "quality": assess_image_quality(loaded_info),
+                "data_url": encode_image_to_data_url(loaded_info),
+            })
+
+        img_info = encoded_images[0]["info"]
+        quality_info = encoded_images[0]["quality"]
+        data_urls = [item["data_url"] for item in encoded_images]
     except Exception as exc:
         logger.warning("Image Q&A image loading/validation failed: %s", type(exc).__name__)
         msg = f"Image validation failed: {exc}"
@@ -875,6 +903,7 @@ def answer_image_question(
             "is_fallback": False,
             "fallback_reason": f"validation_error:{type(exc).__name__}",
             "provider": "openrouter",
+            "images_count": 0,
             "disclaimer": IMAGE_QA_DISCLAIMER,
             "mysql_sources": [],
             "rag_sources": [],
@@ -892,6 +921,13 @@ def answer_image_question(
     modality_guidance = _build_modality_image_qa_guidance(
         detected_modality, clean_question, quality_info=quality_info
     )
+    if len(data_urls) > 1:
+        modality_guidance += (
+            f"\n\nMULTI-IMAGE CONTEXT: {len(data_urls)} images are attached in order "
+            "(Image 1 to Image "
+            f"{len(data_urls)}). Examine and explicitly reference each image, "
+            "noting any visible differences, trends, or comparisons across them."
+        )
 
     messages: List[Dict[str, Any]] = [
         {"role": "system", "content": f"{IMAGE_QA_SYSTEM_PROMPT}\n\n{modality_guidance}"}
@@ -908,22 +944,22 @@ def answer_image_question(
                 if b_text:
                     messages.append({"role": "assistant", "content": b_text})
 
-    # Multimodal user message containing text prompt + image data URL
+    # Multimodal user message containing text prompt + one or more image data URLs
+    user_content_blocks: List[Dict[str, Any]] = [{"type": "text", "text": clean_question}]
+    for d_url in data_urls:
+        user_content_blocks.append({"type": "image_url", "image_url": {"url": d_url}})
     messages.append({
         "role": "user",
-        "content": [
-            {"type": "text", "text": clean_question},
-            {"type": "image_url", "image_url": {"url": data_url}},
-        ],
+        "content": user_content_blocks,
     })
 
-    # 5. Invoke vision caller (with strict multimodal fallback chain when using OpenRouter)
+    # 5. Invoke vision caller (with strict single-model policy when using OpenRouter)
     active_caller = vision_caller or call_openrouter_with_tools
     caller_kwargs: Dict[str, Any] = {
         "messages": messages,
         "tools": None,
         "temperature": 0.1,
-        "max_tokens": 800,
+        "max_tokens": 2500,
         "model_override": target_model,
     }
     if vision_caller is None:
@@ -1046,6 +1082,12 @@ def answer_image_question(
         "attempted_models": resp.get("attempted_models", [actual_mdl]),
         "rejected_models": resp.get("rejected_models", []),
         "provider": resp.get("provider", "openrouter"),
+        "provider_name": resp.get("provider_name"),
+        "input_tokens": resp.get("input_tokens"),
+        "output_tokens": resp.get("output_tokens"),
+        "reasoning_tokens": resp.get("reasoning_tokens"),
+        "estimated_cost_usd": resp.get("estimated_cost_usd"),
+        "images_count": len(data_urls),
         "image_id": image_id,
         "source_path": source_path,
         "content_hash": img_info.get("content_hash"),
@@ -1061,6 +1103,7 @@ def answer_image_question(
 __all__ = [
     "IMAGE_QA_DISCLAIMER",
     "IMAGE_QA_SYSTEM_PROMPT",
+    "MAX_MULTI_IMAGES_PER_REQUEST",
     "VERIFIED_VISION_MODELS",
     "VISION_AI_DISCLAIMER",
     "VISION_SYSTEM_PROMPT",

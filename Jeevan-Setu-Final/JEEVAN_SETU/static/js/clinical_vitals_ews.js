@@ -126,7 +126,7 @@
 
   function resetVitalsForm() {
     clearFieldErrors();
-    ['input-heart-rate', 'input-respiratory-rate', 'input-systolic-bp', 'input-diastolic-bp', 'input-temperature', 'input-spo2', 'input-notes'].forEach(id => {
+    ['input-heart-rate', 'input-respiratory-rate', 'input-systolic-bp', 'input-diastolic-bp', 'input-temperature', 'input-notes'].forEach(id => {
       const node = el(id);
       if (node) node.value = '';
     });
@@ -147,7 +147,6 @@
     if (latestVitalsRow.blood_pressure_sys != null) el('input-systolic-bp').value = latestVitalsRow.blood_pressure_sys;
     if (latestVitalsRow.blood_pressure_dia != null && el('input-diastolic-bp')) el('input-diastolic-bp').value = latestVitalsRow.blood_pressure_dia;
     if (latestVitalsRow.temperature != null) el('input-temperature').value = latestVitalsRow.temperature;
-    if (latestVitalsRow.spo2 != null && el('input-spo2')) el('input-spo2').value = latestVitalsRow.spo2;
     const prefillBadge = el('prefill-indicator');
     if (prefillBadge) prefillBadge.classList.remove('hidden');
     showToast('Pre-filled from latest recorded observation. Verify values before submitting.', 'info');
@@ -232,7 +231,7 @@
     renderPatientDropdown(el('patient-search-input')?.dataset.filtering === 'true' ? el('patient-search-input').value : '');
   }
 
-  async function loadPatientProfile(patientId) {
+  async function loadPatientProfile(patientId, isSilentPoll = false) {
     try {
       const res = await fetch(`${PATIENT_API}/${patientId}`, { headers: getAuthHeaders(), cache: 'no-store' });
       const json = await res.json();
@@ -245,9 +244,10 @@
       const ward = p.ward_name || p.ward_type || 'Ward';
       const ews = p.ews_score ?? p.latest_vitals?.ews_score ?? 0;
 
-      if (el('patient-search-input')) {
-        el('patient-search-input').value = `${code} — ${p.name} (${bed})`;
-        el('patient-search-input').dataset.filtering = 'false';
+      const searchInp = el('patient-search-input');
+      if (searchInp && (!isSilentPoll || (searchInp.dataset.filtering !== 'true' && document.activeElement !== searchInp))) {
+        searchInp.value = `${code} — ${p.name} (${bed})`;
+        searchInp.dataset.filtering = 'false';
       }
       if (el('patient-card-name')) el('patient-card-name').textContent = p.name || '--';
       if (el('patient-card-uhid')) el('patient-card-uhid').textContent = code;
@@ -349,8 +349,6 @@
     // Optional fields
     const dbp = (el('input-diastolic-bp')?.value ?? '').trim();
     if (dbp !== '') payload.diastolic_bp = Number(dbp);
-    const spo2 = (el('input-spo2')?.value ?? '').trim();
-    if (spo2 !== '') payload.spo2 = Number(spo2);
     const avpu = (el('input-avpu')?.value ?? '').trim();
     if (avpu !== '') payload.avpu = avpu;
     const notes = (el('input-notes')?.value ?? '').trim();
@@ -534,6 +532,19 @@
     });
 
     loadAuthorizedPatients();
+
+    if (window.AutoRefreshManager) {
+      window.AutoRefreshManager.start('clinical_vitals_reference_sync', async () => {
+        if (!currentPatientId) return;
+        const confirmModal = el('vitals-confirm-modal');
+        if (confirmModal && !confirmModal.classList.contains('hidden')) return;
+        // Refresh patient card/ward/EWS & recent vitals history without overwriting user's vitals input fields
+        await Promise.allSettled([
+          loadPatientProfile(currentPatientId, true),
+          loadRecentVitals(currentPatientId)
+        ]);
+      }, 5000, { immediate: false });
+    }
   }
 
   window.initClinicalVitalsWorkflow = initClinicalVitalsWorkflow;

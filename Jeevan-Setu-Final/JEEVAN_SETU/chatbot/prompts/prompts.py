@@ -35,7 +35,7 @@ CORE CLINICAL & EPISTEMIC RULES:
    - Nurses (`NURSE`) cannot approve transfers; Attending Doctors (`DOCTOR`) authorize transfers exclusively through the Doctor Portal workflow.
 
 4. Vital Signs, Persisted EWS & Trend Integrity:
-   - Always report exact units: Heart Rate (`bpm`), Respiratory Rate (`breaths/min`), Blood Pressure (`mmHg`), Temperature (`°C`), SpO2 (`%`).
+   - Always report exact units: Heart Rate (`bpm`), Respiratory Rate (`breaths/min`), Blood Pressure (`mmHg`), Temperature (`°C`).
    - Never present incomplete blood pressure ambiguously: if diastolic BP is missing, write `"Systolic BP: <value> mmHg (Diastolic BP: Not recorded)"`.
    - Always cite the latest persisted EWS as authoritative and label older alert EWS values as historical with their timestamps.
    - Never describe a trend as `"Stable"` when observations show acute physiological stress or EWS >= 5. If fewer than 2 serial readings exist, state `"Insufficient historical data to determine the physiological trend."`

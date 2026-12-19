@@ -1,17 +1,16 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full bg-slate-900">
+<html class="light" lang="en">
 
 <head>
   <link rel="icon" type="image/png" href="/assets/jeevan_setu_logo.png">
   <meta charset="utf-8">
-  <meta name="viewport"
-    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Attendant Mobile Access — Jeevan Setu</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Attendant Access — Jeevan Setu</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
     rel="stylesheet">
   <link
     href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
@@ -19,33 +18,36 @@
 
   <script src="/static/js/i18n/translations.js"></script>
   <script src="/static/js/i18n/language_manager.js"></script>
+  <script src="/static/js/theme_manager.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Maintained Local QR Scanner Engine for Mobile Camera Streaming (deferred for rapid initial load) -->
   <script src="/Attendant/html5-qrcode.min.js" defer></script>
   <script>
     tailwind.config = {
+      darkMode: 'class',
       theme: {
         extend: {
           colors: {
-            primary: "#0052cc",
-            primaryHover: "#003e9e",
+            primary: "#0b57d0",
+            primaryHover: "#0947ad",
             primaryDark: "#071b40",
-            primaryLight: "#ebf3ff",
+            primaryLight: "#eff6ff",
             secondary: "#0284c7",
-            accent: "#06b6d4",
+            accent: "#0d9488",
             surface: "#f8fafc",
             cardBg: "#ffffff",
             textMain: "#0f172a",
-            textMuted: "#64748b"
+            textMuted: "#475569"
           },
           fontFamily: {
-            sans: ["'Plus Jakarta Sans'", "'Inter'", "sans-serif"],
+            sans: ["Inter", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+            display: ["'Plus Jakarta Sans'", "Inter", "sans-serif"],
             mono: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"]
           },
           boxShadow: {
-            'mobile': '0 20px 40px -15px rgba(0, 40, 120, 0.15), 0 0 1px 1px rgba(0, 0, 0, 0.05)',
-            'float': '0 10px 25px -5px rgba(0, 82, 204, 0.3)',
-            'glass': '0 8px 32px 0 rgba(31, 38, 135, 0.07)'
+            'mobile': '0 12px 32px -12px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(15, 23, 42, 0.04)',
+            'float': '0 10px 24px -8px rgba(11, 87, 208, 0.45)',
+            'glass': '0 8px 32px 0 rgba(15, 23, 42, 0.06)'
           }
         }
       }
@@ -53,25 +55,321 @@
   </script>
 
   <style>
-    /* iOS / Android Mobile Frame Styling */
+    :root {
+      --att-bg: #f8fafc;
+      --att-surface: #ffffff;
+      --att-surface-subtle: #f1f5f9;
+      --att-input-bg: #f8fafc;
+      --att-border: #e2e8f0;
+      --att-border-strong: #cbd5e1;
+      --att-text: #0f172a;
+      --att-text-muted: #475569;
+      --att-header-bg: rgba(255, 255, 255, 0.92);
+      --att-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 8px 24px -10px rgba(15, 23, 42, 0.08);
+      --att-tab-bg: #f1f5f9;
+    }
+
+    html.dark {
+      --att-bg: #0b1220;
+      --att-surface: #111c2e;
+      --att-surface-subtle: #162338;
+      --att-input-bg: #0d1627;
+      --att-border: #1e2d45;
+      --att-border-strong: #273955;
+      --att-text: #f1f5f9;
+      --att-text-muted: #94a3b8;
+      --att-header-bg: rgba(11, 18, 32, 0.92);
+      --att-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
+      --att-tab-bg: #111c2e;
+    }
+
     html,
     body {
+      overflow-x: hidden;
       min-height: 100%;
-      height: 100%;
-      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--att-bg);
+      color: var(--att-text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       -webkit-font-smoothing: antialiased;
       -webkit-tap-highlight-color: transparent;
       touch-action: manipulation;
     }
 
-    /* Modern Mobile Scrollbar */
-    ::-webkit-scrollbar {
-      display: none;
+    body {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background-image:
+        radial-gradient(circle at 0% 0%, rgba(14, 165, 233, 0.08), transparent 40%),
+        radial-gradient(circle at 100% 100%, rgba(13, 148, 136, 0.07), transparent 42%);
     }
 
-    * {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
+    html.dark body {
+      background-image:
+        radial-gradient(circle at 0% 0%, rgba(14, 165, 233, 0.12), transparent 42%),
+        radial-gradient(circle at 100% 100%, rgba(13, 148, 136, 0.1), transparent 44%);
+    }
+
+    .att-header {
+      background-color: var(--att-header-bg);
+      border-bottom: 1px solid var(--att-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .att-card {
+      background-color: var(--att-surface);
+      border: 1px solid var(--att-border);
+      box-shadow: var(--att-shadow);
+      border-radius: 1.25rem;
+    }
+
+    .att-subcard {
+      background-color: var(--att-surface-subtle);
+      border: 1px solid var(--att-border);
+    }
+
+    .att-hero {
+      background: linear-gradient(135deg, #0b57d0 0%, #0284c7 55%, #0d9488 100%);
+      box-shadow: 0 14px 32px -12px rgba(11, 87, 208, 0.42);
+    }
+
+    html.dark .att-hero {
+      background: linear-gradient(135deg, #1d4ed8 0%, #0369a1 55%, #0f766e 100%);
+      box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.6);
+    }
+
+    .att-hero-pattern {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+
+    .att-tab-shell {
+      background-color: var(--att-tab-bg);
+      border: 1px solid var(--att-border);
+      padding: 0.3rem;
+      border-radius: 1rem;
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .active-tab {
+      background: linear-gradient(135deg, #0b57d0 0%, #0284c7 100%);
+      color: #ffffff !important;
+      box-shadow: 0 6px 14px -4px rgba(11, 87, 208, 0.42);
+      min-height: 44px;
+    }
+
+    .inactive-tab {
+      background: transparent;
+      color: var(--att-text-muted);
+      min-height: 44px;
+    }
+
+    .inactive-tab:hover {
+      color: var(--att-text);
+      background-color: rgba(148, 163, 184, 0.12);
+    }
+
+    .mobile-input {
+      background-color: var(--att-input-bg);
+      border: 1px solid var(--att-border-strong);
+      border-radius: 0.875rem;
+      min-height: 48px;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+    }
+
+    .mobile-input:focus-within {
+      border-color: #0b57d0;
+      box-shadow: 0 0 0 3px rgba(11, 87, 208, 0.16);
+      background-color: var(--att-surface);
+    }
+
+    html.dark .mobile-input:focus-within {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+    }
+
+    .att-btn-primary {
+      background: linear-gradient(135deg, #0b57d0 0%, #0284c7 100%);
+      box-shadow: 0 10px 22px -8px rgba(11, 87, 208, 0.48);
+    }
+
+    .att-btn-primary:hover {
+      background: linear-gradient(135deg, #0947ad 0%, #0369a1 100%);
+    }
+
+    .att-btn-primary:disabled {
+      opacity: 0.72;
+      cursor: not-allowed;
+    }
+
+    .att-lang-pill {
+      background-color: var(--att-surface-subtle);
+      border: 1px solid var(--att-border);
+      color: var(--att-text);
+    }
+
+    .att-icon-btn {
+      background-color: var(--att-surface-subtle);
+      border: 1px solid var(--att-border);
+      color: #0b57d0;
+    }
+
+    .att-icon-btn:hover {
+      background-color: #e0f2fe;
+    }
+
+    html.dark .att-icon-btn {
+      color: #7dd3fc;
+    }
+
+    html.dark .att-icon-btn:hover {
+      background-color: #1e2d45;
+    }
+
+    #attendant-access-lang-select {
+      background-image: none !important;
+      padding-right: 0.125rem !important;
+      max-width: 60px;
+      text-overflow: ellipsis;
+    }
+
+    .att-safe-bottom {
+      padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    .att-footer {
+      background-color: var(--att-header-bg);
+      border-top: 1px solid var(--att-border);
+    }
+
+    /* Dark mode semantic overrides */
+    html.dark .att-title {
+      color: #f8fafc !important;
+    }
+
+    html.dark .att-label {
+      color: #e2e8f0 !important;
+    }
+
+    html.dark .att-muted {
+      color: #94a3b8 !important;
+    }
+
+    html.dark .att-input-el {
+      color: #f8fafc !important;
+    }
+
+    html.dark .att-input-el::placeholder {
+      color: #64748b !important;
+    }
+
+    html.dark .att-select-opt {
+      background-color: #0f172a;
+      color: #f1f5f9;
+    }
+
+    html.dark .att-divider {
+      border-color: #1e2d45 !important;
+    }
+
+    html.dark #selected-patient-pill {
+      background-color: rgba(14, 165, 233, 0.12) !important;
+      border-color: rgba(56, 189, 248, 0.35) !important;
+    }
+
+    html.dark #selected-patient-title {
+      color: #f8fafc !important;
+    }
+
+    html.dark #selected-patient-sub {
+      color: #7dd3fc !important;
+    }
+
+    html.dark #manual-error-msg {
+      background-color: rgba(127, 29, 29, 0.28) !important;
+      border-color: rgba(248, 113, 113, 0.38) !important;
+      color: #fecaca !important;
+    }
+
+    html.dark #multiple-matches-box {
+      background-color: rgba(120, 53, 15, 0.28) !important;
+      border-color: rgba(251, 191, 36, 0.35) !important;
+    }
+
+    html.dark #multiple-matches-box p {
+      color: #fde68a !important;
+    }
+
+    html.dark #banner-insecure-context {
+      background-color: rgba(120, 53, 15, 0.28) !important;
+      border-color: rgba(245, 158, 11, 0.38) !important;
+      color: #fde68a !important;
+    }
+
+    html.dark #banner-camera-error {
+      background-color: rgba(127, 29, 29, 0.28) !important;
+      border-color: rgba(248, 113, 113, 0.4) !important;
+    }
+
+    html.dark #section-qr-error {
+      background-color: rgba(127, 29, 29, 0.26) !important;
+      border-color: rgba(248, 113, 113, 0.35) !important;
+    }
+
+    html.dark #qr-error-title {
+      color: #fecaca !important;
+    }
+
+    html.dark #qr-error-message {
+      color: #fca5a5 !important;
+    }
+
+    html.dark .att-privacy-note {
+      background-color: rgba(14, 116, 144, 0.2) !important;
+      border-color: rgba(34, 211, 238, 0.3) !important;
+      color: #cffafe !important;
+    }
+
+    html.dark .att-verified-box {
+      background-color: rgba(14, 165, 233, 0.12) !important;
+      border-color: rgba(56, 189, 248, 0.3) !important;
+    }
+
+    html.dark #badge-patient-name,
+    html.dark #badge-patient-code {
+      color: #f8fafc !important;
+    }
+
+    html.dark #badge-bed-number {
+      background-color: #0d1627 !important;
+      border-color: #273955 !important;
+      color: #e2e8f0 !important;
+    }
+
+    html.dark #input-raw-qr-code {
+      background-color: #0d1627 !important;
+      border-color: #273955 !important;
+      color: #f8fafc !important;
+    }
+
+    html.dark #helpline-modal .att-modal-card {
+      background-color: #111c2e !important;
+      border-color: #273955 !important;
+    }
+
+    html.dark #helpline-modal .att-station-row {
+      background-color: #162338 !important;
+      border-color: #273955 !important;
+    }
+
+    html.dark #helpline-modal .att-close-btn {
+      background-color: #1e2d45 !important;
+      color: #e2e8f0 !important;
+    }
+
+    html.dark #helpline-modal .att-close-btn:hover {
+      background-color: #273955 !important;
     }
 
     /* Radar Laser Animation for QR Scanner */
@@ -96,24 +394,6 @@
       animation: scannerLaser 2.4s ease-in-out infinite;
     }
 
-    @keyframes pulseGlow {
-
-      0%,
-      100% {
-        transform: scale(1);
-        opacity: 0.9;
-      }
-
-      50% {
-        transform: scale(1.04);
-        opacity: 1;
-      }
-    }
-
-    .animate-glow {
-      animation: pulseGlow 3s ease-in-out infinite;
-    }
-
     @keyframes spinCustom {
       from {
         transform: rotate(0deg);
@@ -126,24 +406,6 @@
 
     .animate-spin-custom {
       animation: spinCustom 0.9s linear infinite;
-    }
-
-    .active-tab {
-      background: #0052cc;
-      color: #ffffff;
-      box-shadow: 0 4px 12px rgba(0, 82, 204, 0.28);
-    }
-
-    .inactive-tab {
-      background: transparent;
-      color: #64748b;
-    }
-
-    /* Input focus glow */
-    .mobile-input:focus-within {
-      border-color: #0052cc;
-      box-shadow: 0 0 0 3px rgba(0, 82, 204, 0.15);
-      background-color: #ffffff;
     }
 
     /* Video Stream Frame & Scanner Styling */
@@ -205,579 +467,596 @@
   </style>
 </head>
 
-<body
-  class="bg-slate-900 text-textMain antialiased flex flex-col items-center justify-start sm:justify-center sm:py-6 p-0 selection:bg-primary selection:text-white">
+<body class="min-h-[100dvh] flex flex-col selection:bg-primary selection:text-white">
 
-  <!-- Mobile Device Constraint Shell (Max 430px wide like iPhone 15 Pro Max) -->
-  <div
-    class="w-full max-w-[430px] min-h-[100dvh] sm:min-h-[860px] sm:max-h-[920px] bg-slate-50 flex flex-col justify-between shadow-2xl sm:rounded-[36px] sm:border-[5px] sm:border-slate-800 relative overflow-hidden">
-
-    <!-- Top System Bar / Notch on Desktop View -->
-    <div
-      class="w-full bg-[#071b40] pt-3 pb-3 px-4 text-white flex items-center justify-between gap-2 select-none z-20 shrink-0">
-      <div class="flex items-center gap-2 min-w-0">
-        <div class="w-8 h-8 rounded-lg flex items-center justify-center overflow-hidden shrink-0">
+  <!-- Sticky Portal Header -->
+  <header class="att-header sticky top-0 z-30 shrink-0">
+    <div class="max-w-3xl mx-auto px-3.5 sm:px-6 py-3 flex items-center justify-between gap-2">
+      <!-- Branding -->
+      <div class="flex items-center gap-2.5 flex-1 min-w-0">
+        <div
+          class="w-9 h-9 rounded-xl bg-blue-50 dark:bg-sky-950/60 border border-blue-100 dark:border-sky-800/60 flex items-center justify-center overflow-hidden shrink-0 p-1 shadow-xs">
           <img src="/assets/jeevan_setu_logo.png"
             onerror="this.onerror=null; this.src='../assets/jeevan_setu_logo.png';" alt="Jeevan Setu Logo"
             class="w-full h-full object-contain">
         </div>
         <div class="min-w-0">
-          <span class="font-bold text-xs tracking-wider uppercase whitespace-nowrap block"
+          <span
+            class="att-title font-display font-bold text-primary dark:text-sky-400 text-sm sm:text-base tracking-tight uppercase leading-tight block truncate"
             data-i18n="common.app_title">Jeevan Setu</span>
-          <span class="text-[9px] text-blue-300 block -mt-0.5 font-medium tracking-tight whitespace-nowrap"
+          <span class="att-muted text-[10px] text-slate-500 block font-medium tracking-wide truncate"
             data-i18n="common.companion">Family Companion</span>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 shrink-0">
+      <!-- Right Controls: Language + Theme Toggle + ICU Desk -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <!-- Language Selector Dropdown -->
         <div class="relative inline-flex items-center">
           <div
-            class="flex items-center gap-1 px-2 py-1 rounded-full border border-blue-400/30 bg-blue-900/60 text-blue-100 text-[11px] shadow-xs focus-within:ring-2 focus-within:ring-cyan-400/40">
+            class="att-lang-pill flex items-center gap-1 px-2 py-1.5 rounded-xl focus-within:ring-2 focus-within:ring-primary/30 transition-colors">
             <span
-              class="material-symbols-outlined text-[13px] text-cyan-300 shrink-0 select-none pointer-events-none">language</span>
+              class="material-symbols-outlined text-[15px] text-primary dark:text-sky-400 shrink-0 select-none pointer-events-none">language</span>
             <select id="attendant-access-lang-select" aria-label="Select Language"
               data-i18n-aria-label="common.select_language"
-              class="attendant-language-select bg-transparent text-[10px] font-bold text-inherit border-none outline-none focus:ring-0 p-0 pr-0.5 cursor-pointer appearance-none max-w-[64px] truncate"
-              style="background-image: none;">
-              <option value="en" class="bg-slate-900 text-white">English</option>
-              <option value="kn" class="bg-slate-900 text-white">ಕನ್ನಡ (Kannada)</option>
-              <option value="hi" class="bg-slate-900 text-white">हिन्दी (Hindi)</option>
-              <option value="ta" class="bg-slate-900 text-white">தமிழ் (Tamil)</option>
-              <option value="te" class="bg-slate-900 text-white">తెలుగు (Telugu)</option>
-              <option value="ml" class="bg-slate-900 text-white">മലയാളം (Malayalam)</option>
+              class="attendant-language-select bg-transparent text-[11px] font-semibold text-inherit border-none outline-none focus:ring-0 p-0 pr-0.5 cursor-pointer appearance-none">
+              <option value="en" class="att-select-opt bg-white text-slate-900">English</option>
+              <option value="kn" class="att-select-opt bg-white text-slate-900">ಕನ್ನಡ (Kannada)</option>
+              <option value="hi" class="att-select-opt bg-white text-slate-900">हिन्दी (Hindi)</option>
+              <option value="ta" class="att-select-opt bg-white text-slate-900">தமிழ் (Tamil)</option>
+              <option value="te" class="att-select-opt bg-white text-slate-900">తెలుగు (Telugu)</option>
+              <option value="ml" class="att-select-opt bg-white text-slate-900">മലയാളം (Malayalam)</option>
             </select>
             <span
-              class="material-symbols-outlined text-[12px] text-cyan-300 shrink-0 select-none pointer-events-none -ml-0.5">expand_more</span>
+              class="material-symbols-outlined text-[14px] text-primary dark:text-sky-400 shrink-0 select-none pointer-events-none -ml-0.5">expand_more</span>
           </div>
         </div>
+
+        <!-- Theme Toggle Button -->
+        <button id="attendant-access-theme-toggle" type="button" data-theme-toggle
+          class="att-icon-btn w-9 h-9 rounded-xl transition-colors flex items-center justify-center cursor-pointer shrink-0"
+          aria-label="Switch to Dark Mode" title="Switch to Dark Mode">
+          <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
+          </svg>
+        </button>
 
         <!-- Quick Hospital Call Button -->
         <button type="button" onclick="openHelplineModal()"
-          class="flex items-center gap-1 bg-blue-500/20 hover:bg-blue-500/30 text-blue-200 border border-blue-400/30 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all active:scale-95 whitespace-nowrap shrink-0">
-          <span class="material-symbols-outlined text-xs text-blue-300">call</span>
-          <span data-i18n="common.icu_desk">ICU Desk</span>
+          class="flex items-center gap-1 bg-primary/10 hover:bg-primary/15 dark:bg-sky-500/15 dark:hover:bg-sky-500/25 text-primary dark:text-sky-300 border border-primary/25 dark:border-sky-400/30 px-2.5 sm:px-3 h-9 rounded-xl text-[11px] font-bold transition-all active:scale-95 whitespace-nowrap shrink-0 cursor-pointer">
+          <span class="material-symbols-outlined text-[15px]">call</span>
+          <span class="hidden sm:inline" data-i18n="common.icu_desk">ICU Desk</span>
         </button>
       </div>
     </div>
+  </header>
 
-    <!-- Main Scrollable Mobile Content -->
-    <div class="flex-1 overflow-y-auto px-4 py-3.5 space-y-4">
+  <!-- Main Centered Responsive Content -->
+  <main class="flex-1 w-full max-w-lg mx-auto px-4 sm:px-6 pt-5 sm:pt-8 pb-8 space-y-5">
 
-      <!-- Greeting & Hero Card -->
-      <div
-        class="bg-gradient-to-br from-[#071b40] via-[#0d2a63] to-[#0052cc] rounded-2xl p-4 text-white shadow-md relative overflow-hidden">
-        <div class="absolute -right-6 -bottom-6 w-28 h-28 rounded-full bg-blue-400/10 pointer-events-none"></div>
-        <div class="absolute right-8 top-2 w-16 h-16 rounded-full bg-indigo-400/10 pointer-events-none"></div>
+    <!-- Hero Banner -->
+    <section class="att-hero rounded-2xl p-5 sm:p-6 text-white relative overflow-hidden">
+      <div class="att-hero-pattern absolute inset-0 pointer-events-none"></div>
+      <div class="absolute -right-8 -bottom-10 w-36 h-36 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+      <div class="absolute right-10 top-0 w-20 h-20 rounded-full bg-cyan-300/15 blur-xl pointer-events-none"></div>
 
-        <div class="relative z-10 flex items-start justify-between">
-          <div>
+      <div class="relative z-10 flex items-start justify-between gap-4">
+        <div class="min-w-0 flex-1 space-y-1.5">
+          <div
+            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-[10px] text-white font-semibold uppercase tracking-wider">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse"></span>
+            <span data-i18n="access.live_telemetry">Live Patient Telemetry</span>
+          </div>
+          <h1 class="font-display text-2xl sm:text-[26px] font-extrabold tracking-tight text-white leading-tight"
+            data-i18n="access.sign_in_title">Attendant Sign-In</h1>
+          <p class="text-xs sm:text-sm text-blue-50/90 leading-relaxed max-w-sm" data-i18n="access.sign_in_subtitle">
+            Access real-time vital signs, doctor notes, and recovery metrics.
+          </p>
+        </div>
+
+        <div
+          class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/25 flex items-center justify-center shrink-0 text-white shadow-inner">
+          <span class="material-symbols-outlined text-[28px] sm:text-[32px]">monitor_heart</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Segmented Navigation Tabs -->
+    <div class="att-tab-shell flex items-center gap-1.5 text-xs sm:text-sm font-semibold select-none">
+      <button id="tab-btn-manual" type="button" onclick="switchTab('manual')"
+        class="flex-1 py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition-all duration-200 active-tab cursor-pointer">
+        <span class="material-symbols-outlined text-[18px]">person_search</span>
+        <span data-i18n="access.tab_manual">Manual Search</span>
+      </button>
+      <button id="tab-btn-qr" type="button" onclick="switchTab('qr')"
+        class="flex-1 py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition-all duration-200 inactive-tab cursor-pointer">
+        <span class="material-symbols-outlined text-[18px]">qr_code_scanner</span>
+        <span data-i18n="access.tab_qr">Scan Patient QR</span>
+      </button>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: ACCESS CODE ATTENDANT LOGIN -->
+    <!-- ========================================================= -->
+    <div id="tab-content-manual" class="space-y-4">
+      <form id="manual-login-form" class="att-card p-5 sm:p-6 space-y-4" onsubmit="handleManualLoginSubmit(event)">
+
+        <div class="att-divider pb-3 border-b border-slate-100">
+          <h2 class="att-title font-display text-sm sm:text-base font-bold text-slate-900">Enter Your Bedside Pass</h2>
+          <p class="att-muted text-xs text-slate-500 mt-0.5 leading-relaxed">
+            Use the 8-character pass issued by the hospital desk or nursing station.
+          </p>
+        </div>
+
+        <!-- 1. Hospital-Issued Patient Access Code -->
+        <div>
+          <label for="input-access-code"
+            class="att-label text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between gap-2">
+            <span><span>Patient Access Code</span> <span class="text-rose-500">*</span></span>
+            <span class="att-muted text-[11px] text-slate-500 font-medium">8-character bedside pass</span>
+          </label>
+          <div class="relative flex items-center mobile-input">
+            <span class="material-symbols-outlined text-slate-400 text-[20px] pl-3.5 pointer-events-none">key</span>
+            <input type="text" id="input-access-code" name="access_code" required minlength="6" maxlength="20"
+              placeholder="Enter 8-character Access Code (e.g. A1B2C3D4)" autocomplete="off"
+              class="att-input-el w-full pl-2.5 pr-3.5 py-3 bg-transparent text-sm text-slate-900 uppercase tracking-wider font-mono placeholder:normal-case placeholder:tracking-normal placeholder:font-sans placeholder:text-slate-400 focus:outline-none font-bold">
+          </div>
+        </div>
+
+        <!-- Hidden Selected Patient ID -->
+        <input type="hidden" id="selected-patient-id" value="">
+
+        <!-- Selected Patient Confirmation Card -->
+        <div id="selected-patient-pill"
+          class="hidden bg-blue-50/90 border border-blue-200 rounded-xl p-3 flex items-center justify-between gap-2.5 text-xs">
+          <div class="flex items-center gap-2.5 min-w-0 flex-1">
             <div
-              class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-blue-500/30 border border-blue-300/20 text-[10px] text-blue-100 font-semibold mb-1.5">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span data-i18n="access.live_telemetry">Live Patient Telemetry</span>
+              class="w-9 h-9 rounded-lg bg-primary text-white flex items-center justify-center font-bold text-xs shrink-0">
+              <span class="material-symbols-outlined text-lg">check</span>
             </div>
-            <h1 class="text-lg font-bold tracking-tight text-white" data-i18n="access.sign_in_title">Attendant Sign-In
-            </h1>
-            <p class="text-[11px] text-blue-100/80 mt-0.5 max-w-[240px]" data-i18n="access.sign_in_subtitle">
-              Access real-time vital signs, doctor notes, and recovery metrics.
-            </p>
+            <div class="min-w-0 flex-1">
+              <p id="selected-patient-title" class="font-bold text-slate-900 leading-snug break-words">Patient Name</p>
+              <p id="selected-patient-sub" class="text-[11px] text-blue-700 font-medium break-words">UHID · Bed</p>
+            </div>
+          </div>
+          <button type="button" onclick="clearSelectedPatient()"
+            class="text-slate-400 hover:text-rose-500 p-1.5 rounded-lg active:scale-95 shrink-0 cursor-pointer">
+            <span class="material-symbols-outlined text-lg">cancel</span>
+          </button>
+        </div>
+
+        <!-- 2. Attendant Name -->
+        <div>
+          <label for="input-manual-attendant-name"
+            class="att-label text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between gap-2">
+            <span><span data-i18n="access.attendant_label">Your Name (Attendant)</span> <span
+                class="text-rose-500">*</span></span>
+            <span class="att-muted text-[11px] text-slate-500 font-medium" data-i18n="access.attendant_hint">Person
+              logging in</span>
+          </label>
+          <div class="relative flex items-center mobile-input">
+            <span class="material-symbols-outlined text-slate-400 text-[20px] pl-3.5 pointer-events-none">badge</span>
+            <input type="text" id="input-manual-attendant-name" name="attendant_name" required minlength="2"
+              maxlength="80" placeholder="e.g. Suman Kumar" data-i18n-placeholder="access.attendant_placeholder"
+              class="att-input-el w-full pl-2.5 pr-3.5 py-3 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none font-medium"
+              autocomplete="name">
+          </div>
+        </div>
+
+        <!-- 3. Relationship Dropdown -->
+        <div>
+          <label for="select-relationship" class="att-label block text-xs font-bold text-slate-700 mb-1.5"
+            data-i18n="access.relationship_label">
+            Relationship to Patient
+          </label>
+          <div class="relative flex items-center mobile-input">
+            <span
+              class="material-symbols-outlined text-slate-400 text-[20px] pl-3.5 pointer-events-none">diversity_3</span>
+            <select id="select-relationship" name="relationship"
+              class="att-input-el w-full pl-2.5 pr-9 py-3 bg-transparent text-sm text-slate-900 focus:outline-none font-medium appearance-none cursor-pointer">
+              <option value="Family Member" class="att-select-opt" data-i18n="access.rel_family">Family Member</option>
+              <option value="Spouse" class="att-select-opt" data-i18n="access.rel_spouse">Spouse / Partner</option>
+              <option value="Son / Daughter" class="att-select-opt" data-i18n="access.rel_child">Son / Daughter</option>
+              <option value="Parent" class="att-select-opt" data-i18n="access.rel_parent">Parent / Guardian</option>
+              <option value="Sibling" class="att-select-opt" data-i18n="access.rel_sibling">Brother / Sister</option>
+              <option value="Relative / Friend" class="att-select-opt" data-i18n="access.rel_other">Relative / Friend
+              </option>
+              <option value="Other" class="att-select-opt" data-i18n="access.rel_other">Other Attendant</option>
+            </select>
+            <span
+              class="material-symbols-outlined absolute right-3 text-slate-400 text-[18px] pointer-events-none">expand_more</span>
+          </div>
+        </div>
+
+        <!-- Error Alert Message -->
+        <div id="manual-error-msg"
+          class="hidden p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-semibold flex items-center gap-2">
+          <span class="material-symbols-outlined text-[18px] text-rose-500 shrink-0">error</span>
+          <span id="manual-error-text">Error message</span>
+        </div>
+
+        <!-- Multiple Matches Box -->
+        <div id="multiple-matches-box" class="hidden p-3.5 bg-amber-50 border border-amber-200 rounded-xl space-y-2">
+          <p class="text-xs font-bold text-amber-900 flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-base text-amber-600">help</span>
+            <span>Multiple admitted patients found. Select yours:</span>
+          </p>
+          <div id="multiple-matches-list" class="space-y-1.5"></div>
+        </div>
+
+        <!-- Primary Submit Button -->
+        <button type="submit" id="btn-manual-submit"
+          class="att-btn-primary w-full min-h-[50px] py-3.5 px-4 active:scale-[0.985] text-white font-bold text-sm rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer">
+          <span id="btn-manual-submit-text" data-i18n="access.sign_in_btn">Enter Patient Dashboard</span>
+          <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: QR CODE SCAN / TOKEN FLOW -->
+    <!-- ========================================================= -->
+    <div id="tab-content-qr" class="hidden space-y-4">
+
+      <!-- Camera Privacy & Clinical Scope Notice -->
+      <div
+        class="att-privacy-note bg-cyan-50 border border-cyan-200 rounded-2xl p-3.5 text-left text-cyan-900 flex items-start gap-2.5">
+        <span
+          class="material-symbols-outlined text-cyan-600 dark:text-cyan-400 text-[19px] mt-0.5 shrink-0">privacy_tip</span>
+        <p class="text-xs leading-relaxed">
+          <strong>Bedside QR Verification:</strong> Camera access is used solely to scan the admitted patient's
+          bedside QR badge. No video is recorded, saved, or uploaded.
+        </p>
+      </div>
+
+      <!-- Insecure Context Notice (when accessed over plain HTTP on LAN IP) -->
+      <div id="banner-insecure-context"
+        class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-left text-amber-900 space-y-1.5">
+        <div class="flex items-center gap-1.5 font-bold text-xs text-amber-800 dark:text-amber-300">
+          <span class="material-symbols-outlined text-base">lock_open</span>
+          <span>Mobile Camera Security Notice</span>
+        </div>
+        <p class="text-[11px] leading-relaxed">
+          Mobile browsers restrict live camera video to secure HTTPS connections. Switch to the secure gateway or use
+          the <strong>Photo Scan</strong> button below.
+        </p>
+        <a id="btn-switch-https" href="#"
+          class="inline-flex items-center gap-1 text-xs font-bold text-primary dark:text-cyan-300 hover:underline pt-0.5">
+          <span class="material-symbols-outlined text-xs">open_in_new</span>
+          <span>Switch to Secure HTTPS Gateway (Port 5443) →</span>
+        </a>
+      </div>
+
+      <!-- Camera Permission / Hardware Error Card -->
+      <div id="banner-camera-error"
+        class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-4 text-left space-y-2.5">
+        <div class="flex items-center gap-2 text-rose-700 dark:text-rose-400 font-bold text-xs">
+          <span id="camera-error-icon" class="material-symbols-outlined text-[18px]">no_photography</span>
+          <span id="camera-error-title">Camera Permission Denied</span>
+        </div>
+        <p id="camera-error-desc" class="text-xs text-rose-700/90 dark:text-rose-200/90 leading-relaxed">
+          Please allow camera permissions in your browser settings to scan patient badges.
+        </p>
+        <div class="flex items-center gap-2 pt-1 flex-wrap">
+          <button type="button" id="btn-retry-camera" onclick="startLiveCamera()"
+            class="px-3.5 py-2 bg-rose-600 hover:bg-rose-500 active:scale-95 text-white font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 cursor-pointer">
+            <span class="material-symbols-outlined text-[15px]">refresh</span>
+            <span>Retry Camera</span>
+          </button>
+          <label for="input-camera-photo"
+            class="cursor-pointer px-3.5 py-2 bg-slate-800 hover:bg-slate-700 active:scale-95 text-cyan-300 font-semibold text-xs rounded-xl border border-slate-700 flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[15px]">photo_camera</span>
+            <span>Use Photo Scan</span>
+          </label>
+          <a id="btn-error-switch-https" href="#"
+            class="hidden px-3.5 py-2 bg-cyan-700 hover:bg-cyan-600 active:scale-95 text-white font-semibold text-xs rounded-xl flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[15px]">open_in_new</span>
+            <span>Open HTTPS (Port 5443)</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- QR Scan Success Flash Card -->
+      <div id="banner-scan-success"
+        class="hidden bg-emerald-500/15 border border-emerald-500/35 rounded-xl p-3 text-center text-emerald-700 dark:text-emerald-300 flex items-center justify-center gap-2 text-xs font-bold">
+        <span class="material-symbols-outlined text-[18px] text-emerald-500">check_circle</span>
+        <span>QR Badge Detected! Validating with clinical gateway...</span>
+      </div>
+
+      <!-- Interactive Camera Viewfinder & Controls Card -->
+      <div class="att-card p-4 sm:p-5 text-center space-y-3.5">
+        <!-- Viewfinder Frame (always dark for clear camera contrast) -->
+        <div id="scanner-viewfinder-frame"
+          class="w-full max-w-[300px] h-[250px] mx-auto relative rounded-2xl border-2 border-cyan-500/40 bg-slate-950 flex flex-col items-center justify-center overflow-hidden shadow-inner transition-all duration-200">
+
+          <!-- Live Camera Video Stream (HTML5-QRCode attaches video elements here) -->
+          <div id="qr-camera-stream" class="w-full h-full object-cover"></div>
+
+          <!-- Corner Accents -->
+          <div id="corner-tl"
+            class="absolute top-2.5 left-2.5 w-6 h-6 border-t-2 border-l-2 border-cyan-400 z-10 pointer-events-none transition-colors duration-200">
+          </div>
+          <div id="corner-tr"
+            class="absolute top-2.5 right-2.5 w-6 h-6 border-t-2 border-r-2 border-cyan-400 z-10 pointer-events-none transition-colors duration-200">
+          </div>
+          <div id="corner-bl"
+            class="absolute bottom-2.5 left-2.5 w-6 h-6 border-b-2 border-l-2 border-cyan-400 z-10 pointer-events-none transition-colors duration-200">
+          </div>
+          <div id="corner-br"
+            class="absolute bottom-2.5 right-2.5 w-6 h-6 border-b-2 border-r-2 border-cyan-400 z-10 pointer-events-none transition-colors duration-200">
+          </div>
+
+          <!-- Torch / Flashlight Toggle Button -->
+          <button type="button" id="btn-toggle-torch" onclick="toggleCameraTorch()"
+            class="hidden absolute top-3 right-3 z-20 w-8 h-8 rounded-full bg-slate-900/80 hover:bg-slate-800 border border-amber-400/50 text-amber-300 flex items-center justify-center backdrop-blur-xs active:scale-90 transition-all shadow-md cursor-pointer"
+            title="Toggle Bedside Flashlight">
+            <span id="torch-icon" class="material-symbols-outlined text-base">flashlight_on</span>
+          </button>
+
+          <!-- Scanning Reticle Status Indicator -->
+          <div id="scanner-reticle-hint"
+            class="hidden absolute bottom-3 z-10 text-[10px] text-cyan-200 bg-slate-950/85 px-2.5 py-1 rounded-full border border-cyan-500/30 font-medium tracking-tight pointer-events-none">
+            Align Bedside QR Within Frame
+          </div>
+
+          <!-- Scanning Laser Line -->
+          <div id="scanner-laser"
+            class="hidden absolute left-3 right-3 h-0.5 bg-gradient-to-r from-transparent via-cyan-400 to-transparent shadow-[0_0_10px_#22d3ee] animate-laser pointer-events-none z-10">
+          </div>
+
+          <!-- Idle Viewfinder Overlay -->
+          <div id="scanner-idle-overlay"
+            class="absolute inset-0 flex flex-col items-center justify-center p-4 bg-slate-950/92 z-5 text-center">
+            <div
+              class="w-12 h-12 rounded-2xl bg-cyan-500/15 border border-cyan-400/25 flex items-center justify-center mb-2.5">
+              <span class="material-symbols-outlined text-3xl text-cyan-400">qr_code_scanner</span>
+            </div>
+            <p class="text-sm font-bold text-white mb-1" data-i18n="access.qr_box_title">Mobile QR Scanner</p>
+            <p class="text-[11px] text-slate-300 max-w-[220px] leading-relaxed" data-i18n="access.qr_box_desc">Tap
+              "Start Camera" to scan patient bed badge, or capture a photo</p>
+          </div>
+
+          <!-- Loading Overlay -->
+          <div id="scanner-loading-overlay"
+            class="hidden absolute inset-0 flex flex-col items-center justify-center p-4 bg-slate-950/95 z-20 text-center">
+            <span
+              class="material-symbols-outlined text-3xl text-cyan-400 animate-spin-custom mb-2">progress_activity</span>
+            <p class="text-xs font-bold text-cyan-300" data-i18n="access.qr_scanning">Starting Camera...</p>
+            <p class="text-[11px] text-slate-300 mt-0.5">Requesting rear camera access</p>
+          </div>
+        </div>
+
+        <!-- Primary Camera Buttons -->
+        <div class="flex flex-col gap-2.5">
+          <div class="flex items-center justify-center gap-2.5">
+            <button type="button" id="btn-start-camera" onclick="startLiveCamera()"
+              class="att-btn-primary flex-1 min-h-[46px] py-2.5 px-3.5 active:scale-95 text-white font-bold text-xs sm:text-sm rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+              <span class="material-symbols-outlined text-[18px]">videocam</span>
+              <span data-i18n="access.start_camera">Start Camera</span>
+            </button>
+
+            <button type="button" id="btn-stop-camera" onclick="stopLiveCamera()"
+              class="hidden flex-1 min-h-[46px] py-2.5 px-3.5 bg-rose-600 hover:bg-rose-500 active:scale-95 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+              <span class="material-symbols-outlined text-[18px]">videocam_off</span>
+              <span data-i18n="access.stop_camera">Stop Camera</span>
+            </button>
+
+            <!-- Native Mobile Photo Capture Fallback -->
+            <label for="input-camera-photo"
+              class="att-subcard cursor-pointer min-h-[46px] py-2.5 px-3.5 hover:opacity-90 active:scale-95 text-slate-800 dark:text-slate-100 font-semibold text-xs sm:text-sm rounded-xl transition-all flex items-center justify-center gap-1.5 shrink-0"
+              title="Capture photo with mobile camera app">
+              <span class="material-symbols-outlined text-[18px] text-secondary dark:text-cyan-400">photo_camera</span>
+              <span data-i18n="access.upload_qr">Photo Scan</span>
+              <input type="file" id="input-camera-photo" accept="image/*" capture="environment" class="hidden"
+                onchange="handleNativeCameraCapture(event)">
+            </label>
+          </div>
+
+          <div class="flex items-center justify-center">
+            <button type="button" onclick="toggleManualTokenBox()"
+              class="att-muted hover:text-primary dark:hover:text-sky-400 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1 cursor-pointer">
+              <span class="material-symbols-outlined text-[15px]">dialpad</span>
+              <span>Type Code</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loading State for QR verification -->
+      <div id="section-qr-loading" class="hidden att-card py-7 px-4 text-center">
+        <span
+          class="material-symbols-outlined text-3xl text-primary dark:text-sky-400 animate-spin-custom">progress_activity</span>
+        <p class="att-title mt-2.5 font-bold text-sm text-slate-900" data-i18n="access.verifying">Verifying Patient QR
+          Token...</p>
+        <p class="att-muted text-xs text-slate-500 mt-0.5">Contacting hospital clinical gateway</p>
+      </div>
+
+      <!-- Error State for QR -->
+      <div id="section-qr-error"
+        class="hidden py-5 px-4 text-center bg-rose-50 rounded-2xl border border-rose-200 space-y-2">
+        <div
+          class="w-11 h-11 rounded-full bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
+          <span id="qr-error-icon" class="material-symbols-outlined text-2xl">error</span>
+        </div>
+        <h2 id="qr-error-title" class="font-bold text-sm text-rose-900">Access QR Unavailable</h2>
+        <p id="qr-error-message" class="text-xs text-rose-700 max-w-xs mx-auto leading-relaxed">
+          This QR code is not recognized or has expired.
+        </p>
+        <button type="button" onclick="switchTab('manual')"
+          class="mt-1 px-4 py-2 bg-white dark:bg-slate-800 text-primary dark:text-sky-300 font-bold text-xs rounded-xl border border-blue-200 dark:border-slate-600 shadow-xs cursor-pointer">
+          <span data-i18n="access.tab_manual">Use Manual Search</span>
+        </button>
+      </div>
+
+      <!-- Valid QR Context Form -->
+      <div id="section-qr-form" class="hidden att-card p-5 space-y-4">
+        <div class="text-center space-y-1">
+          <span
+            class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-500/12 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
+            <span class="material-symbols-outlined text-[14px]">verified</span>
+            <span>Patient Verified</span>
+          </span>
+          <h2 class="att-title font-display font-bold text-base text-slate-900">Confirm Attendant Name</h2>
+        </div>
+
+        <!-- Verified Patient Context Card -->
+        <div class="att-verified-box bg-blue-50/90 border border-blue-200/80 rounded-xl p-3.5 space-y-3">
+          <div class="flex items-start gap-2.5">
+            <div
+              class="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shadow-xs shrink-0 mt-0.5">
+              <span class="material-symbols-outlined text-xl">person</span>
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="text-[10px] text-primary dark:text-sky-400 font-bold uppercase tracking-wider">Patient Name</p>
+              <p id="badge-patient-name" class="font-bold text-base text-[#071b40] leading-snug break-words mt-0.5">
+                Verified Patient</p>
+            </div>
           </div>
 
           <div
-            class="w-11 h-11 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center shadow-inner shrink-0 text-blue-200">
-            <span class="material-symbols-outlined text-2xl">favorite</span>
+            class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-blue-200/70 dark:border-sky-800/50">
+            <div>
+              <span class="att-muted text-[10px] text-slate-500 font-bold uppercase tracking-wider block">Patient
+                UHID</span>
+              <span id="badge-patient-code" class="font-mono font-bold text-xs text-[#071b40]">UHID-00000</span>
+            </div>
+            <div class="text-right">
+              <span class="att-muted text-[10px] text-slate-500 font-semibold block uppercase"
+                data-i18n="common.bed">Bed</span>
+              <span id="badge-bed-number"
+                class="inline-flex items-center gap-1 font-bold text-xs text-slate-800 bg-white px-2.5 py-1 rounded-lg border border-slate-200 shadow-2xs">
+                <span class="material-symbols-outlined text-[14px] text-primary dark:text-sky-400">bed</span>
+                <span id="badge-bed-val">Bed --</span>
+              </span>
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- Segmented iOS-Style Navigation Tabs -->
-      <div class="bg-slate-200/80 p-1 rounded-2xl flex items-center text-xs font-semibold select-none shadow-inner">
-        <button id="tab-btn-manual" type="button" onclick="switchTab('manual')"
-          class="flex-1 py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition-all duration-200 active-tab">
-          <span class="material-symbols-outlined text-[17px]">person_search</span>
-          <span data-i18n="access.tab_manual">Manual Search</span>
-        </button>
-        <button id="tab-btn-qr" type="button" onclick="switchTab('qr')"
-          class="flex-1 py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition-all duration-200 inactive-tab">
-          <span class="material-symbols-outlined text-[17px]">qr_code_scanner</span>
-          <span data-i18n="access.tab_qr">Scan Patient QR</span>
-        </button>
-      </div>
-
-      <!-- ========================================================= -->
-      <!-- TAB 1: ACCESS CODE ATTENDANT LOGIN -->
-      <!-- ========================================================= -->
-      <div id="tab-content-manual" class="space-y-3.5">
-        <form id="manual-login-form" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3.5"
-          onsubmit="handleManualLoginSubmit(event)">
-
-          <!-- 1. Hospital-Issued Patient Access Code -->
-          <div class="relative">
-            <label for="input-access-code"
-              class="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
-              <span><span>Patient Access Code</span> <span class="text-red-500">*</span></span>
-              <span class="text-[10px] text-slate-400 font-normal">8-character bedside pass</span>
-            </label>
-            <div
-              class="relative flex items-center mobile-input bg-slate-50 border border-slate-200 rounded-xl transition-all">
-              <span class="material-symbols-outlined text-slate-400 text-lg pl-3 pointer-events-none">key</span>
-              <input type="text" id="input-access-code" name="access_code" required minlength="6" maxlength="20"
-                placeholder="Enter 8-character Access Code (e.g. A1B2C3D4)" autocomplete="off"
-                class="w-full pl-2 pr-3 py-2.5 bg-transparent text-xs sm:text-sm text-textMain uppercase tracking-wider font-mono placeholder:normal-case placeholder:tracking-normal placeholder:font-sans placeholder:text-slate-400 focus:outline-none font-bold">
-            </div>
-          </div>
-
-          <!-- Hidden Selected Patient ID -->
-          <input type="hidden" id="selected-patient-id" value="">
-
-          <!-- Selected Patient Confirmation Card -->
-          <div id="selected-patient-pill"
-            class="hidden bg-blue-50/90 border border-blue-200 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
-            <div class="flex items-center gap-2.5 min-w-0 flex-1">
-              <div
-                class="w-8 h-8 rounded-lg bg-primary text-white flex items-center justify-center font-bold text-xs shrink-0">
-                <span class="material-symbols-outlined text-base">check</span>
-              </div>
-              <div class="min-w-0 flex-1">
-                <p id="selected-patient-title" class="font-bold text-slate-900 leading-snug break-words">Patient Name
-                </p>
-                <p id="selected-patient-sub" class="text-[11px] text-blue-700 font-medium break-words">UHID · Bed</p>
-              </div>
-            </div>
-            <button type="button" onclick="clearSelectedPatient()"
-              class="text-slate-400 hover:text-red-500 p-1 active:scale-95 shrink-0">
-              <span class="material-symbols-outlined text-base">cancel</span>
-            </button>
-          </div>
-
-          <!-- 2. Attendant Name -->
+        <!-- Attendant Name Form for QR flow -->
+        <form id="qr-access-form" class="space-y-3.5" onsubmit="handleQRAccessSubmit(event)">
           <div>
-            <label for="input-manual-attendant-name"
-              class="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
-              <span><span data-i18n="access.attendant_label">Your Name (Attendant)</span> <span
-                  class="text-red-500">*</span></span>
-              <span class="text-[10px] text-slate-400 font-normal" data-i18n="access.attendant_hint">Person logging
-                in</span>
+            <label for="input-qr-attendant-name" class="att-label block text-xs font-bold text-slate-700 mb-1.5">
+              <span><span data-i18n="access.attendant_label">Your Full Name</span> <span
+                  class="text-rose-500">*</span></span>
             </label>
-            <div
-              class="relative flex items-center mobile-input bg-slate-50 border border-slate-200 rounded-xl transition-all">
-              <span class="material-symbols-outlined text-slate-400 text-lg pl-3 pointer-events-none">badge</span>
-              <input type="text" id="input-manual-attendant-name" name="attendant_name" required minlength="2"
-                maxlength="80" placeholder="e.g. Suman Kumar" data-i18n-placeholder="access.attendant_placeholder"
-                class="w-full pl-2 pr-3 py-2.5 bg-transparent text-xs sm:text-sm text-textMain placeholder:text-slate-400 focus:outline-none font-medium"
+            <div class="relative flex items-center mobile-input">
+              <span class="material-symbols-outlined text-slate-400 text-[20px] pl-3.5 pointer-events-none">badge</span>
+              <input type="text" id="input-qr-attendant-name" name="attendant_name" required minlength="2"
+                maxlength="80" placeholder="e.g. Rahul Sharma" data-i18n-placeholder="access.attendant_placeholder"
+                class="att-input-el w-full pl-2.5 pr-3.5 py-3 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none font-medium"
                 autocomplete="name">
             </div>
+            <p id="qr-name-error-msg" class="hidden text-xs text-rose-600 dark:text-rose-400 font-semibold mt-1.5"></p>
           </div>
 
-          <!-- 3. Relationship Dropdown -->
-          <div>
-            <label for="select-relationship" class="block text-xs font-bold text-slate-700 mb-1"
-              data-i18n="access.relationship_label">
-              Relationship to Patient
-            </label>
-            <div
-              class="relative flex items-center mobile-input bg-slate-50 border border-slate-200 rounded-xl transition-all">
-              <span class="material-symbols-outlined text-slate-400 text-lg pl-3 pointer-events-none">diversity_3</span>
-              <select id="select-relationship" name="relationship"
-                class="w-full pl-2 pr-8 py-2.5 bg-transparent text-xs sm:text-sm text-textMain focus:outline-none font-medium appearance-none">
-                <option value="Family Member" data-i18n="access.rel_family">Family Member</option>
-                <option value="Spouse" data-i18n="access.rel_spouse">Spouse / Partner</option>
-                <option value="Son / Daughter" data-i18n="access.rel_child">Son / Daughter</option>
-                <option value="Parent" data-i18n="access.rel_parent">Parent / Guardian</option>
-                <option value="Sibling" data-i18n="access.rel_sibling">Brother / Sister</option>
-                <option value="Relative / Friend" data-i18n="access.rel_other">Relative / Friend</option>
-                <option value="Other" data-i18n="access.rel_other">Other Attendant</option>
-              </select>
-              <span
-                class="material-symbols-outlined absolute right-3 text-slate-400 text-base pointer-events-none">expand_more</span>
-            </div>
-          </div>
-
-          <!-- Error Alert Message -->
-          <div id="manual-error-msg"
-            class="hidden p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 font-medium flex items-center gap-1.5">
-            <span class="material-symbols-outlined text-base text-red-500 shrink-0">error</span>
-            <span id="manual-error-text">Error message</span>
-          </div>
-
-          <!-- Multiple Matches Box -->
-          <div id="multiple-matches-box" class="hidden p-3 bg-amber-50 border border-amber-200 rounded-2xl space-y-2">
-            <p class="text-xs font-bold text-amber-900 flex items-center gap-1.5">
-              <span class="material-symbols-outlined text-base text-amber-600">help</span>
-              <span>Multiple admitted patients found. Select yours:</span>
-            </p>
-            <div id="multiple-matches-list" class="space-y-1.5"></div>
-          </div>
-
-          <!-- Primary Submit Button -->
-          <button type="submit" id="btn-manual-submit"
-            class="w-full py-3.5 px-4 bg-primary hover:bg-primaryHover active:scale-[0.98] text-white font-bold text-xs sm:text-sm rounded-xl shadow-float transition-all flex items-center justify-center gap-2">
-            <span id="btn-manual-submit-text" data-i18n="access.sign_in_btn">Enter Patient Dashboard</span>
-            <span class="material-symbols-outlined text-base">arrow_forward</span>
+          <button type="submit" id="btn-qr-submit"
+            class="att-btn-primary w-full min-h-[50px] py-3.5 px-4 active:scale-[0.985] text-white font-bold text-sm rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer">
+            <span id="btn-qr-submit-text" data-i18n="access.sign_in_btn">Enter Live Patient Monitor</span>
+            <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
           </button>
         </form>
-
       </div>
 
-      <!-- ========================================================= -->
-      <!-- TAB 2: QR CODE SCAN / TOKEN FLOW -->
-      <!-- ========================================================= -->
-      <div id="tab-content-qr" class="hidden space-y-3.5">
-
-        <!-- Camera Privacy & Clinical Scope Notice -->
-        <div
-          class="bg-blue-900/30 border border-blue-400/20 rounded-xl p-2.5 text-left text-white flex items-start gap-2">
-          <span class="material-symbols-outlined text-cyan-400 text-base mt-0.5 shrink-0">privacy_tip</span>
-          <p class="text-[10px] text-blue-100/90 leading-relaxed">
-            <strong>Bedside QR Verification:</strong> Camera access is used solely to scan the admitted patient's
-            bedside QR badge. No video is recorded, saved, or uploaded.
-          </p>
+      <!-- Manual QR Code Input Fallback -->
+      <div id="section-qr-manual-code-input" class="att-card p-5 space-y-3">
+        <div>
+          <label for="input-raw-qr-code" class="att-label block text-xs font-bold text-slate-700 mb-1.5">
+            Enter 8-Character Token Code
+          </label>
+          <input type="text" id="input-raw-qr-code" placeholder="e.g. JSACC10001 or JS-QR-..."
+            class="w-full min-h-[48px] px-3.5 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono uppercase text-center tracking-wider focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary font-bold">
         </div>
 
-        <!-- Insecure Context Notice (when accessed over plain HTTP on LAN IP) -->
-        <div id="banner-insecure-context"
-          class="hidden bg-amber-500/15 border border-amber-400/30 rounded-xl p-3 text-left text-amber-200 space-y-1.5">
-          <div class="flex items-center gap-1.5 font-bold text-xs text-amber-300">
-            <span class="material-symbols-outlined text-base">lock_open</span>
-            <span>Mobile Camera Security Notice</span>
-          </div>
-          <p class="text-[10px] text-amber-100/90 leading-relaxed">
-            Mobile browsers restrict live camera video to secure HTTPS connections. Switch to the secure gateway or use
-            the <strong>Photo Scan</strong> button below.
-          </p>
-          <a id="btn-switch-https" href="#"
-            class="inline-flex items-center gap-1 text-[11px] font-bold text-cyan-300 hover:text-cyan-200 underline pt-0.5">
-            <span class="material-symbols-outlined text-xs">open_in_new</span>
-            <span>Switch to Secure HTTPS Gateway (Port 5443) →</span>
-          </a>
-        </div>
-
-        <!-- Camera Permission / Hardware Error Card -->
-        <div id="banner-camera-error"
-          class="hidden bg-red-500/15 border border-red-500/30 rounded-2xl p-3.5 text-left text-white space-y-2">
-          <div class="flex items-center gap-2 text-red-400 font-bold text-xs">
-            <span id="camera-error-icon" class="material-symbols-outlined text-base">no_photography</span>
-            <span id="camera-error-title">Camera Permission Denied</span>
-          </div>
-          <p id="camera-error-desc" class="text-[11px] text-red-200/90 leading-relaxed">
-            Please allow camera permissions in your browser settings to scan patient badges.
-          </p>
-          <div class="flex items-center gap-2 pt-1 flex-wrap">
-            <button type="button" id="btn-retry-camera" onclick="startLiveCamera()"
-              class="px-3 py-1.5 bg-red-600 hover:bg-red-500 active:scale-95 text-white font-bold text-[11px] rounded-lg transition-all flex items-center gap-1">
-              <span class="material-symbols-outlined text-xs">refresh</span>
-              <span>Retry Camera</span>
-            </button>
-            <label for="input-camera-photo"
-              class="cursor-pointer px-3 py-1.5 bg-slate-800 hover:bg-slate-700 active:scale-95 text-cyan-300 font-semibold text-[11px] rounded-lg border border-slate-700 flex items-center gap-1">
-              <span class="material-symbols-outlined text-xs">photo_camera</span>
-              <span>Use Photo Scan</span>
-            </label>
-            <a id="btn-error-switch-https" href="#"
-              class="hidden px-3 py-1.5 bg-cyan-600/30 hover:bg-cyan-600/50 active:scale-95 text-cyan-200 font-semibold text-[11px] rounded-lg border border-cyan-500/40 flex items-center gap-1">
-              <span class="material-symbols-outlined text-xs">open_in_new</span>
-              <span>Open HTTPS (Port 5443)</span>
-            </a>
-          </div>
-        </div>
-
-        <!-- QR Scan Success Flash Card -->
-        <div id="banner-scan-success"
-          class="hidden bg-emerald-500/20 border border-emerald-500/40 rounded-xl p-2.5 text-center text-emerald-300 flex items-center justify-center gap-2 text-xs font-bold animate-in fade-in">
-          <span class="material-symbols-outlined text-base text-emerald-400">check_circle</span>
-          <span>QR Badge Detected! Validating with clinical gateway...</span>
-        </div>
-
-        <!-- Interactive Camera Viewfinder & Controls Container -->
-        <div
-          class="bg-slate-900 rounded-2xl p-3.5 text-white text-center relative overflow-hidden shadow-lg border border-slate-800 space-y-3">
-
-          <!-- Viewfinder Frame -->
-          <div id="scanner-viewfinder-frame"
-            class="w-full max-w-[290px] h-[250px] mx-auto relative rounded-2xl border-2 border-blue-400/40 bg-slate-950 flex flex-col items-center justify-center overflow-hidden my-0 shadow-inner transition-all duration-200">
-
-            <!-- Live Camera Video Stream (HTML5-QRCode attaches video elements here) -->
-            <div id="qr-camera-stream" class="w-full h-full object-cover"></div>
-
-            <!-- Corner Accents (Medical Device Viewfinder Guides) -->
-            <div id="corner-tl"
-              class="absolute top-2.5 left-2.5 w-6 h-6 border-t-2 border-l-2 border-cyan-400 z-10 pointer-events-none transition-colors duration-200">
-            </div>
-            <div id="corner-tr"
-              class="absolute top-2.5 right-2.5 w-6 h-6 border-t-2 border-r-2 border-cyan-400 z-10 pointer-events-none transition-colors duration-200">
-            </div>
-            <div id="corner-bl"
-              class="absolute bottom-2.5 left-2.5 w-6 h-6 border-b-2 border-l-2 border-cyan-400 z-10 pointer-events-none transition-colors duration-200">
-            </div>
-            <div id="corner-br"
-              class="absolute bottom-2.5 right-2.5 w-6 h-6 border-b-2 border-r-2 border-cyan-400 z-10 pointer-events-none transition-colors duration-200">
-            </div>
-
-            <!-- Torch / Flashlight Toggle Button (when hardware flash is supported) -->
-            <button type="button" id="btn-toggle-torch" onclick="toggleCameraTorch()"
-              class="hidden absolute top-3 right-3 z-20 w-8 h-8 rounded-full bg-slate-900/80 hover:bg-slate-800 border border-amber-400/50 text-amber-300 flex items-center justify-center backdrop-blur-xs active:scale-90 transition-all shadow-md"
-              title="Toggle Bedside Flashlight">
-              <span id="torch-icon" class="material-symbols-outlined text-base">flashlight_on</span>
-            </button>
-
-            <!-- Scanning Reticle Status Indicator -->
-            <div id="scanner-reticle-hint"
-              class="hidden absolute bottom-3 z-10 text-[10px] text-cyan-200/90 bg-slate-950/80 px-2.5 py-0.5 rounded-full border border-cyan-500/30 font-medium tracking-tight pointer-events-none">
-              Align Bedside QR Within Frame
-            </div>
-
-            <!-- Scanning Laser Line (active during live streaming) -->
-            <div id="scanner-laser"
-              class="hidden absolute left-3 right-3 h-0.5 bg-gradient-to-r from-transparent via-cyan-400 to-transparent shadow-[0_0_10px_#22d3ee] animate-laser pointer-events-none z-10">
-            </div>
-
-            <!-- Idle Viewfinder Overlay (prior to camera start) -->
-            <div id="scanner-idle-overlay"
-              class="absolute inset-0 flex flex-col items-center justify-center p-4 bg-slate-950/90 z-5 text-center">
-              <span class="material-symbols-outlined text-4xl text-blue-400/70 mb-1.5">qr_code_scanner</span>
-              <p class="text-xs font-bold text-white mb-0.5" data-i18n="access.qr_box_title">Mobile QR Scanner</p>
-              <p class="text-[10px] text-blue-200/70 max-w-[210px] leading-tight" data-i18n="access.qr_box_desc">Tap
-                "Start Camera" to scan patient bed badge, or capture a photo</p>
-            </div>
-
-            <!-- Loading Overlay (while camera hardware initializes) -->
-            <div id="scanner-loading-overlay"
-              class="hidden absolute inset-0 flex flex-col items-center justify-center p-4 bg-slate-950/95 z-20 text-center">
-              <span
-                class="material-symbols-outlined text-3xl text-cyan-400 animate-spin-custom mb-2">progress_activity</span>
-              <p class="text-xs font-bold text-cyan-300" data-i18n="access.qr_scanning">Starting Camera...</p>
-              <p class="text-[10px] text-blue-200/70 mt-0.5">Requesting rear camera access</p>
-            </div>
-          </div>
-
-          <!-- Primary Camera Buttons: Start & Stop & Photo Fallback -->
-          <div class="flex flex-col gap-2 pt-1">
-            <div class="flex items-center justify-center gap-2">
-              <button type="button" id="btn-start-camera" onclick="startLiveCamera()"
-                class="flex-1 py-2.5 px-3 bg-gradient-to-r from-blue-600 to-primary hover:from-blue-500 hover:to-primaryHover active:scale-95 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5">
-                <span class="material-symbols-outlined text-base">videocam</span>
-                <span data-i18n="access.start_camera">Start Camera</span>
-              </button>
-
-              <button type="button" id="btn-stop-camera" onclick="stopLiveCamera()"
-                class="hidden flex-1 py-2.5 px-3 bg-red-600/90 hover:bg-red-600 active:scale-95 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5">
-                <span class="material-symbols-outlined text-base">videocam_off</span>
-                <span data-i18n="access.stop_camera">Stop Camera</span>
-              </button>
-
-              <!-- Native Mobile Photo Capture Fallback (works over HTTP & HTTPS) -->
-              <label for="input-camera-photo"
-                class="cursor-pointer py-2.5 px-3 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700 font-semibold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 shrink-0"
-                title="Capture photo with mobile camera app">
-                <span class="material-symbols-outlined text-base text-cyan-400">photo_camera</span>
-                <span data-i18n="access.upload_qr">Photo Scan</span>
-                <input type="file" id="input-camera-photo" accept="image/*" capture="environment" class="hidden"
-                  onchange="handleNativeCameraCapture(event)">
-              </label>
-            </div>
-
-            <!-- Manual Token Button -->
-            <div class="flex items-center justify-center gap-1.5 pt-1 flex-wrap">
-              <button type="button" onclick="toggleManualTokenBox()"
-                class="text-[11px] bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-slate-300 font-semibold px-2.5 py-1.5 rounded-lg transition-all border border-slate-700/80 flex items-center gap-1">
-                <span class="material-symbols-outlined text-xs">dialpad</span>
-                <span>Type Code</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Loading State for QR verification -->
-        <div id="section-qr-loading" class="hidden py-6 text-center bg-white rounded-2xl border border-slate-200">
-          <span class="material-symbols-outlined text-3xl text-primary animate-spin-custom">progress_activity</span>
-          <p class="mt-2 font-bold text-xs text-textMain" data-i18n="access.verifying">Verifying Patient QR Token...</p>
-          <p class="text-[10px] text-slate-400 mt-0.5">Contacting hospital clinical gateway</p>
-        </div>
-
-        <!-- Error State for QR -->
-        <div id="section-qr-error" class="hidden py-4 px-3 text-center bg-red-50/90 rounded-2xl border border-red-200">
-          <div class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-1.5">
-            <span id="qr-error-icon" class="material-symbols-outlined text-2xl">error</span>
-          </div>
-          <h2 id="qr-error-title" class="font-bold text-xs text-red-900 mb-0.5">Access QR Unavailable</h2>
-          <p id="qr-error-message" class="text-[11px] text-red-700 max-w-xs mx-auto leading-relaxed">
-            This QR code is not recognized or has expired.
-          </p>
-          <button type="button" onclick="switchTab('manual')"
-            class="mt-2.5 px-3 py-1.5 bg-white text-primary font-bold text-[11px] rounded-lg border border-blue-200 shadow-2xs">
-            <span data-i18n="access.tab_manual">Use Manual Search</span>
-          </button>
-        </div>
-
-        <!-- Valid QR Context Form -->
-        <div id="section-qr-form" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
-
-          <div class="text-center">
-            <span
-              class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full mb-1">
-              <span class="material-symbols-outlined text-xs">verified</span>
-              <span>Patient Verified</span>
-            </span>
-            <h2 class="font-bold text-sm text-textMain">Confirm Attendant Name</h2>
-          </div>
-
-          <!-- Verified Patient Context Card -->
-          <div class="bg-blue-50/90 border border-blue-200/80 rounded-xl p-3.5 space-y-2.5">
-            <!-- Full Patient Name Row (Wraps gracefully on narrow viewports) -->
-            <div class="flex items-start gap-2.5">
-              <div
-                class="w-9 h-9 rounded-lg bg-primary text-white flex items-center justify-center shadow-sm shrink-0 mt-0.5">
-                <span class="material-symbols-outlined text-xl">person</span>
-              </div>
-              <div class="min-w-0 flex-1">
-                <p class="text-[10px] text-blue-700 font-bold uppercase tracking-wider">Patient Name</p>
-                <p id="badge-patient-name"
-                  class="font-bold text-sm sm:text-base text-[#071b40] leading-snug break-words mt-0.5">Verified Patient
-                </p>
-              </div>
-            </div>
-
-            <!-- UHID & Bed Metadata Row -->
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-blue-200/70">
-              <div>
-                <span class="text-[9px] text-slate-500 font-bold uppercase tracking-wider block">Patient UHID</span>
-                <span id="badge-patient-code" class="font-mono font-bold text-xs text-[#071b40]">UHID-00000</span>
-              </div>
-              <div class="text-right">
-                <span class="text-[9px] text-slate-500 font-semibold block uppercase" data-i18n="common.bed">Bed</span>
-                <span id="badge-bed-number"
-                  class="inline-flex items-center gap-1 font-bold text-[11px] text-slate-800 bg-white px-2.5 py-0.5 rounded-md border border-slate-200 shadow-2xs">
-                  <span class="material-symbols-outlined text-xs text-primary">bed</span>
-                  <span id="badge-bed-val">Bed --</span>
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Attendant Name Form for QR flow -->
-          <form id="qr-access-form" class="space-y-3" onsubmit="handleQRAccessSubmit(event)">
-            <div>
-              <label for="input-qr-attendant-name" class="block text-xs font-bold text-slate-700 mb-1">
-                <span><span data-i18n="access.attendant_label">Your Full Name</span> <span
-                    class="text-red-500">*</span></span>
-              </label>
-              <div
-                class="relative flex items-center mobile-input bg-slate-50 border border-slate-200 rounded-xl transition-all">
-                <span class="material-symbols-outlined text-slate-400 text-lg pl-3 pointer-events-none">badge</span>
-                <input type="text" id="input-qr-attendant-name" name="attendant_name" required minlength="2"
-                  maxlength="80" placeholder="e.g. Rahul Sharma" data-i18n-placeholder="access.attendant_placeholder"
-                  class="w-full pl-2 pr-3 py-2.5 bg-transparent text-xs sm:text-sm text-textMain placeholder:text-slate-400 focus:outline-none font-medium"
-                  autocomplete="name">
-              </div>
-              <p id="qr-name-error-msg" class="hidden text-[10px] text-red-600 font-semibold mt-1"></p>
-            </div>
-
-            <button type="submit" id="btn-qr-submit"
-              class="w-full py-3.5 px-4 bg-primary hover:bg-primaryHover active:scale-[0.98] text-white font-bold text-xs sm:text-sm rounded-xl shadow-float transition-all flex items-center justify-center gap-2">
-              <span id="btn-qr-submit-text" data-i18n="access.sign_in_btn">Enter Live Patient Monitor</span>
-              <span class="material-symbols-outlined text-base">arrow_forward</span>
-            </button>
-          </form>
-
-        </div>
-
-        <!-- Manual QR Code Input Fallback -->
-        <div id="section-qr-manual-code-input"
-          class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
-          <div>
-            <label for="input-raw-qr-code" class="block text-xs font-bold text-slate-700 mb-1">
-              Enter 8-Character Token Code
-            </label>
-            <input type="text" id="input-raw-qr-code" placeholder="e.g. JSACC10001 or JS-QR-..."
-              class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-mono uppercase text-center tracking-wider focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary font-bold">
-          </div>
-
-          <button type="button" onclick="validateManualQRCodeInput()"
-            class="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-900 active:scale-95 text-white font-semibold text-xs rounded-xl shadow-2xs transition-all">
-            Verify Token Code
-          </button>
-        </div>
-
+        <button type="button" onclick="validateManualQRCodeInput()"
+          class="w-full min-h-[46px] py-3 px-4 bg-slate-900 hover:bg-slate-800 dark:bg-sky-600 dark:hover:bg-sky-500 active:scale-[0.985] text-white font-bold text-sm rounded-xl shadow-xs transition-all cursor-pointer">
+          Verify Token Code
+        </button>
       </div>
-
-      <!-- Security & Privacy Assurance Card -->
-      <div
-        class="bg-white/80 border border-slate-200/80 rounded-2xl p-3 flex items-center justify-between text-xs shadow-2xs">
-        <div class="flex items-center gap-2">
-          <div class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-            <span class="material-symbols-outlined text-base">shield_lock</span>
-          </div>
-          <div>
-            <p class="font-bold text-[11px] text-slate-800">Protected Clinical Portal</p>
-            <p class="text-[9px] text-slate-500">Read-only real-time vitals monitoring</p>
-          </div>
-        </div>
-        <span class="text-[9px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-semibold">256-Bit SSL</span>
-      </div>
-
     </div>
 
-    <!-- Bottom Navigation Bar & Switch to Staff Login -->
-    <div class="bg-white border-t border-slate-200 px-4 py-2.5 text-center shrink-0">
-      <a href="../Login/Login.html"
-        class="inline-flex items-center justify-center gap-1.5 text-xs text-primary font-bold hover:underline active:scale-95 transition-all">
-        <span class="material-symbols-outlined text-sm">local_hospital</span>
-        <span data-i18n="login.staff_login">Doctor, Nurse & Admin Login →</span>
-      </a>
-      <p class="text-[9px] text-slate-400 mt-0.5">© 2026 Jeevan Setu Multispecialty Hospital</p>
+    <!-- Security & Privacy Assurance Card -->
+    <div class="att-card p-4 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div
+          class="w-9 h-9 rounded-xl bg-emerald-500/12 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[20px]">shield_lock</span>
+        </div>
+        <div class="min-w-0">
+          <p class="att-title font-bold text-xs text-slate-900 truncate">Protected Clinical Portal</p>
+          <p class="att-muted text-[11px] text-slate-500 truncate">Read-only real-time vitals monitoring</p>
+        </div>
+      </div>
+      <span
+        class="shrink-0 text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 px-2.5 py-1 rounded-full font-bold">256-Bit
+        SSL</span>
     </div>
 
-  </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="att-footer att-safe-bottom px-4 pt-3.5 text-center shrink-0">
+    <a href="../Login/Login.html"
+      class="inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm text-primary dark:text-sky-400 font-bold hover:underline active:scale-95 transition-all">
+      <span class="material-symbols-outlined text-[18px]">local_hospital</span>
+      <span data-i18n="login.staff_login">Doctor, Nurse & Admin Login →</span>
+    </a>
+    <p class="att-muted text-[11px] text-slate-500 mt-1">© 2026 Jeevan Setu Multispecialty Hospital</p>
+  </footer>
 
   <!-- Helpline Modal / Bottom Sheet -->
   <div id="helpline-modal"
     class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div
-      class="bg-white w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-100 space-y-4 animate-in fade-in duration-200">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-full bg-blue-50 text-primary flex items-center justify-center">
-            <span class="material-symbols-outlined text-lg">support_agent</span>
+      class="att-modal-card bg-white w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="att-divider flex items-center justify-between border-b border-slate-100 pb-3.5">
+        <div class="flex items-center gap-2.5">
+          <div
+            class="w-9 h-9 rounded-xl bg-blue-50 dark:bg-sky-950/60 text-primary dark:text-sky-400 flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-xl">support_agent</span>
           </div>
           <div>
-            <h3 class="font-bold text-sm text-textMain" data-i18n="access.helpline_title">ICU Attendant Helpline</h3>
-            <p class="text-[10px] text-slate-400" data-i18n="access.helpline_desc">Available 24/7 for patient families
-            </p>
+            <h3 class="att-title font-display font-bold text-sm text-slate-900" data-i18n="access.helpline_title">ICU
+              Attendant Helpline</h3>
+            <p class="att-muted text-[11px] text-slate-500" data-i18n="access.helpline_desc">Available 24/7 for patient
+              families</p>
           </div>
         </div>
-        <button type="button" onclick="closeHelplineModal()" class="text-slate-400 hover:text-slate-600 p-1">
-          <span class="material-symbols-outlined text-lg">close</span>
+        <button type="button" onclick="closeHelplineModal()"
+          class="att-muted hover:text-slate-800 dark:hover:text-white p-1.5 rounded-lg cursor-pointer">
+          <span class="material-symbols-outlined text-xl">close</span>
         </button>
       </div>
 
-      <div class="space-y-2 text-xs">
-        <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
+      <div class="space-y-2.5 text-xs">
+        <div
+          class="att-station-row p-3.5 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
           <div>
-            <p class="font-bold text-slate-800">ICU Control Station</p>
-            <p class="text-[10px] text-slate-500">Floor 2, Wing A</p>
+            <p class="att-title font-bold text-slate-900">ICU Control Station</p>
+            <p class="att-muted text-[11px] text-slate-500">Floor 2, Wing A</p>
           </div>
           <a href="tel:+911126588500"
-            class="px-3 py-1.5 bg-primary text-white font-bold rounded-lg flex items-center gap-1">
-            <span class="material-symbols-outlined text-xs">call</span>
+            class="px-3.5 py-2 bg-primary hover:bg-primaryHover text-white font-bold rounded-xl flex items-center gap-1.5 shrink-0">
+            <span class="material-symbols-outlined text-[15px]">call</span>
             <span>Ext 201</span>
           </a>
         </div>
-        <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
+        <div
+          class="att-station-row p-3.5 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
           <div>
-            <p class="font-bold text-slate-800">HDU Nursing Station</p>
-            <p class="text-[10px] text-slate-500">Floor 3, Wing B</p>
+            <p class="att-title font-bold text-slate-900">HDU Nursing Station</p>
+            <p class="att-muted text-[11px] text-slate-500">Floor 3, Wing B</p>
           </div>
           <a href="tel:+911126588500"
-            class="px-3 py-1.5 bg-secondary text-white font-bold rounded-lg flex items-center gap-1">
-            <span class="material-symbols-outlined text-xs">call</span>
+            class="px-3.5 py-2 bg-secondary hover:bg-sky-700 text-white font-bold rounded-xl flex items-center gap-1.5 shrink-0">
+            <span class="material-symbols-outlined text-[15px]">call</span>
             <span>Ext 301</span>
           </a>
         </div>
       </div>
 
       <button type="button" onclick="closeHelplineModal()"
-        class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-all">
+        class="att-close-btn w-full min-h-[44px] py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm rounded-xl transition-all cursor-pointer">
         <span data-i18n="common.close">Close Window</span>
       </button>
     </div>

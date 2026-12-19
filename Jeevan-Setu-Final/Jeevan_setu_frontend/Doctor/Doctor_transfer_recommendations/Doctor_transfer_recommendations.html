@@ -562,7 +562,7 @@
                 <div class="flex items-center gap-2 p-2.5 rounded-lg bg-slate-850 border border-slate-800 text-xs">
                   <span id="chk-airway-icon"
                     class="material-symbols-outlined text-emerald-400 text-[18px]">check_circle</span>
-                  <span id="chk-airway-text" class="text-slate-300">Respiratory / Airway Stable (SpO2 ≥ 94%)</span>
+                  <span id="chk-airway-text" class="text-slate-300">Respiratory / Airway Stable (RR 12–20 /min)</span>
                 </div>
                 <div class="flex items-center gap-2 p-2.5 rounded-lg bg-slate-850 border border-slate-800 text-xs">
                   <span id="chk-bed-icon"
@@ -637,20 +637,6 @@
                 <span class="text-[10px] text-slate-500">Ref: 12-20</span>
               </div>
 
-              <!-- SpO2 -->
-              <div class="bg-slate-850 border border-slate-800 p-3 rounded-xl flex flex-col justify-between">
-                <div class="flex items-center justify-between text-slate-400 text-[11px]">
-                  <span>SpO2</span>
-                  <span id="score-spo2-badge"
-                    class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-800 text-slate-300">+0</span>
-                </div>
-                <div class="my-2">
-                  <span id="vital-spo2-val" class="text-xl font-bold text-white leading-none">--</span>
-                  <span class="text-[10px] text-slate-400 ml-0.5">%</span>
-                </div>
-                <span class="text-[10px] text-slate-500">Ref: ≥ 96%</span>
-              </div>
-
               <!-- Temperature -->
               <div class="bg-slate-850 border border-slate-800 p-3 rounded-xl flex flex-col justify-between">
                 <div class="flex items-center justify-between text-slate-400 text-[11px]">
@@ -704,8 +690,8 @@
                   class="px-2.5 py-1 rounded font-semibold text-white bg-cyan-600 transition-colors">EWS Score</button>
                 <button type="button" onclick="switchTrendMetric('hr')" id="tab-metric-hr"
                   class="px-2.5 py-1 rounded text-slate-400 hover:text-white transition-colors">Heart Rate</button>
-                <button type="button" onclick="switchTrendMetric('spo2')" id="tab-metric-spo2"
-                  class="px-2.5 py-1 rounded text-slate-400 hover:text-white transition-colors">SpO2</button>
+                <button type="button" onclick="switchTrendMetric('rr')" id="tab-metric-rr"
+                  class="px-2.5 py-1 rounded text-slate-400 hover:text-white transition-colors">Resp. Rate</button>
                 <button type="button" onclick="switchTrendMetric('bp')" id="tab-metric-bp"
                   class="px-2.5 py-1 rounded text-slate-400 hover:text-white transition-colors">Blood Pres.</button>
               </div>
@@ -941,7 +927,7 @@
     let currentVitalsHistory = [];
     let pendingApprovalsList = [];
     let activeFilteredQueue = [];
-    let currentTrendMetric = 'ews'; // 'ews' | 'hr' | 'spo2' | 'bp'
+    let currentTrendMetric = 'ews'; // 'ews' | 'hr' | 'rr' | 'bp'
 
     // Show Notification Toast
     function showToast(message, type = 'info') {
@@ -1408,7 +1394,6 @@
           const hrStr = vitals.heart_rate ? `${vitals.heart_rate} bpm` : '--';
           const bpStr = vitals.blood_pressure_sys ? `${vitals.blood_pressure_sys}/${vitals.blood_pressure_dia || '--'} mmHg` : '--';
           const rrStr = vitals.respiratory_rate ? `${vitals.respiratory_rate}/min` : '--';
-          const spo2Str = vitals.spo2 ? `${vitals.spo2}%` : '--';
           const tempStr = vitals.temperature ? `${vitals.temperature}°C` : '--';
 
           if (totalScore <= 2) {
@@ -1416,13 +1401,13 @@
               Patient <strong>${patient.name}</strong> (${codeStr}) is currently admitted in <strong>${patient.ward_type || 'ICU'}</strong> Bed <strong>${patient.bed_number || '--'}</strong>.
               Latest bedside observations demonstrate sustained physiological stability with an aggregate NEWS2 score of <strong>${totalScore} (Low Risk)</strong>.
               Heart rate (<strong>${hrStr}</strong>) and blood pressure (<strong>${bpStr}</strong>) are within normal clinical baselines.
-              SpO2 (<strong>${spo2Str}</strong>) and respiratory drive (<strong>${rrStr}</strong>) are stable without escalated oxygen support.
+              Respiratory drive (<strong>${rrStr}</strong>) and temperature (<strong>${tempStr}</strong>) are stable without escalated support.
               Pre-transfer physiological criteria for <strong>HDU step-down</strong> are fully satisfied.
             `;
           } else if (totalScore >= 5) {
             rationaleEl.innerHTML = `
               Patient <strong>${patient.name}</strong> (${codeStr}) displays an aggregate NEWS2 score of <strong>${totalScore} (High / Critical Acuity)</strong>.
-              Bedside telemetry shows elevated vital signs: HR <strong>${hrStr}</strong>, RR <strong>${rrStr}</strong>, BP <strong>${bpStr}</strong>, SpO2 <strong>${spo2Str}</strong>.
+              Bedside telemetry shows elevated vital signs: HR <strong>${hrStr}</strong>, RR <strong>${rrStr}</strong>, BP <strong>${bpStr}</strong>, Temp <strong>${tempStr}</strong>.
               Immediate transfer to HDU or general ward is contraindicated. Continuous Level 3 critical care monitoring must remain active.
             `;
           } else {
@@ -1439,14 +1424,12 @@
       const sys = vitals.blood_pressure_sys;
       const dia = vitals.blood_pressure_dia;
       const rr = vitals.respiratory_rate;
-      const spo2 = vitals.spo2;
       const temp = vitals.temperature;
       const avpu = vitals.consciousness || 'Alert';
 
       const elHr = document.getElementById('vital-hr-val');
       const elBp = document.getElementById('vital-bp-val');
       const elRr = document.getElementById('vital-rr-val');
-      const elSpo2 = document.getElementById('vital-spo2-val');
       const elTemp = document.getElementById('vital-temp-val');
       const elAvpu = document.getElementById('vital-avpu-val');
       const elTotEws = document.getElementById('vital-total-ews');
@@ -1454,7 +1437,6 @@
       if (elHr) elHr.textContent = hr !== undefined && hr !== null ? hr : '--';
       if (elBp) elBp.textContent = sys ? `${sys}${dia ? '/' + dia : ''}` : '--';
       if (elRr) elRr.textContent = rr !== undefined && rr !== null ? rr : '--';
-      if (elSpo2) elSpo2.textContent = spo2 !== undefined && spo2 !== null ? spo2 : '--';
       if (elTemp) elTemp.textContent = temp !== undefined && temp !== null ? temp : '--';
       if (elAvpu) elAvpu.textContent = avpu;
       if (elTotEws) elTotEws.textContent = `${totalScore} (${condition})`;
@@ -1519,7 +1501,7 @@
     // Switch Trend Metric Tab
     window.switchTrendMetric = function (metric) {
       currentTrendMetric = metric;
-      const tabs = ['ews', 'hr', 'spo2', 'bp'];
+      const tabs = ['ews', 'hr', 'rr', 'bp'];
       tabs.forEach(t => {
         const btn = document.getElementById(`tab-metric-${t}`);
         if (!btn) return;
@@ -1557,10 +1539,10 @@
         yMin = 40;
         metricTitle = 'Heart Rate (bpm) Telemetry';
         strokeColor = '#f59e0b';
-      } else if (metric === 'spo2') {
-        yMax = 100;
-        yMin = 85;
-        metricTitle = 'Oxygen Saturation (SpO2 %) Trajectory';
+      } else if (metric === 'rr') {
+        yMax = 40;
+        yMin = 6;
+        metricTitle = 'Respiratory Rate (/min) Telemetry';
         strokeColor = '#10b981';
       } else if (metric === 'bp') {
         yMax = 180;
@@ -1584,7 +1566,7 @@
         let val = 0;
         if (metric === 'ews') val = pt.total_score !== undefined ? pt.total_score : (pt.ews_score || 0);
         else if (metric === 'hr') val = pt.heart_rate || 75;
-        else if (metric === 'spo2') val = pt.spo2 || 98;
+        else if (metric === 'rr') val = pt.respiratory_rate || 16;
         else if (metric === 'bp') val = pt.systolic_bp || pt.blood_pressure_sys || 120;
 
         // Map val to Y (50 is bottom, 10 is top)

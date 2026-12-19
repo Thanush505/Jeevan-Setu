@@ -730,12 +730,11 @@
                     <th class="px-4 py-3 font-semibold">BP (mmHg)</th>
                     <th class="px-4 py-3 font-semibold">RR (/min)</th>
                     <th class="px-4 py-3 font-semibold">Temp (°C)</th>
-                    <th class="px-5 py-3 font-semibold">SpO₂ (%)</th>
                   </tr>
                 </thead>
                 <tbody id="trends-table-tbody" class="text-slate-200 divide-y divide-slate-800/80">
                   <tr>
-                    <td colspan="7" class="p-8 text-center text-slate-400 text-xs">Loading historical observations...
+                    <td colspan="6" class="p-8 text-center text-slate-400 text-xs">Loading historical observations...
                     </td>
                   </tr>
                 </tbody>
@@ -1138,7 +1137,7 @@
               <td class="px-4 py-3.5">${ewsScorePillHtml(p.latest_ews_score)}</td>
               <td class="px-4 py-3.5">${trendBadgeHtml(p)}</td>
               <td class="px-4 py-3.5 text-slate-300 font-mono text-[11px]">
-                ${p.latest_vitals ? `HR ${lv.heart_rate ?? '--'} · BP ${bp} · SpO₂ ${lv.spo2 ?? '--'}%` : '<span class="text-slate-500">No vitals</span>'}
+                ${p.latest_vitals ? `HR ${lv.heart_rate ?? '--'} · BP ${bp} · RR ${lv.respiratory_rate ?? '--'}/m` : '<span class="text-slate-500">No vitals</span>'}
               </td>
               <td class="px-4 py-3.5">
                 <div class="text-slate-200">${formatTimeDisplay(p.latest_ews_timestamp)}</div>
@@ -1377,7 +1376,6 @@
             : (row.systolic_bp ? `${Math.round(row.systolic_bp)}` : '--');
           const rr = row.respiratory_rate !== null && row.respiratory_rate !== undefined ? row.respiratory_rate : '--';
           const temp = row.temperature !== null && row.temperature !== undefined ? `${row.temperature}°C` : '--';
-          const spo2 = row.spo2 !== null && row.spo2 !== undefined ? `${row.spo2}%` : '--';
 
           return `
             <tr class="${bg} hover:bg-slate-900/60 transition-colors">
@@ -1387,7 +1385,6 @@
               <td class="px-4 py-3 font-semibold text-slate-200">${bp}</td>
               <td class="px-4 py-3 font-semibold text-slate-200">${rr}</td>
               <td class="px-4 py-3 font-semibold text-slate-200">${temp}</td>
-              <td class="px-5 py-3 font-semibold text-slate-200">${spo2}</td>
             </tr>
           `;
         }).join('');
@@ -1445,7 +1442,7 @@
           alert('No observations to export.');
           return;
         }
-        const headers = ['Time', 'EWS Score', 'Heart Rate', 'Systolic BP', 'Diastolic BP', 'Resp Rate', 'Temperature', 'SpO2'];
+        const headers = ['Time', 'EWS Score', 'Heart Rate', 'Systolic BP', 'Diastolic BP', 'Resp Rate', 'Temperature'];
         const rows = currentVitalsHistory.map(v => [
           `"${v.recorded_at || ''}"`,
           v.ews_score ?? '',
@@ -1453,8 +1450,7 @@
           v.blood_pressure_sys ?? v.systolic_bp ?? '',
           v.blood_pressure_dia ?? '',
           v.respiratory_rate ?? '',
-          v.temperature ?? '',
-          v.spo2 ?? ''
+          v.temperature ?? ''
         ]);
         const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
         const encodedUri = encodeURI(csvContent);

@@ -256,7 +256,8 @@
         const url = `${this.simApiBase}/scenarios`;
         const res = await fetch(url, {
           headers: this.getAuthHeaders(),
-          credentials: 'same-origin'
+          credentials: 'same-origin',
+          cache: 'no-store'
         });
         if (!res.ok) return null;
         const json = await res.json();
@@ -320,13 +321,13 @@
 
     _ensureSyncPoller() {
       if (this._syncTimer) return;
-      const pollDelay = Math.max(750, Math.min(1500, Math.floor(this.samplingInterval / 2)));
+      const pollDelay = Math.max(500, Math.min(1000, Math.floor(this.samplingInterval / 2)));
       const tickPoll = async () => {
         this._syncTimer = null;
         if (!this.isAnyRunning()) return;
         await this.syncAllStatesFromServer(true);
         if (this.isAnyRunning()) {
-          const nextDelay = Math.max(750, Math.min(1500, Math.floor(this.samplingInterval / 2)));
+          const nextDelay = Math.max(500, Math.min(1000, Math.floor(this.samplingInterval / 2)));
           this._syncTimer = setTimeout(tickPoll, nextDelay);
         }
       };

@@ -420,7 +420,7 @@ def execute_tool_call(
 # =============================================================================
 
 def _build_agentic_system_prompt(chat_mode: str, user_role: str, active_patient_id: Optional[int]) -> str:
-    """Build mode-specific system instructions for Gemma 4 31B."""
+    """Build mode-specific system instructions for the configured OpenRouter model."""
     if chat_mode == "general":
         return (
             f"{SYSTEM_PROMPT_GENERAL}\n\n"

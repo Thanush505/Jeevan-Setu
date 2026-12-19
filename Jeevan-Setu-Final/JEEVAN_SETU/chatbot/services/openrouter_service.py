@@ -2,7 +2,7 @@
 chatbot/services/openrouter_service.py — Centralized OpenRouter AI Integration,
 Rate-Limit Resilience, Cooldown Tracker & Multimodal Model Fallback Controller.
 
-Primary Model: google/gemma-4-31b-it:free (via OPENROUTER_MODEL)
+Primary Model: inclusionai/lingsante-3.1-air-vl (via OPENROUTER_MODEL)
 API Provider: OpenRouter (https://openrouter.ai/api/v1/chat/completions)
 
 Core Principles:
@@ -63,8 +63,8 @@ load_environment()
 OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
 OPENROUTER_MODELS_API_URL = "https://openrouter.ai/api/v1/models"
 DEFAULT_MODELS_CONFIG_FILE = Path(__file__).resolve().parent.parent / "config" / "openrouter_models.json"
-DEFAULT_MODEL = "google/gemma-4-31b-it:free"
-DEFAULT_TIMEOUT_SECONDS = 15
+DEFAULT_MODEL = "inclusionai/lingsante-3.1-air-vl"
+DEFAULT_TIMEOUT_SECONDS = 30
 DEFAULT_MAX_FAILOVER_RETRIES = 1
 DEFAULT_MAX_RETRIES_PER_MODEL = 1
 DEFAULT_BACKOFF_BASE_SECONDS = 0.75
@@ -79,6 +79,7 @@ _PLACEHOLDER_KEYS = {"", "your_openrouter_api_key_here"}
 # Fallback built-in defaults (used only if openrouter_models.json cannot be read;
 # all IDs verified against live GET https://openrouter.ai/api/v1/models & /endpoints)
 _BUILTIN_VERIFIED_VISION_MODELS: Set[str] = {
+    "inclusionai/lingsante-3.1-air-vl",
     "google/gemma-4-31b-it:free",
 }
 
@@ -215,14 +216,29 @@ class OpenRouterModelCatalog:
                     arch = item.get("architecture") or {}
                     in_mods = [str(x).lower() for x in (arch.get("input_modalities") or [])]
                     out_mods = [str(x).lower() for x in (arch.get("output_modalities") or ["text"])]
+                    pricing = item.get("pricing") if isinstance(item.get("pricing"), dict) else {}
+                    supported_params = item.get("supported_parameters") or []
+                    p_rate = None
+                    c_rate = None
+                    try:
+                        if pricing.get("prompt") is not None:
+                            p_rate = float(pricing["prompt"])
+                        if pricing.get("completion") is not None:
+                            c_rate = float(pricing["completion"])
+                    except (TypeError, ValueError):
+                        pass
                     parsed[mid] = {
                         "provider": mid.split("/", 1)[0] if "/" in mid else "unknown",
                         "input_modalities": in_mods,
                         "output_modalities": out_mods,
                         "supports_image_input": "image" in in_mods,
                         "supports_text_output": "text" in out_mods,
-                        "supports_tools": "tools" in (item.get("supported_parameters") or []),
+                        "supports_tools": "tools" in supported_params,
+                        "supports_reasoning": "reasoning" in supported_params,
                         "context_length": item.get("context_length"),
+                        "prompt_price_per_token": p_rate,
+                        "completion_price_per_token": c_rate,
+                        "expiration_date": item.get("expiration_date"),
                     }
                 with self._lock:
                     self._live_catalog = parsed
@@ -407,10 +423,11 @@ def get_max_total_attempts() -> int:
 
 
 def get_primary_api_key() -> Optional[str]:
-    """Retrieve primary OpenRouter API key strictly from OPENROUTER_PRIMARY_API_KEY."""
-    primary = os.environ.get("OPENROUTER_PRIMARY_API_KEY", "").strip()
-    if primary and primary not in _PLACEHOLDER_KEYS:
-        return primary
+    """Retrieve primary OpenRouter API key from OPENROUTER_PRIMARY_API_KEY (or OPENROUTER_API_KEY)."""
+    for env_name in ("OPENROUTER_PRIMARY_API_KEY", "OPENROUTER_API_KEY"):
+        val = os.environ.get(env_name, "").strip()
+        if val and val not in _PLACEHOLDER_KEYS:
+            return val
     return None
 
 
@@ -455,6 +472,75 @@ def get_model_provider_prefix(model_name: Optional[str]) -> str:
     if not model_name or "/" not in str(model_name):
         return "unknown"
     return str(model_name).strip().split("/", 1)[0].lower()
+
+
+def is_reasoning_capable_model(model_name: Optional[str]) -> bool:
+    """Return True if the configured model supports OpenRouter reasoning parameters."""
+    if not model_name or not isinstance(model_name, str):
+        return False
+    target = model_name.strip()
+    meta = _MODEL_CATALOG.get_model_metadata(target)
+    if isinstance(meta, dict) and meta.get("supports_reasoning") is not None:
+        return bool(meta.get("supports_reasoning"))
+    low = target.lower()
+    return ("lingsante" in low) or ("reasoning" in low)
+
+
+def get_reasoning_config(
+    model_name: Optional[str],
+    query_intent: Optional[str] = None,
+    is_multimodal: bool = False,
+) -> Optional[Dict[str, Any]]:
+    """
+    Build OpenRouter `reasoning` payload config for reasoning-capable models.
+    Always sets `exclude: True` so private chain-of-thought traces are never
+    exposed to doctors, nurses, or attendants.
+    """
+    if not _parse_bool_env("OPENROUTER_REASONING_ENABLED", True):
+        return None
+    if not is_reasoning_capable_model(model_name):
+        return None
+    effort_override = os.environ.get("OPENROUTER_REASONING_EFFORT", "").strip().lower()
+    if effort_override in ("low", "medium", "high"):
+        effort = effort_override
+    elif is_multimodal:
+        effort = "medium"
+    elif query_intent in ("general_conversation", "definition", "simple_medical_question"):
+        effort = "low"
+    else:
+        effort = "medium"
+    return {"effort": effort, "exclude": True}
+
+
+def estimate_openrouter_cost_usd(
+    model_name: str,
+    usage_obj: Optional[Dict[str, Any]],
+) -> Optional[float]:
+    """
+    Return exact OpenRouter-reported cost when present in `usage.cost`, or estimate
+    USD cost from catalog per-token rates and reported token counts.
+    """
+    if not isinstance(usage_obj, dict):
+        return None
+    raw_cost = usage_obj.get("cost")
+    if raw_cost is not None:
+        try:
+            return round(float(raw_cost), 8)
+        except (TypeError, ValueError):
+            pass
+    meta = _MODEL_CATALOG.get_model_metadata(model_name)
+    if not isinstance(meta, dict):
+        return None
+    p_rate = meta.get("prompt_price_per_token")
+    c_rate = meta.get("completion_price_per_token")
+    in_toks = usage_obj.get("prompt_tokens")
+    out_toks = usage_obj.get("completion_tokens")
+    if p_rate is None or c_rate is None or in_toks is None or out_toks is None:
+        return None
+    try:
+        return round(float(in_toks) * float(p_rate) + float(out_toks) * float(c_rate), 8)
+    except (TypeError, ValueError):
+        return None
 
 
 def is_vision_capable_model(model_name: Optional[str]) -> bool:
@@ -1203,7 +1289,6 @@ def build_controlled_patient_context(
         dbp = vitals.get('blood_pressure_dia')
         rr = vitals.get('respiratory_rate')
         temp = vitals.get('temperature')
-        spo2 = vitals.get('spo2')
         rec_time = vitals.get('recorded_at') or "Latest recorded"
 
         if vital_id:
@@ -1226,7 +1311,6 @@ def build_controlled_patient_context(
 
         lines.append(f"Respiratory Rate: {rr} breaths/min" if rr is not None and str(rr).lower() not in ('none', 'null') else "Respiratory Rate: Not recorded")
         lines.append(f"Temperature: {temp} °C" if temp is not None and str(temp).lower() not in ('none', 'null') else "Temperature: Not recorded")
-        lines.append(f"SpO2: {spo2}%" if spo2 is not None and str(spo2).lower() not in ('none', 'null') else "SpO2: Not recorded")
     else:
         lines.append("No vitals recorded in database.")
 
@@ -1248,7 +1332,7 @@ def build_controlled_patient_context(
         lines.append(f"Clinical Risk Level: {risk}")
         lines.append("Note: Authoritative backend calculation. Do NOT recalculate or override with AI.")
         if comp:
-            lines.append(f"Component Breakdown: HR={comp.get('hr_score', 0)}, BP={comp.get('bp_score', 0)}, RR={comp.get('rr_score', 0)}, Temp={comp.get('temp_score', 0)}, SpO2={comp.get('spo2_score', 0)}")
+            lines.append(f"Component Breakdown: HR={comp.get('hr_score', 0)}, BP={comp.get('bp_score', 0)}, RR={comp.get('rr_score', 0)}, Temp={comp.get('temp_score', 0)}")
     elif vitals and vitals.get('ews_score') is not None and str(vitals.get('ews_score')).lower() not in ('none', 'null'):
         curr_ews_score = vitals.get('ews_score')
         lines.append(f"Authoritative EWS Total: {curr_ews_score} (from latest vitals record)")
@@ -1340,7 +1424,6 @@ def build_controlled_patient_context(
     if history and len(history) > 1 and want_trends_history:
         lines.append("\n--- RECENT VITALS HISTORY (PAST READINGS) ---")
         for idx, h in enumerate(history[:4]):
-            h_spo2 = f"{h.get('spo2')}%" if h.get('spo2') is not None and str(h.get('spo2')).lower() not in ('none', 'null') else "Not recorded"
             h_sys = h.get('blood_pressure_sys')
             h_dia = h.get('blood_pressure_dia')
             if h_sys is not None and h_dia is not None and str(h_sys).lower() not in ('none', 'null') and str(h_dia).lower() not in ('none', 'null'):
@@ -1349,7 +1432,7 @@ def build_controlled_patient_context(
                 h_bp = f"{h_sys} mmHg"
             else:
                 h_bp = "Not recorded"
-            lines.append(f"Reading #{idx+1} ({h.get('recorded_at', 'Past')}): HR={h.get('heart_rate', 'N/A')} bpm, BP={h_bp}, RR={h.get('respiratory_rate', 'N/A')}, SpO2={h_spo2}, EWS={h.get('ews_score', 'N/A')}")
+            lines.append(f"Reading #{idx+1} ({h.get('recorded_at', 'Past')}): HR={h.get('heart_rate', 'N/A')} bpm, BP={h_bp}, RR={h.get('respiratory_rate', 'N/A')}, Temp={h.get('temperature', 'N/A')} °C, EWS={h.get('ews_score', 'N/A')}")
 
     # Decision History (included when transfer/decision context is relevant)
     if decision_history and want_decisions and user_role.lower() != "attendant":
@@ -1358,23 +1441,55 @@ def build_controlled_patient_context(
             by = f" by {d.get('decided_by_name')}" if d.get('decided_by_name') else ""
             lines.append(f"- {d.get('decided_at', 'Recent')}: {d.get('recommendation', 'Review')} (Status: {d.get('status', 'logged')}){by}")
 
+    # Active Medication Orders (MAR) from MySQL
+    medications = context.get("medications") or context.get("medication_orders") or []
+    if medications:
+        lines.append("\n--- ACTIVE MEDICATION ORDERS (MAR) ---")
+        for m in medications[:8]:
+            if not isinstance(m, dict):
+                continue
+            m_name = m.get("medication_name") or m.get("name") or "Unnamed medication"
+            dose_val = m.get("dose")
+            dose_unit = m.get("dosage_unit") or ""
+            dose_str = f"{dose_val} {dose_unit}".strip() if dose_val is not None else "Dose not recorded"
+            route = m.get("route") or "Route N/A"
+            freq = m.get("frequency") or "Freq N/A"
+            status = str(m.get("status") or "active").upper()
+            instr = (m.get("instructions") or "").strip()
+            line_txt = f"- [{status}] {m_name} — {dose_str}, {route}, {freq}"
+            if instr:
+                line_txt += f" | Instructions: {instr[:120]}"
+            lines.append(line_txt)
+
     # Explicit Unavailable Fields Notice (prevents hallucinating labs, allergies, or drug dosages)
     unavailable_domains: List[str] = []
     if not context.get("lab_results") and not context.get("labs"):
         unavailable_domains.append("Laboratory panel values (serum electrolytes, CBC, ABG, lactate, troponin)")
     if not context.get("allergies") and not patient.get("allergies"):
         unavailable_domains.append("Documented drug allergies")
-    if not context.get("medications") and not context.get("medication_orders"):
+    if not medications:
         unavailable_domains.append("Active MAR medication orders/dosages")
     if unavailable_domains:
         lines.append("\n--- UNAVAILABLE / UNRECORDED CLINICAL DOMAINS (DO NOT INVENT) ---")
         lines.append("Not present in this EHR context: " + "; ".join(unavailable_domains) + ".")
 
-    # Role constraint notice
-    lines.append(f"\nUser Role: {user_role.upper()}")
-    if user_role.lower() == "nurse":
-        lines.append("NOTE: Nurse is authorized to view records and record vitals, but CANNOT approve transfers.")
-    elif user_role.lower() == "attendant":
+    # Role constraint & summary framing notice
+    role_low = (user_role or "doctor").lower()
+    lines.append(f"\nUser Role: {role_low.upper()}")
+    if role_low == "doctor":
+        lines.append(
+            "SUMMARY FOCUS (DOCTOR): Provide a comprehensive clinical synthesis covering documented history/diagnosis, "
+            "current bedside vitals & trends, persisted EWS breakdown, active medications, clinical alerts, and transfer readiness status."
+        )
+    elif role_low == "nurse":
+        lines.append(
+            "NOTE: Nurse is authorized to view records and record vitals, but CANNOT approve transfers."
+        )
+        lines.append(
+            "SUMMARY FOCUS (NURSE): Provide a nursing-focused bedside summary highlighting current observations, "
+            "immediate nursing priorities, active/scheduled medications, and active clinical alerts."
+        )
+    elif role_low == "attendant":
         lines.append("NOTE: Attendant has read-only access for patient status.")
 
     lines.append("=== END OF AUTHORIZED CONTEXT ===")
@@ -1386,6 +1501,7 @@ def classify_openrouter_error(
     exc: Optional[BaseException] = None,
     err_detail: str = "",
     retry_after: Optional[float] = None,
+    provider_meta: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """
     Classify an OpenRouter provider/network failure and determine retry, key-slot
@@ -1411,6 +1527,22 @@ def classify_openrouter_error(
 
     detail_lower = (err_detail or "").lower()
     max_inline_wait = get_max_retry_after_wait_seconds()
+    p_meta = provider_meta if isinstance(provider_meta, dict) else {}
+    provider_name = str(p_meta.get("provider_name") or "").strip() or None
+    limit_source = str(p_meta.get("limit_source") or "").strip() or None
+    provider_error = str(p_meta.get("provider_error") or "").strip()[:260] or None
+    remedy_hint = str(p_meta.get("remedy_hint") or "").strip()[:240] or None
+
+    def _with_meta(res_dict: Dict[str, Any]) -> Dict[str, Any]:
+        if provider_name:
+            res_dict["provider_name"] = provider_name
+        if limit_source:
+            res_dict["limit_source"] = limit_source
+        if provider_error:
+            res_dict["provider_error"] = provider_error
+        if remedy_hint:
+            res_dict["remedy_hint"] = remedy_hint
+        return res_dict
 
     if status_code is not None:
         if status_code == 429:
@@ -1429,17 +1561,16 @@ def classify_openrouter_error(
                 )
             )
             long_cooldown = retry_after is not None and float(retry_after) > max_inline_wait
-            # Key failover policy on HTTP 429:
-            # - Upstream model/provider congestion (`rate-limited upstream`): switching API keys on the
-            #   SAME model will hit the same congested upstream endpoint, so advance in 0ms to the next
-            #   compatible model first (`eligible_for_failover=False` on same model).
-            # - Key/account-scoped 429 (even when `Retry-After` is long on primary!): a distinct
-            #   secondary key may belong to an independent quota/account, so switching to secondary
-            #   requires 0ms wait (`eligible_for_failover=True`). Inline same-key retry is only allowed
-            #   when `not long_cooldown` and `not is_account_limit`.
             eligible_key_switch = not is_upstream_model_limit
             same_key_retryable = (not is_upstream_model_limit) and (not is_account_limit) and (not long_cooldown)
-            return {
+            user_msg = BUSY_USER_MESSAGE
+            if is_upstream_model_limit and provider_name:
+                pool_label = " shared free pool" if limit_source == "upstream_provider_shared_pool" else ""
+                user_msg = (
+                    f"{BUSY_USER_MESSAGE} "
+                    f"(HTTP 429 — {provider_name}{pool_label} rate limit for {get_openrouter_model()}.)"
+                )
+            return _with_meta({
                 "category": "rate_limited",
                 "rate_limit_scope": "upstream_provider" if is_upstream_model_limit else (
                     "account_quota" if is_account_limit else "key_or_route"
@@ -1451,8 +1582,8 @@ def classify_openrouter_error(
                 "is_account_limit": is_account_limit,
                 "retry_after": retry_after,
                 "http_status": 429,
-                "user_message": BUSY_USER_MESSAGE,
-            }
+                "user_message": user_msg,
+            })
         if status_code == 402:
             return {
                 "category": "quota_exhausted",
@@ -1523,6 +1654,16 @@ def classify_openrouter_error(
                 "retry_after": None,
                 "http_status": 404,
                 "user_message": BUSY_USER_MESSAGE,
+            }
+        if status_code == 413:
+            return {
+                "category": "payload_too_large",
+                "eligible_for_failover": False,
+                "eligible_for_model_fallback": False,
+                "transient_retryable": False,
+                "retry_after": None,
+                "http_status": 413,
+                "user_message": "The request or uploaded image exceeds the AI provider's size limit. Please reduce the input size and try again.",
             }
         if status_code == 408:
             return {
@@ -1659,6 +1800,13 @@ def _log_provider_event(
     retry_count: int = 0,
     fallback_index: int = 0,
     cooldown_seconds: Optional[float] = None,
+    provider_name: Optional[str] = None,
+    limit_source: Optional[str] = None,
+    input_tokens: Optional[int] = None,
+    output_tokens: Optional[int] = None,
+    reasoning_tokens: Optional[int] = None,
+    estimated_cost_usd: Optional[float] = None,
+    error_detail: Optional[str] = None,
 ) -> None:
     """
     Emit a strictly sanitized OpenRouter diagnostic log entry.
@@ -1673,19 +1821,28 @@ def _log_provider_event(
     event: Dict[str, Any] = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "provider": "openrouter",
+        "api_endpoint": OPENROUTER_ENDPOINT,
         "request_category": request_category,
         "request_type": request_type,
         "configured_model": configured_mdl,
         "requested_model": req_mdl,
         "actual_model": eff_actual,
         "model": eff_actual or model,
+        "model_mismatch": is_fb_mdl,
         "fallback_index": int(fallback_index),
         "is_fallback_model": is_fb_mdl,
         "key_slot": key_slot,
         "http_status": http_status,
         "error_category": error_category,
+        "error_detail": str(error_detail)[:260] if error_detail else None,
         "retry_count": int(retry_count),
         "cooldown_seconds": cooldown_seconds,
+        "provider_name": provider_name,
+        "limit_source": limit_source,
+        "input_tokens": input_tokens,
+        "output_tokens": output_tokens,
+        "reasoning_tokens": reasoning_tokens,
+        "estimated_cost_usd": estimated_cost_usd,
         "key_failover_attempted": eff_key_fo,
         "model_failover_attempted": eff_model_fo,
         "failover_triggered": bool(failover_triggered or eff_key_fo or eff_model_fo),
@@ -1693,7 +1850,15 @@ def _log_provider_event(
         "duration_ms": int(duration_ms),
     }
     if outcome == "success":
-        logger.info("OpenRouter request succeeded: %s", json.dumps(event))
+        if is_fb_mdl:
+            logger.warning(
+                "OpenRouter model mismatch detected (requested=%s, actual=%s): %s",
+                req_mdl,
+                eff_actual,
+                json.dumps(event),
+            )
+        else:
+            logger.info("OpenRouter request succeeded: %s", json.dumps(event))
     elif outcome in ("skipped_cooldown", "skipped_unavailable"):
         logger.info("OpenRouter model skipped (%s): %s", outcome, json.dumps(event))
     else:
@@ -1746,6 +1911,7 @@ def _send_single_openrouter_request(
             )
     except urllib.error.HTTPError as e:
         err_detail = ""
+        provider_meta: Dict[str, Any] = {}
         retry_after = None
         try:
             if e.headers:
@@ -1759,13 +1925,28 @@ def _send_single_openrouter_request(
             if isinstance(err_obj, dict):
                 parts = [str(err_obj.get("message") or "")]
                 meta_obj = err_obj.get("metadata")
-                if isinstance(meta_obj, dict) and meta_obj.get("raw"):
-                    parts.append(str(meta_obj.get("raw"))[:300])
+                if isinstance(meta_obj, dict):
+                    if meta_obj.get("provider_name"):
+                        provider_meta["provider_name"] = str(meta_obj.get("provider_name"))
+                    if meta_obj.get("limit_source"):
+                        provider_meta["limit_source"] = str(meta_obj.get("limit_source"))
+                    if meta_obj.get("remedy_hint"):
+                        provider_meta["remedy_hint"] = str(meta_obj.get("remedy_hint"))[:240]
+                    if meta_obj.get("raw"):
+                        raw_str = str(meta_obj.get("raw"))[:260]
+                        provider_meta["provider_error"] = raw_str
+                        parts.append(raw_str)
+                if "provider_error" not in provider_meta and err_obj.get("message"):
+                    provider_meta["provider_error"] = str(err_obj.get("message"))[:260]
                 err_detail = " | ".join(p for p in parts if p)
         except Exception:
             pass
         return False, None, classify_openrouter_error(
-            status_code=e.code, exc=e, err_detail=err_detail, retry_after=retry_after
+            status_code=e.code,
+            exc=e,
+            err_detail=err_detail,
+            retry_after=retry_after,
+            provider_meta=provider_meta,
         )
     except Exception as exc:
         return False, None, classify_openrouter_error(exc=exc)
@@ -2053,6 +2234,18 @@ def _execute_openrouter_with_failover(
 
             if ok and data is not None:
                 upstream_model = str(data.get("model") or candidate_model).strip()
+                upstream_provider = str(data.get("provider") or "").strip() or None
+                usage_obj = data.get("usage") if isinstance(data.get("usage"), dict) else {}
+                in_toks = usage_obj.get("prompt_tokens")
+                out_toks = usage_obj.get("completion_tokens")
+                comp_details = (
+                    usage_obj.get("completion_tokens_details")
+                    if isinstance(usage_obj.get("completion_tokens_details"), dict)
+                    else {}
+                )
+                reasoning_toks = comp_details.get("reasoning_tokens")
+                est_cost = estimate_openrouter_cost_usd(upstream_model, usage_obj)
+                model_mismatch = bool(upstream_model != requested_model)
                 _RUNTIME_PROVIDER_STATE.record_success(candidate_model, slot_name)
                 _log_provider_event(
                     request_category=request_category,
@@ -2070,6 +2263,11 @@ def _execute_openrouter_with_failover(
                     http_status=200,
                     retry_count=total_retries,
                     fallback_index=model_idx,
+                    provider_name=upstream_provider,
+                    input_tokens=in_toks,
+                    output_tokens=out_toks,
+                    reasoning_tokens=reasoning_toks,
+                    estimated_cost_usd=est_cost,
                 )
                 return {
                     "success": True,
@@ -2077,8 +2275,14 @@ def _execute_openrouter_with_failover(
                     "error_info": None,
                     "requested_model": requested_model,
                     "actual_model": upstream_model,
-                    "is_fallback": bool(upstream_model != requested_model),
-                    "fallback_reason": first_failure_reason if (upstream_model != requested_model) else None,
+                    "provider_name": upstream_provider,
+                    "model_mismatch": model_mismatch,
+                    "input_tokens": in_toks,
+                    "output_tokens": out_toks,
+                    "reasoning_tokens": reasoning_toks,
+                    "estimated_cost_usd": est_cost,
+                    "is_fallback": model_mismatch,
+                    "fallback_reason": first_failure_reason if model_mismatch else None,
                     "attempted_models": attempted_models,
                     "rejected_models": rejected_models,
                     "retry_count": total_retries,
@@ -2099,10 +2303,19 @@ def _execute_openrouter_with_failover(
                 first_failure_reason = err_cat
 
             applied_cd: Optional[float] = None
+            single_model_mode = len(candidate_models) == 1
             if err_cat == "rate_limited":
                 cd_dur = float(retry_after_val) if (retry_after_val and retry_after_val > 0) else default_cooldown
                 if curr_err.get("is_upstream_model_limit"):
-                    applied_cd = mark_model_cooldown(candidate_model, "*", cd_dur, reason="rate_limited")
+                    # In strict single-model mode, keep cooldown short unless Retry-After requests longer
+                    # so manual user Retry clicks re-check OpenRouter instead of failing locally for 45s.
+                    if single_model_mode and not (retry_after_val and retry_after_val > 5.0):
+                        effective_cd = min(cd_dur, 5.0)
+                    else:
+                        effective_cd = cd_dur
+                    # Only apply model-wide cooldown immediately when multiple fallback models exist
+                    # or after inline retries on single-model mode are exhausted.
+                    applied_cd = mark_model_cooldown(candidate_model, "*", effective_cd, reason="rate_limited")
                     if candidate_model not in upstream_rate_limited_models:
                         upstream_rate_limited_models.append(candidate_model)
                 elif curr_err.get("is_account_limit"):
@@ -2138,6 +2351,9 @@ def _execute_openrouter_with_failover(
                 retry_count=total_retries,
                 fallback_index=model_idx,
                 cooldown_seconds=applied_cd,
+                provider_name=curr_err.get("provider_name"),
+                limit_source=curr_err.get("limit_source"),
+                error_detail=curr_err.get("provider_error"),
             )
 
             # 3. Authentication failure (401): switch to secondary key if available, else stop all models
@@ -2195,7 +2411,8 @@ def _execute_openrouter_with_failover(
                 continue
 
             # 6. Bounded exponential backoff + jitter ONLY when retrying the SAME (model, key_slot)
-            #    and ONLY when no alternate fallback models remain (never delay cross-model fallback!)
+            #    and ONLY when no alternate fallback models remain (never delay cross-model fallback
+            #    or sleep on upstream provider-wide 429 before secondary-key rescue runs!)
             if (
                 not has_remaining_models
                 and curr_err.get("transient_retryable", False)
@@ -2208,13 +2425,15 @@ def _execute_openrouter_with_failover(
                     time.sleep(delay)
                 retries_on_this_model += 1
                 total_retries += 1
-                slot_queue.append((slot_name, slot_key, True))
+                slot_queue.append((slot_name, slot_key, False))
                 continue
 
             # 7. All eligible key attempts on `candidate_model` exhausted -> mark model-wide cooldown
             #    and advance in 0ms to the next compatible fallback model!
             if err_cat == "rate_limited":
                 cd_dur = float(retry_after_val) if (retry_after_val and retry_after_val > 0) else default_cooldown
+                if single_model_mode and curr_err.get("is_upstream_model_limit") and not (retry_after_val and retry_after_val > 5.0):
+                    cd_dur = min(cd_dur, 5.0)
                 mark_model_cooldown(candidate_model, "*", cd_dur, reason="rate_limited")
                 if curr_err.get("is_account_limit") and slot_name == "secondary":
                     # Both primary & secondary hit account quota -> stop futile model loops on `:free`
@@ -2227,14 +2446,16 @@ def _execute_openrouter_with_failover(
             break
 
     # 8. Bounded Secondary-Key Rescue Attempt:
-    #    If every attempted model failed with upstream 429 on `primary` and `secondary` key is
-    #    configured, healthy, and was never tried (because upstream 429 prioritized 0ms cross-model
-    #    advancement first), try `secondary` ONCE on the highest-priority non-unavailable model in
-    #    case `secondary` belongs to a funded/BYOK OpenRouter account with higher routing priority.
+    #    Do NOT rotate API keys to evade shared upstream provider quotas (`upstream_provider_shared_pool`).
+    #    Only attempt `secondary` when the failure was not explicitly flagged as a shared-pool quota limit.
+    is_shared_provider_pool = bool(
+        last_err and last_err.get("limit_source") == "upstream_provider_shared_pool"
+    )
     if (
         can_use_secondary
         and secondary_key
         and not key_failover_attempted
+        and not is_shared_provider_pool
         and not is_key_slot_in_cooldown("secondary")
         and upstream_rate_limited_models
         and total_http_calls < max_total_attempts
@@ -2266,6 +2487,18 @@ def _execute_openrouter_with_failover(
 
         if r_ok and r_data is not None:
             r_upstream_model = str(r_data.get("model") or rescue_model).strip()
+            r_upstream_provider = str(r_data.get("provider") or "").strip() or None
+            r_usage = r_data.get("usage") if isinstance(r_data.get("usage"), dict) else {}
+            r_in_toks = r_usage.get("prompt_tokens")
+            r_out_toks = r_usage.get("completion_tokens")
+            r_comp_details = (
+                r_usage.get("completion_tokens_details")
+                if isinstance(r_usage.get("completion_tokens_details"), dict)
+                else {}
+            )
+            r_reasoning_toks = r_comp_details.get("reasoning_tokens")
+            r_est_cost = estimate_openrouter_cost_usd(r_upstream_model, r_usage)
+            r_mismatch = bool(r_upstream_model != requested_model)
             _RUNTIME_PROVIDER_STATE.record_success(rescue_model, "secondary")
             _log_provider_event(
                 request_category=request_category,
@@ -2283,6 +2516,11 @@ def _execute_openrouter_with_failover(
                 http_status=200,
                 retry_count=total_retries,
                 fallback_index=rescue_idx,
+                provider_name=r_upstream_provider,
+                input_tokens=r_in_toks,
+                output_tokens=r_out_toks,
+                reasoning_tokens=r_reasoning_toks,
+                estimated_cost_usd=r_est_cost,
             )
             return {
                 "success": True,
@@ -2290,8 +2528,14 @@ def _execute_openrouter_with_failover(
                 "error_info": None,
                 "requested_model": requested_model,
                 "actual_model": r_upstream_model,
-                "is_fallback": bool(r_upstream_model != requested_model),
-                "fallback_reason": first_failure_reason if (r_upstream_model != requested_model) else None,
+                "provider_name": r_upstream_provider,
+                "model_mismatch": r_mismatch,
+                "input_tokens": r_in_toks,
+                "output_tokens": r_out_toks,
+                "reasoning_tokens": r_reasoning_toks,
+                "estimated_cost_usd": r_est_cost,
+                "is_fallback": r_mismatch,
+                "fallback_reason": first_failure_reason if r_mismatch else None,
                 "attempted_models": attempted_models,
                 "rejected_models": rejected_models,
                 "retry_count": total_retries,
@@ -2307,7 +2551,10 @@ def _execute_openrouter_with_failover(
         r_cat = r_err.get("category", "service_unavailable")
         r_cd: Optional[float] = None
         if r_cat == "rate_limited":
-            r_cd = mark_key_slot_cooldown("secondary", default_cooldown, reason="rate_limited")
+            r_cd_dur = default_cooldown
+            if len(candidate_models) == 1 and r_err.get("is_upstream_model_limit") and not (r_err.get("retry_after") and r_err.get("retry_after") > 5.0):
+                r_cd_dur = min(default_cooldown, 5.0)
+            r_cd = mark_key_slot_cooldown("secondary", r_cd_dur, reason="rate_limited")
         _log_provider_event(
             request_category=request_category,
             request_type=request_type,
@@ -2324,6 +2571,9 @@ def _execute_openrouter_with_failover(
             retry_count=total_retries,
             fallback_index=rescue_idx,
             cooldown_seconds=r_cd,
+            provider_name=r_err.get("provider_name"),
+            limit_source=r_err.get("limit_source"),
+            error_detail=r_err.get("provider_error"),
         )
 
     final_err = last_err or classify_openrouter_error()
@@ -2822,7 +3072,7 @@ def query_openrouter_gemini(
     user_message: str,
     patient_context: Optional[Dict[str, Any]] = None,
     user_role: str = "doctor",
-    timeout: int = 15,
+    timeout: Optional[int] = None,
     mode: str = "patient",
     knowledge_context: Optional[str] = None,
     conversation_history: Optional[List[Dict[str, str]]] = None,
@@ -2895,12 +3145,15 @@ def query_openrouter_gemini(
                 ),
             })
 
-        payload = {
+        payload: Dict[str, Any] = {
             "model": model,
             "messages": attempt_messages,
             "temperature": 0.2,
-            "max_tokens": 800,
+            "max_tokens": 2048,
         }
+        reasoning_cfg = get_reasoning_config(model, query_intent=query_intent, is_multimodal=False)
+        if reasoning_cfg:
+            payload["reasoning"] = reasoning_cfg
         result = _execute_openrouter_with_failover(
             payload=payload,
             request_category=req_category,
@@ -2912,7 +3165,7 @@ def query_openrouter_gemini(
         if not (result["success"] and result["data"]):
             break
 
-        raw_text = result["data"]["choices"][0].get("message", {}).get("content", "").strip()
+        raw_text = (result["data"]["choices"][0].get("message", {}).get("content") or "").strip()
         ai_text = clean_ai_response(raw_text)
         actual_mdl = result.get("actual_model") or model
         if ai_text:
@@ -2932,6 +3185,12 @@ def query_openrouter_gemini(
                     "model": actual_mdl,
                     "requested_model": result.get("requested_model") or model,
                     "actual_model": actual_mdl,
+                    "provider_name": result.get("provider_name"),
+                    "model_mismatch": bool(result.get("model_mismatch", actual_mdl != (result.get("requested_model") or model))),
+                    "input_tokens": result.get("input_tokens"),
+                    "output_tokens": result.get("output_tokens"),
+                    "reasoning_tokens": result.get("reasoning_tokens"),
+                    "estimated_cost_usd": result.get("estimated_cost_usd"),
                     "is_fallback": bool(result.get("is_fallback", False)),
                     "fallback_reason": result.get("fallback_reason"),
                     "attempted_models": result.get("attempted_models", []),
@@ -2989,6 +3248,10 @@ def query_openrouter_gemini(
     }
     if err.get("http_status") is not None:
         meta["code"] = err["http_status"]
+        meta["http_status"] = err["http_status"]
+    for diag_key in ("provider_name", "limit_source", "provider_error", "retry_after"):
+        if err.get(diag_key) is not None:
+            meta[diag_key] = err[diag_key]
     return False, user_msg, meta
 
 
@@ -2997,8 +3260,8 @@ def call_openrouter_with_tools(
     tools: Optional[list] = None,
     tool_choice: str = "auto",
     temperature: float = 0.2,
-    max_tokens: int = 800,
-    timeout: int = 10,
+    max_tokens: int = 2048,
+    timeout: Optional[int] = None,
     model_override: Optional[str] = None,
     require_vision: bool = False,
     allow_model_fallback: Optional[bool] = None,
@@ -3018,6 +3281,9 @@ def call_openrouter_with_tools(
     }
     is_multimodal = bool(require_vision or _payload_has_image_input(base_payload))
     req_category = "tool_calling" if tools else ("multimodal_vision" if is_multimodal else "multimodal_or_chat")
+    reasoning_cfg = get_reasoning_config(model, is_multimodal=is_multimodal)
+    if reasoning_cfg:
+        base_payload["reasoning"] = reasoning_cfg
 
     if tools:
         base_payload["tools"] = tools
@@ -3040,9 +3306,11 @@ def call_openrouter_with_tools(
         last_res = res
 
         if res["success"] and res["data"]:
-            msg_obj = res["data"]["choices"][0].get("message") or {}
-            if "content" in msg_obj and isinstance(msg_obj["content"], str):
+            msg_obj = dict(res["data"]["choices"][0].get("message") or {})
+            if isinstance(msg_obj.get("content"), str):
                 msg_obj["content"] = clean_ai_response(msg_obj["content"])
+            elif msg_obj.get("content") is None and not msg_obj.get("tool_calls"):
+                msg_obj["content"] = ""
             actual_mdl = res.get("actual_model") or model
             req_mdl = res.get("requested_model") or model
             return {
@@ -3056,6 +3324,11 @@ def call_openrouter_with_tools(
                 "http_status": 200,
                 "requested_model": req_mdl,
                 "actual_model": actual_mdl,
+                "provider_name": res.get("provider_name"),
+                "input_tokens": res.get("input_tokens"),
+                "output_tokens": res.get("output_tokens"),
+                "reasoning_tokens": res.get("reasoning_tokens"),
+                "estimated_cost_usd": res.get("estimated_cost_usd"),
                 "is_fallback": bool(res.get("is_fallback", actual_mdl != req_mdl)),
                 "fallback_reason": res.get("fallback_reason"),
                 "attempted_models": res.get("attempted_models", [actual_mdl]),
@@ -3125,6 +3398,7 @@ __all__ = [
     "classify_openrouter_error",
     "clean_ai_response",
     "compute_backoff_delay",
+    "estimate_openrouter_cost_usd",
     "get_ai_connection_status",
     "get_backoff_base_seconds",
     "get_backoff_max_seconds",
@@ -3136,6 +3410,7 @@ __all__ = [
     "get_openrouter_model",
     "get_openrouter_timeout",
     "get_primary_api_key",
+    "get_reasoning_config",
     "get_secondary_api_key",
     "get_text_fallback_models",
     "get_unavailable_model_ttl_seconds",
@@ -3148,6 +3423,7 @@ __all__ = [
     "is_model_in_cooldown",
     "is_model_unavailable",
     "is_openrouter_enabled",
+    "is_reasoning_capable_model",
     "is_vision_capable_model",
     "mark_key_slot_cooldown",
     "mark_model_cooldown",

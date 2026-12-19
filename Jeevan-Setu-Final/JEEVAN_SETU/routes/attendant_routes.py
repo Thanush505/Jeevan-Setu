@@ -940,7 +940,14 @@ def api_get_attendant_patient_data():
             'error': 'Attendant access required. Please scan the patient\'s QR code.'
         }), 401
 
-    patient = Patient.get_by_id(patient_id)
+    try:
+        patient = Patient.get_by_id(patient_id)
+    except Exception as exc:
+        current_app.logger.error("Failed to fetch patient #%s for attendant view: %s", patient_id, exc)
+        return jsonify({
+            'success': False,
+            'error': 'Unable to retrieve patient data right now. Please try again.'
+        }), 503
     if not patient:
         return jsonify({'success': False, 'error': f'Patient #{patient_id} not found'}), 404
 
@@ -960,7 +967,14 @@ def api_get_attendant_patient_data():
 
     # Re-use already fetched latest vitals and EWS from Patient model to eliminate duplicate DB queries
     vitals = patient.get('latest_vitals')
-    vitals_history = Vitals.get_history(patient_id, limit=5)
+    try:
+        vitals_history = Vitals.get_history(patient_id, limit=5)
+    except Exception as exc:
+        current_app.logger.error("Failed to fetch vitals history for patient #%s: %s", patient_id, exc)
+        return jsonify({
+            'success': False,
+            'error': 'Unable to retrieve patient data right now. Please try again.'
+        }), 503
 
     # Format vitals summary
     vitals_summary = None
@@ -982,7 +996,6 @@ def api_get_attendant_patient_data():
             'blood_pressure': bp_str,
             'temperature': vitals.get('temperature'),
             'respiratory_rate': vitals.get('respiratory_rate'),
-            'spo2': vitals.get('spo2'),
             'ews_score': vitals.get('ews_score', 0),
             'recorded_at': rec_at_str
         }
@@ -1011,14 +1024,21 @@ def api_get_attendant_patient_data():
     }
     assigned_nurse_user_id = patient.get('assigned_nurse')
     if assigned_nurse_user_id:
-        n_rows = db.execute_query(
-            """SELECT u.user_id, u.full_name as user_full_name, u.contact_number,
-                      n.nurse_id, n.full_name as nurse_full_name, n.phone_number, n.ward_assignment, n.shift
-               FROM users u
-               LEFT JOIN nurses n ON n.user_id = u.user_id
-               WHERE u.user_id = %s LIMIT 1""",
-            (assigned_nurse_user_id,), fetch=True
-        )
+        try:
+            n_rows = db.execute_query(
+                """SELECT u.user_id, u.full_name as user_full_name, u.contact_number,
+                          n.nurse_id, n.full_name as nurse_full_name, n.phone_number, n.ward_assignment, n.shift
+                   FROM users u
+                   LEFT JOIN nurses n ON n.user_id = u.user_id
+                   WHERE u.user_id = %s LIMIT 1""",
+                (assigned_nurse_user_id,), fetch=True
+            )
+        except Exception as exc:
+            current_app.logger.error("Failed to fetch assigned nurse for patient #%s: %s", patient_id, exc)
+            return jsonify({
+                'success': False,
+                'error': 'Unable to retrieve patient data right now. Please try again.'
+            }), 503
         if n_rows:
             nr = n_rows[0]
             n_name = nr.get('nurse_full_name') or nr.get('user_full_name') or f"Nurse #{assigned_nurse_user_id}"

@@ -119,17 +119,32 @@ class TelemetrySimulatorRealPatientsTests(unittest.TestCase):
         self.assertFalse(body['success'])
         self.assertNotIn('Synthetic ICU Case', str(body))
 
-    def test_in_memory_simulation_for_real_db_patient_never_writes_clinical_tables(self):
+    def test_real_db_patient_simulation_persists_vitals_and_sandbox_stays_isolated(self):
         headers = self._auth_headers(role='admin', user_id=9101)
-        with patch.object(Patient, 'get_all', return_value=SAMPLE_DB_PATIENTS):
+        recorded_vitals = []
+        recorded_ews = []
+
+        def fake_record_vital(patient_id, **kwargs):
+            vid = 50000 + len(recorded_vitals) + 1
+            recorded_vitals.append({'vital_id': vid, 'patient_id': patient_id, **kwargs})
+            return vid
+
+        def fake_record_ews(patient_id, vital_id, total_score, risk_level, **kwargs):
+            eid = 60000 + len(recorded_ews) + 1
+            recorded_ews.append({'ews_id': eid, 'patient_id': patient_id, 'vital_id': vital_id, 'total_score': total_score, 'risk_level': risk_level, **kwargs})
+            return eid
+
+        with patch.object(Patient, 'get_all', return_value=SAMPLE_DB_PATIENTS), \
+             patch('models.vitals_model.Vitals.get_latest', return_value=None), \
+             patch('models.ews_score_model.EWSScore.get_latest', return_value=None):
             res = self.client.get(
                 '/api/v1/developer/telemetry-simulator/db-patients?limit=100',
                 headers=headers,
             )
             self.assertEqual(res.status_code, 200)
 
-        # Ensure subsequent simulation actions never execute SQL writes against clinical tables
-        with patch.object(db, 'execute_query', side_effect=AssertionError('Clinical DB write not allowed during simulation')):
+        with patch('models.vitals_model.Vitals.record', side_effect=fake_record_vital), \
+             patch('models.ews_score_model.EWSScore.record', side_effect=fake_record_ews):
             step_res = self.client.post(
                 '/api/v1/developer/telemetry-simulator/patients/1/step',
                 headers=headers,
@@ -139,6 +154,11 @@ class TelemetrySimulatorRealPatientsTests(unittest.TestCase):
             step_body = step_res.get_json()
             self.assertTrue(step_body['success'])
             self.assertFalse(step_body['data']['is_synthetic'])
+            self.assertTrue(step_body['data']['db_persisted'])
+            self.assertEqual(len(recorded_vitals), 1)
+            self.assertEqual(len(recorded_ews), 1)
+            self.assertEqual(recorded_vitals[0]['patient_id'], 1)
+            self.assertEqual(recorded_ews[0]['vital_id'], recorded_vitals[0]['vital_id'])
 
             trans_res = self.client.post(
                 '/api/v1/developer/telemetry-simulator/patients/1/transition',
@@ -148,26 +168,23 @@ class TelemetrySimulatorRealPatientsTests(unittest.TestCase):
             self.assertEqual(trans_res.status_code, 200)
             self.assertFalse(trans_res.get_json()['data']['is_synthetic'])
 
-            rb_res = self.client.get(
-                '/api/v1/developer/telemetry-simulator/patients/1/readback',
-                headers=headers,
-            )
-            self.assertEqual(rb_res.status_code, 200)
-            self.assertFalse(rb_res.get_json()['data']['is_synthetic'])
-
-            ews_res = self.client.get(
-                '/api/v1/developer/telemetry-simulator/patients/1/ews-verify',
-                headers=headers,
-            )
-            self.assertEqual(ews_res.status_code, 200)
-            self.assertFalse(ews_res.get_json()['data']['is_synthetic'])
-
             start_res = self.client.post(
                 '/api/v1/developer/telemetry-simulator/patients/1/start',
                 headers=headers,
-                json={},
+                json={'sampling_interval_ms': 5000},
             )
             self.assertEqual(start_res.status_code, 200)
+            self.assertIsNotNone(start_res.get_json()['data']['latest_vitals'])
+
+            # Duplicate start must not spawn duplicate worker
+            start_dup = self.client.post(
+                '/api/v1/developer/telemetry-simulator/patients/1/start',
+                headers=headers,
+                json={'sampling_interval_ms': 5000},
+            )
+            self.assertEqual(start_dup.status_code, 200)
+            self.assertTrue(start_dup.get_json().get('already_running'))
+
             stop_res = self.client.post(
                 '/api/v1/developer/telemetry-simulator/patients/1/stop',
                 headers=headers,
@@ -175,7 +192,7 @@ class TelemetrySimulatorRealPatientsTests(unittest.TestCase):
             )
             self.assertEqual(stop_res.status_code, 200)
 
-        # Sandbox /patients endpoint must remain purely synthetic
+        # Sandbox /patients endpoint must remain purely synthetic and never touch DB
         with patch.object(db, 'execute_query', side_effect=AssertionError('Sandbox endpoint must not query DB')):
             sandbox_res = self.client.get(
                 '/api/v1/developer/telemetry-simulator/patients?limit=100',
@@ -185,6 +202,58 @@ class TelemetrySimulatorRealPatientsTests(unittest.TestCase):
             sandbox_patients = sandbox_res.get_json()['data']
             self.assertTrue(all(p['patient_id'] >= 90001 for p in sandbox_patients))
             self.assertTrue(all(p['is_synthetic'] for p in sandbox_patients))
+
+    def test_ews_recalculates_accurately_for_all_four_parameters_and_multi_patient_isolation(self):
+        headers = self._auth_headers(role='admin', user_id=9101)
+        from services.ews_service import calculate_ews
+
+        with patch.object(Patient, 'get_all', return_value=SAMPLE_DB_PATIENTS), \
+             patch('models.vitals_model.Vitals.get_latest', return_value=None), \
+             patch('models.ews_score_model.EWSScore.get_latest', return_value=None):
+            self.assertEqual(
+                self.client.get('/api/v1/developer/telemetry-simulator/db-patients?limit=100', headers=headers).status_code,
+                200,
+            )
+
+        with patch('models.vitals_model.Vitals.record', return_value=77001), \
+             patch('models.ews_score_model.EWSScore.record', return_value=88001):
+            # Patient 1: Critical vitals; Patient 2: Stable vitals (must stay independent)
+            r1 = self.client.post(
+                '/api/v1/developer/telemetry-simulator/patients/1/step',
+                headers=headers,
+                json={'manual_values': {'heart_rate': 142, 'respiratory_rate': 28, 'systolic_bp': 82, 'temperature': 39.4}},
+            ).get_json()['data']
+            r2 = self.client.post(
+                '/api/v1/developer/telemetry-simulator/patients/2/step',
+                headers=headers,
+                json={'manual_values': {'heart_rate': 74, 'respiratory_rate': 16, 'systolic_bp': 120, 'temperature': 36.8}},
+            ).get_json()['data']
+
+            expected_1 = calculate_ews(28, 142, 82, 39.4)['total_score']
+            expected_2 = calculate_ews(16, 74, 120, 36.8)['total_score']
+            self.assertEqual(r1['total_score'], expected_1)
+            self.assertEqual(r2['total_score'], expected_2)
+            self.assertGreater(r1['total_score'], r2['total_score'])
+
+    def test_ui_removed_apply_verify_and_simplified_actions(self):
+        base_dir = os.path.abspath(
+            os.path.join(
+                os.path.dirname(__file__),
+                '..', '..', 'Jeevan_setu_frontend', 'Developer', 'Telemetry_Simulator',
+            )
+        )
+        with open(os.path.join(base_dir, 'Telemetry_Simulator.html'), 'r', encoding='utf-8') as f:
+            html_text = f.read()
+        with open(os.path.join(base_dir, 'Telemetry_Simulator.js'), 'r', encoding='utf-8') as f:
+            js_text = f.read()
+
+        self.assertNotIn('btn-verify-all-readback', html_text)
+        self.assertNotIn('btn-verify-all-ews', html_text)
+        self.assertNotIn('>Verify<', html_text)
+        self.assertNotIn('btn-apply-transition', js_text)
+        self.assertNotIn('btn-row-sendone', js_text)
+        self.assertIn('btn-row-start', js_text)
+        self.assertIn('handleAutoTransition', js_text)
 
     def test_frontend_js_uses_db_patients_endpoint(self):
         js_path = os.path.abspath(

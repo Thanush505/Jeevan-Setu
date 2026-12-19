@@ -55,7 +55,7 @@ except ImportError:
         def is_demo_mode_enabled(): return False
         def get_ai_connection_status(verify_live=False): return {"status": "not_configured", "configured": False}
         def classify_medical_query_intent(q, h=None): return "simple_medical_question"
-        def get_openrouter_model(): return "google/gemma-4-31b-it:free"
+        def get_openrouter_model(): return "inclusionai/lingsante-3.1-air-vl"
         def query_openrouter_gemini(*args, **kwargs): return False, UNCONFIGURED_USER_MESSAGE, {"error": "missing_api_key"}
         def build_controlled_patient_context(*args, **kwargs): return ""
 
@@ -707,6 +707,43 @@ def getAlerts(patient_id, limit=5):
     return []
 
 
+def getActiveMedications(patient_id, limit=10):
+    """Retrieve active or scheduled medication orders (MAR) for a patient from MySQL."""
+    try:
+        rows = db.execute_query(
+            """SELECT order_id, medication_name, generic_name, dose, dosage_unit,
+                      route, frequency, status, is_prn, prn_indication, instructions,
+                      start_datetime, end_datetime, updated_at
+               FROM medication_orders
+               WHERE patient_id = %s AND LOWER(status) IN ('active', 'scheduled')
+               ORDER BY updated_at DESC
+               LIMIT %s""",
+            (patient_id, limit), fetch=True
+        ) or []
+    except Exception:
+        rows = []
+
+    if rows:
+        return [
+            {
+                'order_id': r.get('order_id'),
+                'medication_name': r.get('medication_name'),
+                'generic_name': r.get('generic_name'),
+                'dose': str(r.get('dose')) if r.get('dose') is not None else None,
+                'dosage_unit': r.get('dosage_unit') or '',
+                'route': r.get('route') or '',
+                'frequency': r.get('frequency') or '',
+                'status': r.get('status') or 'active',
+                'is_prn': bool(r.get('is_prn')),
+                'prn_indication': r.get('prn_indication'),
+                'instructions': r.get('instructions'),
+                'start_datetime': str(r.get('start_datetime') or ''),
+                'updated_at': str(r.get('updated_at') or ''),
+            } for r in rows
+        ]
+    return []
+
+
 def get_patient_clinical_context(patient_id):
     """
     Unified context retrieval layer assembling patient facts from CCRL tools.
@@ -723,6 +760,7 @@ def get_patient_clinical_context(patient_id):
     transfer_dec = getTransferDecision(patient_id)
     decisions_history = getDecisionHistory(patient_id, limit=10)
     alerts = getAlerts(patient_id, limit=5)
+    medications = getActiveMedications(patient_id, limit=10)
     doc_conditions = getDocumentedConditions(patient_id)
 
     return {
@@ -735,6 +773,7 @@ def get_patient_clinical_context(patient_id):
         'recommendation': transfer_dec,
         'decisions_history': decisions_history,
         'alerts': alerts,
+        'medications': medications,
         'diagnosis': doc_conditions.get('diagnosis'),
         'medical_history': doc_conditions.get('medical_history')
     }
@@ -1995,9 +2034,6 @@ def reason_status_overview(patient_id):
     direction = trends.get('overall_direction', 'Stable').lower()
 
     findings = []
-    if v.get('spo2') is not None:
-        tag = " (Low)" if v.get('spo2') < 94 else " (Normal)"
-        findings.append(f"SpO₂: **{_fmt_val(v.get('spo2'))}%**{tag}")
     if v.get('respiratory_rate') is not None:
         tag = " (Tachypneic)" if v.get('respiratory_rate') > 22 else (" (Bradypneic)" if v.get('respiratory_rate') < 12 else " (Normal)")
         findings.append(f"Respiratory Rate: **{_fmt_val(v.get('respiratory_rate'))}/min**{tag}")
@@ -2215,7 +2251,7 @@ def reason_trajectory_and_improvement(patient_id):
     if not history or len(history) < 2:
         v = getLatestVitals(patient_id)
         if v:
-            return f"There is only one recorded reading for **{p['name']}** (SpO₂ {_fmt_val(v.get('spo2'))}%, HR {_fmt_val(v.get('heart_rate'))} bpm), which is insufficient to determine a longitudinal trajectory."
+            return f"There is only one recorded reading for **{p['name']}** (HR {_fmt_val(v.get('heart_rate'))} bpm, RR {_fmt_val(v.get('respiratory_rate'))}/min), which is insufficient to determine a longitudinal trajectory."
         return f"No telemetry data is recorded for {p['name']}."
 
     p_name = p['name']
@@ -2382,7 +2418,7 @@ def reason_prognosis_and_severity(patient_id):
         f"{severity}\n\n"
         f"• **Early Warning Score (EWS)**: **{score}** ({risk} Risk Category).\n"
         f"• **Composite Stability Index**: **{csi.get('index', 'N/A')}%** ({csi.get('classification', 'Stable')}).\n"
-        f"• **Latest Key Readings**: SpO₂ {_fmt_val(v.get('spo2'))}%, RR {_fmt_val(v.get('respiratory_rate'))}/min, HR {_fmt_val(v.get('heart_rate'))} bpm, BP {_fmt_val(v.get('blood_pressure_sys'))} mmHg.\n\n"
+        f"• **Latest Key Readings**: RR {_fmt_val(v.get('respiratory_rate'))}/min, HR {_fmt_val(v.get('heart_rate'))} bpm, BP {_fmt_val(v.get('blood_pressure_sys'))} mmHg, Temp {_fmt_val(v.get('temperature'))}°C.\n\n"
         f"*Clinical Note: While database telemetry provides objective risk scoring, definitive prognosis and treatment decisions must be guided by bedside clinical assessment.*"
     )
 
@@ -2443,7 +2479,7 @@ def reason_concise_summary(patient_id):
     if not v:
         return f"**{p['name']}** is admitted in **{p.get('ward_type', 'ICU')}** with no recorded telemetry."
 
-    v_str = f"SpO₂ {_fmt_val(v.get('spo2'))}%, RR {_fmt_val(v.get('respiratory_rate'))}/min, HR {_fmt_val(v.get('heart_rate'))} bpm, BP {_fmt_val(v.get('blood_pressure_sys'))} mmHg"
+    v_str = f"RR {_fmt_val(v.get('respiratory_rate'))}/min, HR {_fmt_val(v.get('heart_rate'))} bpm, BP {_fmt_val(v.get('blood_pressure_sys'))} mmHg, Temp {_fmt_val(v.get('temperature'))}°C"
     return (
         f"**{p['name']}** is in **{p.get('ward_type', 'ICU')}**. Current telemetry shows: {v_str}. "
         f"EWS is **{ews_info.get('score', 0)}** ({ews_info.get('risk_level', 'LOW')} Risk), and recommendation is to **{rec.get('recommendation_text')}**."
@@ -3486,6 +3522,11 @@ def process_conversational_message(user_id=1, message="", active_patient_id=None
                     'simulated': False,
                     'requested_model': meta.get('requested_model'),
                     'actual_model': meta.get('actual_model'),
+                    'provider_name': meta.get('provider_name'),
+                    'input_tokens': meta.get('input_tokens'),
+                    'output_tokens': meta.get('output_tokens'),
+                    'reasoning_tokens': meta.get('reasoning_tokens'),
+                    'estimated_cost_usd': meta.get('estimated_cost_usd'),
                     'is_fallback': meta.get('is_fallback', False),
                 }
             return {
@@ -3497,6 +3538,14 @@ def process_conversational_message(user_id=1, message="", active_patient_id=None
                 'response': ai_resp,
                 'error': ai_resp,
                 'error_category': (meta or {}).get('error', 'service_unavailable'),
+                'requested_model': (meta or {}).get('requested_model'),
+                'actual_model': (meta or {}).get('actual_model'),
+                'is_fallback': (meta or {}).get('is_fallback', False),
+                'http_status': (meta or {}).get('http_status') or (meta or {}).get('code'),
+                'provider_name': (meta or {}).get('provider_name'),
+                'limit_source': (meta or {}).get('limit_source'),
+                'provider_error': (meta or {}).get('provider_error'),
+                'retry_after': (meta or {}).get('retry_after'),
                 'intent': 'ai_error',
                 'response_source': 'error',
                 'simulated': False,
@@ -3793,6 +3842,11 @@ def process_conversational_message(user_id=1, message="", active_patient_id=None
                         'simulated': False,
                         'requested_model': meta.get('requested_model'),
                         'actual_model': meta.get('actual_model'),
+                        'provider_name': meta.get('provider_name'),
+                        'input_tokens': meta.get('input_tokens'),
+                        'output_tokens': meta.get('output_tokens'),
+                        'reasoning_tokens': meta.get('reasoning_tokens'),
+                        'estimated_cost_usd': meta.get('estimated_cost_usd'),
                         'is_fallback': meta.get('is_fallback', False),
                         'patient_id': None,
                         'patient_context': None,
@@ -3804,6 +3858,14 @@ def process_conversational_message(user_id=1, message="", active_patient_id=None
                     'response': ai_resp,
                     'error': ai_resp,
                     'error_category': (meta or {}).get('error', 'service_unavailable'),
+                    'requested_model': (meta or {}).get('requested_model'),
+                    'actual_model': (meta or {}).get('actual_model'),
+                    'is_fallback': (meta or {}).get('is_fallback', False),
+                    'http_status': (meta or {}).get('http_status') or (meta or {}).get('code'),
+                    'provider_name': (meta or {}).get('provider_name'),
+                    'limit_source': (meta or {}).get('limit_source'),
+                    'provider_error': (meta or {}).get('provider_error'),
+                    'retry_after': (meta or {}).get('retry_after'),
                     'intent': 'ai_error',
                     'response_source': 'error',
                     'simulated': False,
@@ -3882,6 +3944,14 @@ def process_conversational_message(user_id=1, message="", active_patient_id=None
             'response': response_text,
             'error': response_text,
             'error_category': ans_meta.get('error', 'service_unavailable'),
+            'requested_model': ans_meta.get('requested_model'),
+            'actual_model': ans_meta.get('actual_model'),
+            'is_fallback': ans_meta.get('is_fallback', False),
+            'http_status': ans_meta.get('http_status') or ans_meta.get('code'),
+            'provider_name': ans_meta.get('provider_name'),
+            'limit_source': ans_meta.get('limit_source'),
+            'provider_error': ans_meta.get('provider_error'),
+            'retry_after': ans_meta.get('retry_after'),
             'intent': 'ai_error',
             'response_source': 'error',
             'simulated': False,
@@ -3925,6 +3995,11 @@ def process_conversational_message(user_id=1, message="", active_patient_id=None
         'demo_mode': bool(ans_meta.get('demo_mode', False)),
         'requested_model': ans_meta.get('requested_model'),
         'actual_model': ans_meta.get('actual_model'),
+        'provider_name': ans_meta.get('provider_name'),
+        'input_tokens': ans_meta.get('input_tokens'),
+        'output_tokens': ans_meta.get('output_tokens'),
+        'reasoning_tokens': ans_meta.get('reasoning_tokens'),
+        'estimated_cost_usd': ans_meta.get('estimated_cost_usd'),
         'is_fallback': bool(ans_meta.get('is_fallback', False)),
         'patient_id': effective_patient_id,
         'context': context,
@@ -4012,6 +4087,11 @@ def _synthesize_answer(patient_id, intent, parameter, raw_query, session_state, 
                     'simulated': False,
                     'requested_model': meta.get('requested_model'),
                     'actual_model': meta.get('actual_model'),
+                    'provider_name': meta.get('provider_name'),
+                    'input_tokens': meta.get('input_tokens'),
+                    'output_tokens': meta.get('output_tokens'),
+                    'reasoning_tokens': meta.get('reasoning_tokens'),
+                    'estimated_cost_usd': meta.get('estimated_cost_usd'),
                     'is_fallback': meta.get('is_fallback', False),
                 }
             return False, ai_resp, meta
@@ -4042,6 +4122,11 @@ def _synthesize_answer(patient_id, intent, parameter, raw_query, session_state, 
                 'simulated': False,
                 'requested_model': meta.get('requested_model'),
                 'actual_model': meta.get('actual_model'),
+                'provider_name': meta.get('provider_name'),
+                'input_tokens': meta.get('input_tokens'),
+                'output_tokens': meta.get('output_tokens'),
+                'reasoning_tokens': meta.get('reasoning_tokens'),
+                'estimated_cost_usd': meta.get('estimated_cost_usd'),
                 'is_fallback': meta.get('is_fallback', False),
             }
         return False, ai_resp, meta

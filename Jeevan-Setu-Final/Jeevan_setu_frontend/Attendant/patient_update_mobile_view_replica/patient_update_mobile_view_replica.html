@@ -429,6 +429,23 @@
   <!-- END: Top Bar & Header -->
 
   <main class="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-8 space-y-5">
+    <!-- Loading Error Banner (hidden by default; shown on timeout/network/server errors) -->
+    <div id="attendant-load-error-banner" role="alert"
+      class="hidden att-card border border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-start gap-2.5 min-w-0">
+        <span class="material-symbols-outlined text-[20px] text-amber-600 dark:text-amber-400 shrink-0 mt-0.5">cloud_off</span>
+        <div class="min-w-0">
+          <p class="text-xs font-bold text-amber-900 dark:text-amber-200">Unable to load patient details</p>
+          <p id="attendant-load-error-text" class="text-xs text-amber-800 dark:text-amber-300 mt-0.5 leading-relaxed">Connection failed. Please try again.</p>
+        </div>
+      </div>
+      <button type="button" id="attendant-retry-btn" onclick="window.retryAttendantLoad()"
+        class="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[40px] rounded-xl bg-primary hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer">
+        <span class="material-symbols-outlined text-[16px]">refresh</span>
+        <span>Retry</span>
+      </button>
+    </div>
+
     <!-- BEGIN: Greeting Banner -->
     <section class="att-hero rounded-2xl p-5 sm:p-6 relative overflow-hidden text-white">
       <div class="att-hero-pattern absolute inset-0 pointer-events-none"></div>
@@ -706,7 +723,7 @@
               <span class="att-muted text-[11px] text-slate-500 font-mono shrink-0"
                 id="attendant-updates-vitals-time">Just now</span>
             </div>
-            <p class="att-muted text-xs text-slate-500" data-i18n="updates.vitals_desc">Heart Rate, BP, SpO₂, Temp
+            <p class="att-muted text-xs text-slate-500" data-i18n="updates.vitals_desc">Heart Rate, BP, Resp. Rate, Temp
               updated</p>
           </div>
         </div>
@@ -1022,6 +1039,42 @@
         }
       }
 
+      function showLoadErrorBanner(message, statusLabel) {
+        var banner = document.getElementById('attendant-load-error-banner');
+        var textEl = document.getElementById('attendant-load-error-text');
+        if (textEl) textEl.textContent = message || 'Unable to load patient data right now. Please try again.';
+        if (banner) banner.classList.remove('hidden');
+        if (!hasInitialDataLoaded) {
+          var nameEl = document.getElementById('attendant-patient-name');
+          var condText = document.getElementById('attendant-condition-text');
+          var vitalsTs = document.getElementById('attendant-vitals-timestamp');
+          if (nameEl) {
+            nameEl.removeAttribute('data-i18n');
+            nameEl.textContent = 'Unable to load';
+          }
+          if (condText) condText.textContent = statusLabel || 'Offline';
+          if (vitalsTs) vitalsTs.textContent = statusLabel || 'Offline';
+        }
+      }
+
+      function hideLoadErrorBanner() {
+        var banner = document.getElementById('attendant-load-error-banner');
+        if (banner) banner.classList.add('hidden');
+      }
+
+      window.retryAttendantLoad = function () {
+        hideLoadErrorBanner();
+        if (!hasInitialDataLoaded) {
+          var nameEl = document.getElementById('attendant-patient-name');
+          var condText = document.getElementById('attendant-condition-text');
+          var vitalsTs = document.getElementById('attendant-vitals-timestamp');
+          if (nameEl) nameEl.textContent = 'Loading...';
+          if (condText) condText.textContent = 'Loading...';
+          if (vitalsTs) vitalsTs.textContent = 'Syncing...';
+        }
+        pollEverything(false);
+      };
+
       function showPatientNotFoundError(pid) {
         var main = document.querySelector('main');
         if (main) {
@@ -1290,7 +1343,7 @@
           var queryUrl = '/api/v1/attendant/patient' + (qsParts.length ? ('?' + qsParts.join('&')) : '');
           var controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
           var timeoutId = controller ? setTimeout(function () { controller.abort(); }, 8000) : null;
-          var fetchOpts = { headers: getHeaders() };
+          var fetchOpts = { headers: getHeaders(), credentials: 'same-origin' };
           if (controller) fetchOpts.signal = controller.signal;
 
           var res = await fetch(queryUrl, fetchOpts);
@@ -1315,9 +1368,18 @@
             return;
           }
 
+          if (res.status === 400) {
+            if (!hasInitialDataLoaded) {
+              var badReqData = await res.json().catch(function () { return {}; });
+              showLoadErrorBanner(badReqData.error || 'Missing or invalid patient ID. Please scan the patient QR code again.', 'Invalid ID');
+            }
+            return;
+          }
+
           if (!res.ok) {
             if (!hasInitialDataLoaded) {
-              showUnauthorizedState(window.t ? window.t('auth.access_required_desc') : "Attendant access required. Please scan the patient's QR code.");
+              var srvErrData = await res.json().catch(function () { return {}; });
+              showLoadErrorBanner(srvErrData.error || 'Server error while loading patient details. Please tap Retry.', 'Error');
             }
             return;
           }
@@ -1325,7 +1387,7 @@
           var json = await res.json();
           if (!json.success || !json.data) {
             if (!hasInitialDataLoaded) {
-              showUnauthorizedState(json.error || (window.t ? window.t('auth.access_required_desc') : "Attendant access required. Please scan the patient's QR code."));
+              showLoadErrorBanner(json.error || 'Unable to read patient details from server. Please tap Retry.', 'Error');
             }
             return;
           }
@@ -1334,11 +1396,18 @@
           var p = json.data;
           lastLoadedPatientData = p;
           hasInitialDataLoaded = true;
+          hideLoadErrorBanner();
           renderPatientData(p);
 
         } catch (e) {
           if (e.name !== 'AbortError') {
             console.warn('[Jeevan Setu] Attendant background refresh error (will retry automatically):', e);
+          }
+          if (!hasInitialDataLoaded) {
+            var errMsg = (e && e.name === 'AbortError')
+              ? 'Request timed out while contacting the hospital server. Please check your connection and tap Retry.'
+              : 'Unable to reach the hospital server. Please check your connection and tap Retry.';
+            showLoadErrorBanner(errMsg, e && e.name === 'AbortError' ? 'Timed out' : 'Offline');
           }
         } finally {
           isAttendantRefreshInFlight = false;
@@ -1412,7 +1481,7 @@
       window.fetchAssignedNurseDetails = async function () {
         try {
           var queryUrl = '/api/v1/attendant/assigned-nurse' + (PATIENT_ID ? ('?patient_id=' + PATIENT_ID) : '');
-          var res = await fetch(queryUrl, { headers: getHeaders() });
+          var res = await fetch(queryUrl, { headers: getHeaders(), credentials: 'same-origin' });
           if (!res.ok) return;
           var data = await res.json();
           if (data.success) {
@@ -1487,6 +1556,7 @@
           var res = await fetch('/api/v1/attendant/assistance-requests', {
             method: 'POST',
             headers: getHeaders(),
+            credentials: 'same-origin',
             body: JSON.stringify({
               category: category,
               description: description || null
@@ -1647,7 +1717,7 @@
         try {
           var controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
           var timeoutId = controller ? setTimeout(function () { controller.abort(); }, 8000) : null;
-          var fetchOpts = { headers: getHeaders(), cache: 'no-store' };
+          var fetchOpts = { headers: getHeaders(), cache: 'no-store', credentials: 'same-origin' };
           if (controller) fetchOpts.signal = controller.signal;
 
           var res = await fetch('/api/v1/attendant/assistance-requests', fetchOpts);
@@ -1676,7 +1746,8 @@
         try {
           var res = await fetch('/api/v1/attendant/assistance-requests/' + requestId + '/cancel', {
             method: 'POST',
-            headers: getHeaders()
+            headers: getHeaders(),
+            credentials: 'same-origin'
           });
           var data = await res.json();
           if (res.ok && data.success) {
@@ -1709,7 +1780,9 @@
 
       // Centralized 5-second background polling & Live Sync Indicator
       if (window.AutoRefreshManager) {
-        windoAuthManager.attachIndicator('#attendant-sync-indicator-wrap');
+        if (typeof window.AutoRefreshManager.attachIndicator === 'function') {
+          window.AutoRefreshManager.attachIndicator('#attendant-sync-indicator-wrap');
+        }
         pollEverything(false);
         window.AutoRefreshManager.start('attendant_live_view', function () {
           return pollEverything(true);

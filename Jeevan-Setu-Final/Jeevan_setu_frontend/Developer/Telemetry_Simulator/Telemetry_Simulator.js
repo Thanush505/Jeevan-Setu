@@ -78,8 +78,6 @@
     el.multiPatientTableBody = document.getElementById('multi-patient-table-body');
     el.btnStartAll = document.getElementById('btn-start-all');
     el.startAllFeedback = document.getElementById('start-all-feedback');
-    el.btnVerifyAllReadback = document.getElementById('btn-verify-all-readback');
-    el.btnVerifyAllEws = document.getElementById('btn-verify-all-ews');
 
     el.metricTotalSent = document.getElementById('metric-total-sent');
     el.metricSuccessful = document.getElementById('metric-successful');
@@ -584,7 +582,7 @@
     if (selectedPatientIds.size === 0) {
       el.multiPatientTableBody.innerHTML = `
         <tr>
-          <td colspan="11" class="p-6 text-center text-slate-500 text-xs">
+          <td colspan="10" class="p-6 text-center text-slate-500 text-xs">
             No patients selected. Select one or more patients from the Patient Selection panel above.
           </td>
         </tr>`;
@@ -670,9 +668,6 @@
 
     if (pendingTo && pendingFrom === pendingTo) {
       return `<span class="text-amber-400 font-medium flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">warning</span> Select different From &amp; To scenarios</span>`;
-    }
-    if (pendingFrom !== curActual) {
-      return `<span class="text-amber-300 font-medium flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">info</span> Active: ${escapeHtml(formatScenarioName(curActual))} • Click Apply to start from ${escapeHtml(formatScenarioName(pendingFrom))}</span>`;
     }
 
     if (pState.progressionPhase === 'PROGRESSING') {
@@ -813,10 +808,15 @@
     const bed = p.bed_number || 'ICU-Bed';
     const ward = p.ward_type || '';
     const normScen = normalizeScenarioName(pState.scenario);
-    const initialFrom = pState._uiPendingFrom ? normalizeScenarioName(pState._uiPendingFrom) : normScen;
-    const initialTo = pState._uiPendingTo ? normalizeScenarioName(pState._uiPendingTo) : getDefaultDestinationScenario(initialFrom);
+    const normFrom = normalizeScenarioName(pState.fromScenario || normScen);
+    const hasDistinctTransition = normFrom !== normScen;
+    const initialFrom = pState._uiPendingFrom
+      ? normalizeScenarioName(pState._uiPendingFrom)
+      : (hasDistinctTransition ? normFrom : normScen);
+    const initialTo = pState._uiPendingTo
+      ? normalizeScenarioName(pState._uiPendingTo)
+      : (hasDistinctTransition ? normScen : getDefaultDestinationScenario(initialFrom));
 
-    const verifCell = formatVerificationCell(pState);
     const hasResp = !!pState.lastResponse;
     const respOk = hasResp && pState.lastResponse.success;
     const ewsText = hasResp ? (respOk && pState.lastResponse.total_score !== undefined ? pState.lastResponse.total_score : 'ERR') : '--';
@@ -862,16 +862,6 @@
                 <span class="scenario-dropdown-arrow material-symbols-outlined">expand_more</span>
               </div>
             </div>
-
-            <span class="text-slate-500 font-bold text-xs select-none">→</span>
-
-            <!-- Apply Button -->
-            <button class="btn-apply-transition"
-              data-patient-id="${pState.patientId}"
-              title="Apply gradual transition for ${escapeHtml(p.name)}"
-              ${pState.isTransitioning ? 'disabled' : ''}>
-              <span>Apply</span>
-            </button>
           </div>
 
           <!-- Feedback Status Message (compact) -->
@@ -897,75 +887,58 @@
       </td>
       <td class="px-2.5 py-2.5 font-mono font-bold cell-ews text-slate-300">${ewsHtml}</td>
       <td class="px-2.5 py-2.5 text-[11px] cell-rec text-slate-300 truncate max-w-[140px]" title="${escapeHtml(recText)}">${escapeHtml(recText)}</td>
-      <td class="px-2.5 py-2.5 ${verifCell.cls}" title="${escapeHtml(verifCell.title)}">${escapeHtml(verifCell.text)}</td>
-      <td class="px-3 py-2.5 text-right space-x-1">
-        <button class="btn-row-toggle px-2 py-1 rounded text-[11px] font-bold transition-colors ${pState.isRunning ? 'bg-rose-950 text-rose-300 hover:bg-rose-900 border border-rose-800/40' : 'bg-emerald-950 text-emerald-300 hover:bg-emerald-900 border border-emerald-800/40'
-      }" data-patient-id="${pState.patientId}">
-          ${pState.isRunning ? 'Stop' : 'Start'}
-        </button>
-        <button class="btn-row-sendone px-2 py-1 rounded text-[11px] bg-slate-800 text-cyan-300 hover:bg-slate-700 border border-slate-700 transition-colors" data-patient-id="${pState.patientId}" title="Send One Reading">
-          Send
+      <td class="px-3 py-2.5 text-right">
+        <button class="btn-row-start px-2.5 py-1 rounded text-[11px] font-bold transition-colors ${pState.isRunning
+        ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-500/40 opacity-80 cursor-not-allowed'
+        : 'bg-emerald-950 text-emerald-300 hover:bg-emerald-900 border border-emerald-800/40 cursor-pointer'
+      }" data-patient-id="${pState.patientId}" ${pState.isRunning ? 'disabled' : ''}>
+          ${pState.isRunning ? 'Running' : 'Start'}
         </button>
       </td>
     `;
 
-    // Row Event Listeners
+    // Row Event Listeners — Auto-validate & apply scenario transitions immediately without Apply button
     const fromSelect = tr.querySelector('.from-scenario-select');
     const toSelect = tr.querySelector('.to-scenario-select');
-    const applyBtn = tr.querySelector('.btn-apply-transition');
 
-    if (fromSelect && toSelect && applyBtn) {
-      fromSelect.addEventListener('change', () => {
-        const chosenFrom = normalizeScenarioName(fromSelect.value);
+    async function handleAutoTransition(changedField) {
+      if (pState.isTransitioning) return;
+      const chosenFrom = normalizeScenarioName(fromSelect.value);
+      const chosenTo = normalizeScenarioName(toSelect.value);
+
+      fromSelect.className = `from-scenario-select scenario-dropdown ${getScenarioTintClass(chosenFrom)}`;
+      toSelect.className = `to-scenario-select scenario-dropdown ${getScenarioTintClass(chosenTo)}`;
+
+      if (!chosenFrom || !chosenTo || chosenFrom === chosenTo) {
+        // Do NOT overwrite patient's current state until a valid distinct transition is selected
         pState._uiPendingFrom = chosenFrom;
-        pState.lastTransitionError = null;
-        fromSelect.className = `from-scenario-select scenario-dropdown ${getScenarioTintClass(chosenFrom)}`;
-        const feedbackEl = tr.querySelector('.transition-feedback-msg');
-        if (feedbackEl) feedbackEl.innerHTML = renderTransitionFeedbackHtml(pState);
-      });
-
-      toSelect.addEventListener('change', () => {
-        const chosenTo = normalizeScenarioName(toSelect.value);
         pState._uiPendingTo = chosenTo;
-        pState.lastTransitionError = null;
-        toSelect.className = `to-scenario-select scenario-dropdown ${getScenarioTintClass(chosenTo)}`;
+        pState.lastTransitionError = 'Select different From and To scenarios.';
         const feedbackEl = tr.querySelector('.transition-feedback-msg');
         if (feedbackEl) feedbackEl.innerHTML = renderTransitionFeedbackHtml(pState);
-      });
+        return;
+      }
 
-      applyBtn.addEventListener('click', async () => {
-        if (pState.isTransitioning) return;
-        const fromVal = normalizeScenarioName(fromSelect.value);
-        const toVal = normalizeScenarioName(toSelect.value);
-
-        if (!fromVal || !toVal || fromVal === toVal) {
-          pState.lastTransitionError = 'Please select different From and To scenarios.';
-          updateMultiTableRow(pState);
-          return;
-        }
-
-        applyBtn.disabled = true;
-        fromSelect.disabled = true;
-        toSelect.disabled = true;
-        applyBtn.innerHTML = '<span class="material-symbols-outlined text-[12px] animate-spin">sync</span><span>...</span>';
-
-        await performScenarioTransition(pState.patientId, fromVal, toVal);
-      });
+      pState._uiPendingFrom = null;
+      pState._uiPendingTo = null;
+      pState.lastTransitionError = null;
+      fromSelect.disabled = true;
+      toSelect.disabled = true;
+      await performScenarioTransition(pState.patientId, chosenFrom, chosenTo);
     }
 
-    const toggleBtn = tr.querySelector('.btn-row-toggle');
-    toggleBtn.addEventListener('click', () => {
-      if (pState.isRunning) {
-        engine.stopPatient(pState.patientId);
-      } else {
-        engine.startPatient(pState.patientId);
-      }
-    });
+    if (fromSelect && toSelect) {
+      fromSelect.addEventListener('change', () => handleAutoTransition('from'));
+      toSelect.addEventListener('change', () => handleAutoTransition('to'));
+    }
 
-    const sendOneBtn = tr.querySelector('.btn-row-sendone');
-    sendOneBtn.addEventListener('click', () => {
-      engine.sendSingleReading(pState.patientId);
-    });
+    const startBtn = tr.querySelector('.btn-row-start');
+    if (startBtn) {
+      startBtn.addEventListener('click', () => {
+        if (pState.isRunning || pState._startStopInFlight) return;
+        engine.startPatient(pState.patientId);
+      });
+    }
 
     return tr;
   }
@@ -990,10 +963,15 @@
       };
     }
 
-    // Update From dropdown (preserve pending selection if user picked one before clicking Apply)
+    const normFrom = normalizeScenarioName(pState.fromScenario || normScen);
+    const hasDistinctTransition = normFrom !== normScen;
+
+    // Update From dropdown
     const fromSelect = tr.querySelector('.from-scenario-select');
     if (fromSelect) {
-      const targetFrom = pState._uiPendingFrom ? normalizeScenarioName(pState._uiPendingFrom) : normScen;
+      const targetFrom = pState._uiPendingFrom
+        ? normalizeScenarioName(pState._uiPendingFrom)
+        : (hasDistinctTransition ? normFrom : normScen);
       if (fromSelect.value !== targetFrom) {
         fromSelect.value = targetFrom;
       }
@@ -1002,11 +980,13 @@
       fromSelect.disabled = !!pState.isTransitioning;
     }
 
-    // Update To dropdown (preserve pending selection or pick sensible next destination when synced)
+    // Update To dropdown
     const toSelect = tr.querySelector('.to-scenario-select');
     if (toSelect) {
-      let targetTo = pState._uiPendingTo ? normalizeScenarioName(pState._uiPendingTo) : normalizeScenarioName(toSelect.value);
-      if (!pState._uiPendingTo && targetTo === normScen) {
+      let targetTo = pState._uiPendingTo
+        ? normalizeScenarioName(pState._uiPendingTo)
+        : (hasDistinctTransition ? normScen : normalizeScenarioName(toSelect.value));
+      if (!pState._uiPendingTo && !hasDistinctTransition && targetTo === normScen) {
         targetTo = getDefaultDestinationScenario(normScen);
       }
       if (toSelect.value !== targetTo) {
@@ -1014,13 +994,6 @@
       }
       toSelect.className = `to-scenario-select scenario-dropdown ${getScenarioTintClass(targetTo)}`;
       toSelect.disabled = !!pState.isTransitioning;
-    }
-
-    // Update Apply button
-    const applyBtn = tr.querySelector('.btn-apply-transition');
-    if (applyBtn) {
-      applyBtn.disabled = !!pState.isTransitioning;
-      applyBtn.innerHTML = '<span>Apply</span>';
     }
 
     // Update feedback status message
@@ -1063,20 +1036,15 @@
       }
     }
 
-    const rbCell = tr.querySelector('.cell-readback');
-    if (rbCell) {
-      const verifCell = formatVerificationCell(pState);
-      rbCell.textContent = verifCell.text;
-      rbCell.className = `px-2.5 py-2.5 ${verifCell.cls}`;
-      rbCell.title = verifCell.title;
+    const startBtn = tr.querySelector('.btn-row-start');
+    if (startBtn) {
+      startBtn.textContent = pState.isRunning ? 'Running' : 'Start';
+      startBtn.disabled = !!pState.isRunning;
+      startBtn.className = `btn-row-start px-2.5 py-1 rounded text-[11px] font-bold transition-colors ${pState.isRunning
+        ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-500/40 opacity-80 cursor-not-allowed'
+        : 'bg-emerald-950 text-emerald-300 hover:bg-emerald-900 border border-emerald-800/40 cursor-pointer'
+        }`;
     }
-
-    const toggleBtn = tr.querySelector('.btn-row-toggle');
-    toggleBtn.textContent = pState.isRunning ? 'Stop' : 'Start';
-    toggleBtn.className = `btn-row-toggle px-2 py-1 rounded text-[11px] font-bold ${pState.isRunning
-      ? 'bg-rose-950 text-rose-300 hover:bg-rose-900 border border-rose-800/40'
-      : 'bg-emerald-950 text-emerald-300 hover:bg-emerald-900 border border-emerald-800/40'
-      }`;
   }
 
   function setupEventListeners() {
@@ -1244,73 +1212,6 @@
         }
       });
     }
-
-    // Multi-Patient Verification Buttons
-    el.btnVerifyAllReadback.addEventListener('click', async () => {
-      if (selectedPatientIds.size === 0) return;
-      let passed = 0;
-      let mismatches = 0;
-      let noData = 0;
-      const details = [];
-      for (const pid of selectedPatientIds) {
-        const pState = engine.getPatient(pid);
-        const pName = (pState && pState.patient && pState.patient.name) || `#${pid}`;
-        try {
-          const res = await engine.verifyReadBack(pid);
-          if (res.result === 'PASS') {
-            passed++;
-          } else if (res.result === 'NO_DATA') {
-            noData++;
-            details.push(`• ${pName}: NO_DATA (${res.reason})`);
-          } else {
-            mismatches++;
-            details.push(`• ${pName}: ${res.result} (${res.reason})`);
-          }
-        } catch (err) {
-          mismatches++;
-          details.push(`• ${pName}: ERROR (${err.message})`);
-        }
-      }
-      const total = selectedPatientIds.size;
-      el.vsumReadback.textContent = `${passed}/${total} Matched`;
-      el.vsumReadback.className = `font-mono font-bold ${passed === total ? 'text-emerald-400' : (mismatches > 0 ? 'text-rose-400' : 'text-amber-400')
-        }`;
-      const detailBlock = details.length ? `\n\nDetails:\n${details.join('\n')}` : '';
-      alert(`Multi-Patient Database Read-Back Verification Completed:\n\nTotal Checked: ${total}\nVerified Matches (PASS): ${passed}\nMismatches / Failures: ${mismatches}\nNo DB Data: ${noData}${detailBlock}`);
-    });
-
-    el.btnVerifyAllEws.addEventListener('click', async () => {
-      if (selectedPatientIds.size === 0) return;
-      let passed = 0;
-      let errors = 0;
-      let noData = 0;
-      const details = [];
-      for (const pid of selectedPatientIds) {
-        const pState = engine.getPatient(pid);
-        const pName = (pState && pState.patient && pState.patient.name) || `#${pid}`;
-        try {
-          const res = await engine.verifyEwsRelationship(pid);
-          if (res.status === 'VERIFIED') {
-            passed++;
-          } else if (res.status === 'NO_DATA') {
-            noData++;
-            details.push(`• ${pName}: NO_DATA (${res.message})`);
-          } else {
-            errors++;
-            details.push(`• ${pName}: FAIL (${res.message})`);
-          }
-        } catch (err) {
-          errors++;
-          details.push(`• ${pName}: ERROR (${err.message})`);
-        }
-      }
-      const total = selectedPatientIds.size;
-      el.vsumEwsMap.textContent = `${passed}/${total} Correct`;
-      el.vsumEwsMap.className = `font-mono font-bold ${passed === total ? 'text-emerald-400' : (errors > 0 ? 'text-rose-400' : 'text-amber-400')
-        }`;
-      const detailBlock = details.length ? `\n\nDetails:\n${details.join('\n')}` : '';
-      alert(`Multi-Patient EWS Relationship Verification Completed:\n\nTotal Checked: ${total}\nAuthoritative EWS Matches (PASS): ${passed}\nRelationship / Sync Failures: ${errors}\nNo DB Data: ${noData}${detailBlock}`);
-    });
 
     // DB Ping Button
     el.btnRefreshDbHealth.addEventListener('click', checkDatabaseHealth);

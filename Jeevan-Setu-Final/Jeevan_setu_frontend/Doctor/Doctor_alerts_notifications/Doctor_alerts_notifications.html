@@ -1525,7 +1525,6 @@
             : '--';
           vitalsGrid.innerHTML = `
             <div class="bg-[#0f172a] border border-slate-800 rounded-lg p-2"><span class="text-[9px] text-slate-400 uppercase block">HR</span><span class="font-mono font-bold text-sm text-white">${v.heart_rate ?? '--'}</span> <span class="text-[10px] text-slate-400">bpm</span></div>
-            <div class="bg-[#0f172a] border border-slate-800 rounded-lg p-2"><span class="text-[9px] text-slate-400 uppercase block">SpO2</span><span class="font-mono font-bold text-sm text-white">${v.spo2 ?? '--'}</span><span class="text-[10px] text-slate-400">%</span></div>
             <div class="bg-[#0f172a] border border-slate-800 rounded-lg p-2"><span class="text-[9px] text-slate-400 uppercase block">RR</span><span class="font-mono font-bold text-sm text-white">${v.respiratory_rate ?? '--'}</span> <span class="text-[10px] text-slate-400">/m</span></div>
             <div class="bg-[#0f172a] border border-slate-800 rounded-lg p-2"><span class="text-[9px] text-slate-400 uppercase block">BP</span><span class="font-mono font-bold text-sm text-white">${escapeHtml(bp)}</span></div>
             <div class="bg-[#0f172a] border border-slate-800 rounded-lg p-2"><span class="text-[9px] text-slate-400 uppercase block">Temp</span><span class="font-mono font-bold text-sm text-white">${v.temperature !== undefined && v.temperature !== null ? Number(v.temperature).toFixed(1) : '--'}</span><span class="text-[10px] text-slate-400">°C</span></div>

@@ -410,55 +410,174 @@ class TelemetrySimulatorService:
         rt['k'] = int(rt.get('k', 0)) + 1
         return new_vals, rt
 
+    def _infer_scenario_from_ews(self, score):
+        try:
+            s = int(score)
+        except (TypeError, ValueError):
+            return 'STABLE'
+        if s >= 7:
+            return 'CRITICAL'
+        if s >= 4:
+            return 'MODERATE'
+        return 'STABLE'
+
     def sync_db_patients(self, db_patients):
         """
-        Register or refresh real database patient identities in the simulator's in-memory
-        registry so telemetry simulation runs on real patient IDs without ever writing
-        simulated vitals to live clinical database tables.
+        Register or refresh real database patient identities in the simulator registry
+        and seed each patient's initial state from their latest persisted MySQL vitals/EWS.
         """
+        from models.vitals_model import Vitals
+        from models.ews_score_model import EWSScore
+
         synced = []
         for p in (db_patients or []):
             try:
                 pid = int(p.get('patient_id'))
             except (TypeError, ValueError):
                 continue
-            p_rec = {
-                'patient_id': pid,
-                'patient_code': p.get('patient_code') or f'UHID-2026-{pid:05d}',
-                'name': p.get('name') or f'Patient #{pid}',
-                'age': p.get('age'),
-                'gender': p.get('gender'),
-                'ward_type': p.get('ward_type') or 'ICU',
-                'bed_number': p.get('bed_number') or 'Unassigned',
-                'doctor_name': p.get('doctor_name') or 'Unassigned',
-                'ews_score': int(p.get('ews_score') or 0),
-                'status': p.get('status') or 'admitted',
-                'is_synthetic': False,
-                'simulation_only': True,
-            }
-            self._sandbox_patients[pid] = p_rec
-            if pid not in self._sandbox_states:
-                self._sandbox_states[pid] = {
+
+            # Fetch latest persisted vitals & EWS from MySQL for accurate initial state / refresh
+            db_vital = None
+            db_ews = None
+            try:
+                db_vital = Vitals.get_latest(pid)
+                db_ews = EWSScore.get_latest(pid)
+            except Exception:
+                db_vital = None
+                db_ews = None
+
+            with self._get_lock(pid):
+                existing_st = self._sandbox_states.get(pid)
+                if existing_st and existing_st.get('run'):
+                    # Preserve active running simulation state in memory
+                    lat_v = existing_st.get('latest_vital') or {}
+                    lat_e = existing_st.get('latest_ews') or {}
+                    ews_score = lat_e.get('total_score', int(p.get('ews_score') or 0))
+                    cond = existing_st.get('condition') or 'Stable'
+                    rec_txt = existing_st.get('recommendation') or 'Fit for HDU Transfer'
+                    vid = lat_v.get('vital_id')
+                    latest_vitals_out = {
+                        'heart_rate': lat_v.get('heart_rate'),
+                        'respiratory_rate': lat_v.get('respiratory_rate'),
+                        'systolic_bp': lat_v.get('systolic_bp'),
+                        'temperature': lat_v.get('temperature'),
+                        'recorded_at': lat_v.get('recorded_at'),
+                    } if lat_v else None
+                else:
+                    if db_vital:
+                        hr = float(db_vital.get('heart_rate') if db_vital.get('heart_rate') is not None else 76.0)
+                        rr = float(db_vital.get('respiratory_rate') if db_vital.get('respiratory_rate') is not None else 16.0)
+                        sbp_raw = db_vital.get('blood_pressure_sys')
+                        if sbp_raw is None:
+                            sbp_raw = db_vital.get('systolic_bp')
+                        sbp = float(sbp_raw if sbp_raw is not None else 118.0)
+                        temp = float(db_vital.get('temperature') if db_vital.get('temperature') is not None else 36.8)
+                        rec_at = str(db_vital.get('recorded_at') or time.strftime('%Y-%m-%d %H:%M:%S'))
+                        vid = db_vital.get('vital_id')
+                        ews_res = calculate_ews(rr, hr, sbp, temp)
+                        total_score = int(db_ews['total_score']) if (db_ews and db_ews.get('total_score') is not None) else int(ews_res['total_score'])
+                        dec = evaluate(total_score)
+                        risk_level = (db_ews.get('risk_level') if db_ews and db_ews.get('risk_level') else get_risk_level_from_condition(dec['condition']))
+                        eid = db_ews.get('ews_id') if db_ews else None
+                        init_scen = existing_st['current_scenario'] if existing_st else self._infer_scenario_from_ews(total_score)
+                        latest_vital_dict = {
+                            'vital_id': vid,
+                            'patient_id': pid,
+                            'heart_rate': hr,
+                            'respiratory_rate': rr,
+                            'systolic_bp': sbp,
+                            'blood_pressure_sys': sbp,
+                            'temperature': temp,
+                            'ews_score': total_score,
+                            'recorded_at': rec_at,
+                            'source': 'MYSQL_DB',
+                        }
+                        latest_ews_dict = {
+                            'ews_id': eid,
+                            'patient_id': pid,
+                            'vital_id': vid,
+                            'hr_score': int(db_ews.get('hr_score', ews_res['heart_rate_score'])) if db_ews else int(ews_res['heart_rate_score']),
+                            'bp_score': int(db_ews.get('bp_score', ews_res['systolic_bp_score'])) if db_ews else int(ews_res['systolic_bp_score']),
+                            'rr_score': int(db_ews.get('rr_score', ews_res['respiratory_rate_score'])) if db_ews else int(ews_res['respiratory_rate_score']),
+                            'temp_score': int(db_ews.get('temp_score', ews_res['temperature_score'])) if db_ews else int(ews_res['temperature_score']),
+                            'total_score': total_score,
+                            'risk_level': risk_level,
+                            'calculated_at': str(db_ews.get('calculated_at') or rec_at) if db_ews else rec_at,
+                        }
+                        ews_score = total_score
+                        cond = dec['condition']
+                        rec_txt = dec['recommendation']
+                        latest_vitals_out = {
+                            'heart_rate': hr,
+                            'respiratory_rate': rr,
+                            'systolic_bp': sbp,
+                            'temperature': temp,
+                            'recorded_at': rec_at,
+                        }
+                    else:
+                        hr, rr, sbp, temp = 76.0, 16.0, 118.0, 36.8
+                        vid = None
+                        ews_score = int(p.get('ews_score') or 0)
+                        dec = evaluate(ews_score)
+                        cond = dec['condition']
+                        rec_txt = dec['recommendation']
+                        init_scen = existing_st['current_scenario'] if existing_st else self._infer_scenario_from_ews(ews_score)
+                        latest_vital_dict = existing_st.get('latest_vital') if existing_st else None
+                        latest_ews_dict = existing_st.get('latest_ews') if existing_st else None
+                        latest_vitals_out = None
+
+                    if existing_st is None:
+                        self._sandbox_states[pid] = {
+                            'patient_id': pid,
+                            'current_scenario': init_scen,
+                            'previous_scenario': None,
+                            'from_scenario': init_scen,
+                            'transition_status': 'ACTIVE',
+                            'last_transition_time': None,
+                            'run': 0,
+                            'ms': 5000,
+                            'prog': 0,
+                            'k': 0,
+                            'hr': hr,
+                            'rr': rr,
+                            'sbp': sbp,
+                            't': temp,
+                            'latest_vital': latest_vital_dict,
+                            'latest_ews': latest_ews_dict,
+                            'condition': cond,
+                            'recommendation': rec_txt,
+                            'history': [],
+                        }
+                    elif db_vital and not existing_st.get('latest_vital'):
+                        existing_st['hr'] = hr
+                        existing_st['rr'] = rr
+                        existing_st['sbp'] = sbp
+                        existing_st['t'] = temp
+                        existing_st['latest_vital'] = latest_vital_dict
+                        existing_st['latest_ews'] = latest_ews_dict
+                        existing_st['condition'] = cond
+                        existing_st['recommendation'] = rec_txt
+
+                p_rec = {
                     'patient_id': pid,
-                    'current_scenario': 'STABLE',
-                    'previous_scenario': None,
-                    'from_scenario': 'STABLE',
-                    'transition_status': 'ACTIVE',
-                    'last_transition_time': None,
-                    'run': False,
-                    'ms': 5000,
-                    'prog': False,
-                    'k': 0,
-                    'hr': 76.0,
-                    'rr': 16.0,
-                    'sbp': 118.0,
-                    't': 36.8,
-                    'latest_vital': None,
-                    'latest_ews': None,
-                    'condition': 'Stable',
-                    'recommendation': 'Continue Routine Monitoring',
+                    'patient_code': p.get('patient_code') or f'UHID-2026-{pid:05d}',
+                    'name': p.get('name') or f'Patient #{pid}',
+                    'age': p.get('age'),
+                    'gender': p.get('gender'),
+                    'ward_type': p.get('ward_type') or p.get('ward') or 'ICU',
+                    'bed_number': p.get('bed_number') or 'Unassigned',
+                    'doctor_name': p.get('doctor_name') or 'Unassigned',
+                    'ews_score': int(ews_score or 0),
+                    'condition': cond,
+                    'recommendation': rec_txt,
+                    'vital_id': vid,
+                    'latest_vitals': latest_vitals_out,
+                    'status': p.get('status') or 'admitted',
+                    'is_synthetic': False,
+                    'simulation_only': True,
                 }
-            synced.append(dict(p_rec))
+                self._sandbox_patients[pid] = p_rec
+                synced.append(dict(p_rec))
         return synced
 
     def _ensure_patient_registered(self, pid):
@@ -715,16 +834,64 @@ class TelemetrySimulatorService:
                 new_vitals, _ = self._compute_next_vitals(pid, st, curr_scen)
 
             now_ts = time.strftime('%Y-%m-%d %H:%M:%S')
-            with self._global_lock:
-                self._vital_seq += 1
-                self._ews_seq += 1
-                vid = self._vital_seq
-                eid = self._ews_seq
-
             ews_res = calculate_ews(new_vitals['rr'], new_vitals['hr'], new_vitals['sbp'], new_vitals['temp'])
             total_score = int(ews_res['total_score'])
             dec = evaluate(total_score)
             risk_level = get_risk_level_from_condition(dec['condition'])
+
+            is_synth = bool(self._sandbox_patients.get(pid, {}).get('is_synthetic', False))
+            vid = None
+            eid = None
+            db_persisted = False
+
+            # Persist simulated vitals & EWS to MySQL for real database patients (<90000)
+            # so Doctor, Nurse, Admin, and Attendant monitoring interfaces stay synchronized.
+            # Synthetic sandbox patients (>=90000) remain strictly in-memory.
+            if not is_synth and pid < 90000:
+                try:
+                    from models.vitals_model import Vitals
+                    from models.ews_score_model import EWSScore
+                    rec_by = user_id if (user_id is not None and int(user_id) > 0) else None
+                    vid = Vitals.record(
+                        patient_id=pid,
+                        heart_rate=new_vitals['hr'],
+                        blood_pressure_sys=new_vitals['sbp'],
+                        respiratory_rate=new_vitals['rr'],
+                        temperature=new_vitals['temp'],
+                        ews_score=total_score,
+                        recorded_by=rec_by,
+                    )
+                    if vid:
+                        p_name = self._sandbox_patients.get(pid, {}).get('name')
+                        eid = EWSScore.record(
+                            patient_id=pid,
+                            vital_id=vid,
+                            total_score=total_score,
+                            risk_level=risk_level,
+                            hr_score=int(ews_res['heart_rate_score']),
+                            bp_score=int(ews_res['systolic_bp_score']),
+                            rr_score=int(ews_res['respiratory_rate_score']),
+                            temp_score=int(ews_res['temperature_score']),
+                            patient_name=p_name,
+                        )
+                        db_persisted = True
+                except Exception as db_exc:
+                    logger.warning("Simulator DB sync skipped for patient %s: %s", pid, db_exc)
+
+            if not vid:
+                with self._global_lock:
+                    self._vital_seq += 1
+                    vid = self._vital_seq
+            if not eid:
+                with self._global_lock:
+                    self._ews_seq += 1
+                    eid = self._ews_seq
+
+            if pid in self._sandbox_patients:
+                self._sandbox_patients[pid]['ews_score'] = total_score
+                self._sandbox_patients[pid]['condition'] = dec['condition']
+                self._sandbox_patients[pid]['recommendation'] = dec['recommendation']
+                self._sandbox_patients[pid]['vital_id'] = vid
 
             st['latest_vital'] = {
                 'vital_id': vid,
@@ -774,8 +941,9 @@ class TelemetrySimulatorService:
                 'progression_phase': 'PROGRESSING' if st.get('prog') else 'STEADY',
                 'step_count': int(st.get('k', 0)),
                 'is_running': bool(st.get('run')),
-                'is_synthetic': bool(self._sandbox_patients.get(pid, {}).get('is_synthetic', False)),
-                'sandbox_mode': True,
+                'is_synthetic': is_synth,
+                'db_persisted': db_persisted,
+                'sandbox_mode': is_synth,
             }
 
             st.setdefault('history', []).insert(0, reading_payload)
@@ -823,10 +991,19 @@ class TelemetrySimulatorService:
             stop_event = threading.Event()
             self._active_tokens[pid] = token
 
+            # Execute an immediate initial telemetry step so vitals & EWS update right away on Start
+            self.step_patient(
+                pid,
+                user_id=user_id,
+                ip_address=ip_address,
+                source='SIMULATOR_SANDBOX',
+                expected_token=token,
+            )
+
             if spawn_worker:
                 thread = threading.Thread(
                     target=self._patient_worker_loop,
-                    args=(pid, token, stop_event, user_id, ip_address),
+                    args=(pid, token, stop_event, user_id, ip_address, True),
                     daemon=True,
                     name=f'sim-sandbox-{pid}',
                 )
@@ -841,13 +1018,20 @@ class TelemetrySimulatorService:
                 'success': True,
                 'status_code': 200,
                 'already_running': False,
-                'message': f'Continuous sandbox simulation started for synthetic patient {pid} (interval {interval_ms} ms).',
+                'message': f'Continuous simulation started for patient {pid} (interval {interval_ms} ms).',
                 'data': self.get_patient_full_state(pid),
             }
 
-    def _patient_worker_loop(self, patient_id, token, stop_event, user_id=None, ip_address=None):
+    def _patient_worker_loop(self, patient_id, token, stop_event, user_id=None, ip_address=None, wait_first=False):
         pid = int(patient_id)
-        logger.info("Started sandbox telemetry worker for synthetic patient %s", pid)
+        logger.info("Started telemetry worker for patient %s", pid)
+        if wait_first:
+            with self._get_lock(pid):
+                st = self._sandbox_states.get(pid)
+                init_wait = max(0.5, float((st or {}).get('ms') or 5000) / 1000.0)
+            if stop_event.wait(init_wait):
+                logger.info("Stopped telemetry worker for patient %s", pid)
+                return
         while not stop_event.is_set():
             try:
                 with self._get_lock(pid):

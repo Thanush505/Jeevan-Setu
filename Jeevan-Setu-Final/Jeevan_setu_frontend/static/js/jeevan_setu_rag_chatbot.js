@@ -428,6 +428,24 @@
             if (isErrorBubble) {
                 const canRetry = data.can_retry !== false && Boolean(lastFailedRequest);
                 const errCategory = escapeHtml(data.error_category || 'provider_unavailable');
+                const errCode = data.http_status ? Number(data.http_status) : null;
+                let bannerTitle = 'AI Service Unavailable — Not an AI Clinical Response';
+                if (errCode === 429 || data.error_category === 'rate_limited') {
+                    bannerTitle = 'AI Service Rate Limited (HTTP 429) — Not an AI Clinical Response';
+                } else if (errCode === 401 || data.error_category === 'auth_error' || data.error_category === 'auth_error_401') {
+                    bannerTitle = 'AI Provider Authentication Error (HTTP 401) — Not an AI Clinical Response';
+                } else if (errCode === 502) {
+                    bannerTitle = 'AI Provider Bad Gateway (HTTP 502) — Not an AI Clinical Response';
+                }
+                const diagParts = [];
+                if (data.requested_model) diagParts.push(`Model: ${escapeHtml(data.requested_model)}`);
+                if (data.provider_name) diagParts.push(`Provider: ${escapeHtml(data.provider_name)}`);
+                if (data.http_status) diagParts.push(`HTTP ${escapeHtml(String(data.http_status))}`);
+                const diagHtml = diagParts.length > 0 ? `
+                    <div class="text-[10px] font-mono text-rose-700/90 dark:text-rose-300/90 pt-1">
+                        ${diagParts.join(' · ')}
+                    </div>
+                ` : '';
                 const retryBtnHtml = canRetry ? `
                     <div class="mt-2.5 pt-2 border-t border-rose-200/80 dark:border-rose-800/60 flex items-center justify-between gap-2">
                         <span class="text-[10px] text-rose-600 dark:text-rose-300 font-medium">Your question was preserved for retry.</span>
@@ -448,12 +466,13 @@
                         <div class="flex items-center justify-between gap-2 pb-1 border-b border-rose-200/70 dark:border-rose-800/60">
                             <span class="text-[10px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300 flex items-center gap-1">
                                 <span class="material-symbols-outlined text-[14px]">warning</span>
-                                AI Service Unavailable — Not an AI Clinical Response
+                                ${bannerTitle}
                             </span>
                         </div>
                         <div class="text-xs font-medium text-rose-900 dark:text-rose-100">
                             ${formatBotText(text)}
                         </div>
+                        ${diagHtml}
                         ${retryBtnHtml}
                     </div>
                 `;
@@ -480,12 +499,19 @@
                     </div>
                 `;
             } else if (isLiveAiBubble) {
-                const mdlBadge = data.actual_model ? ` (${escapeHtml(String(data.actual_model).split('/').pop())})` : '';
+                const actualMdl = data.actual_model ? String(data.actual_model) : '';
+                const reqMdl = data.requested_model ? String(data.requested_model) : '';
+                const hasMismatch = Boolean(data.model_mismatch || (actualMdl && reqMdl && actualMdl !== reqMdl));
+                const mdlBadge = actualMdl ? ` (${escapeHtml(actualMdl)})` : '';
+                const mismatchHtml = hasMismatch
+                    ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700 text-[9px] font-bold">Model Mismatch: requested ${escapeHtml(reqMdl)}</span>`
+                    : '';
                 provenanceBannerHtml = `
                     <div data-testid="chatbot-live-ai-badge"
-                         class="mb-1.5 flex items-center gap-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
+                         class="mb-1.5 flex flex-wrap items-center gap-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
                         <span class="material-symbols-outlined text-[13px]">verified</span>
                         <span>Live AI Response${mdlBadge}</span>
+                        ${mismatchHtml}
                     </div>
                 `;
             }
@@ -807,8 +833,8 @@
                 <button onclick="sendGeneralQuickPrompt('What is hypertension and how is it classified?')" class="quick-chip bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1 flex-shrink-0 cursor-pointer">
                     <span class="material-symbols-outlined text-[14px]">favorite</span> Hypertension Criteria
                 </button>
-                <button onclick="sendGeneralQuickPrompt('What does oxygen saturation (SpO2) measure physiologically?')" class="quick-chip bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1 flex-shrink-0 cursor-pointer">
-                    <span class="material-symbols-outlined text-[14px]">air</span> SpO2 Physiology
+                <button onclick="sendGeneralQuickPrompt('What is the normal adult respiratory rate and what causes tachypnea?')" class="quick-chip bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1 flex-shrink-0 cursor-pointer">
+                    <span class="material-symbols-outlined text-[14px]">air</span> Respiratory Physiology
                 </button>
             `;
         }
@@ -1415,7 +1441,7 @@
         }
 
         const displayText = cleanMsg || (customVitals
-            ? `Evaluate Custom Telemetry (SpO2: ${customVitals.spo2 || 'N/A'}%, HR: ${customVitals.heart_rate || 'N/A'} bpm, BP: ${customVitals.blood_pressure_sys || 'N/A'}/${customVitals.blood_pressure_dia || 'N/A'})`
+            ? `Evaluate Custom Telemetry (HR: ${customVitals.heart_rate || 'N/A'} bpm, RR: ${customVitals.respiratory_rate || 'N/A'}/min, BP: ${customVitals.blood_pressure_sys || 'N/A'}/${customVitals.blood_pressure_dia || 'N/A'}, Temp: ${customVitals.temperature || 'N/A'}°C)`
             : (hasAttachment ? `📎 Attached Image: ${stagedImageFile.name}` : ''));
 
         const userMsgData = hasAttachment ? {
@@ -1481,18 +1507,29 @@
                 if (customVitals) payload.custom_vitals = customVitals;
                 if (customNotes) payload.custom_notes = customNotes;
 
+                const chatController = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                const chatTimeoutId = chatController ? setTimeout(() => chatController.abort(), 45000) : null;
                 try {
-                    response = await fetch('/chatbot/message', {
-                        method: 'POST',
-                        headers: getAuthHeaders(true),
-                        body: JSON.stringify(payload)
-                    });
-                } catch (e1) {
-                    response = await fetch('/api/v1/chatbot/message', {
-                        method: 'POST',
-                        headers: getAuthHeaders(true),
-                        body: JSON.stringify(payload)
-                    });
+                    try {
+                        response = await fetch('/chatbot/message', {
+                            method: 'POST',
+                            headers: getAuthHeaders(true),
+                            credentials: 'same-origin',
+                            body: JSON.stringify(payload),
+                            signal: chatController ? chatController.signal : undefined
+                        });
+                    } catch (e1) {
+                        if (e1 && e1.name === 'AbortError') throw e1;
+                        response = await fetch('/api/v1/chatbot/message', {
+                            method: 'POST',
+                            headers: getAuthHeaders(true),
+                            credentials: 'same-origin',
+                            body: JSON.stringify(payload),
+                            signal: chatController ? chatController.signal : undefined
+                        });
+                    }
+                } finally {
+                    if (chatTimeoutId) clearTimeout(chatTimeoutId);
                 }
 
                 data = await response.json().catch(() => ({}));
@@ -1539,6 +1576,11 @@
                 appendMessage('bot', busyMsg, {
                     is_error: true,
                     error_category: (data && data.error_category) || 'rate_limited',
+                    requested_model: data && data.requested_model,
+                    http_status: (data && data.http_status) || 429,
+                    provider_name: data && data.provider_name,
+                    limit_source: data && data.limit_source,
+                    retry_after: data && data.retry_after,
                     can_retry: true
                 });
                 return;
@@ -1589,6 +1631,11 @@
                     {
                         is_error: true,
                         error_category: (data && data.error_category) || 'provider_unavailable',
+                        requested_model: data && data.requested_model,
+                        http_status: (data && data.http_status) || (response && !response.ok ? response.status : null),
+                        provider_name: data && data.provider_name,
+                        limit_source: data && data.limit_source,
+                        retry_after: data && data.retry_after,
                         can_retry: true
                     }
                 );
@@ -1600,12 +1647,19 @@
                 if (!userInput.value && cleanMsg) userInput.value = cleanMsg;
                 userInput.focus();
             }
-            // Retain staged attachment on network failure
-            appendMessage('bot', '⚠️ **Network Connection Error**: Unable to reach the Jeevan Setu chatbot service. Please verify your connection and retry.', {
-                is_error: true,
-                error_category: 'network_error',
-                can_retry: true
-            });
+            const isTimeoutErr = err && err.name === 'AbortError';
+            // Retain staged attachment on network/timeout failure
+            appendMessage(
+                'bot',
+                isTimeoutErr
+                    ? '⏱️ **AI Request Timed Out**: The AI service did not respond within 45 seconds. Your question was preserved — please retry shortly.'
+                    : '⚠️ **Network Connection Error**: Unable to reach the Jeevan Setu chatbot service. Please verify your connection and retry.',
+                {
+                    is_error: true,
+                    error_category: isTimeoutErr ? 'timeout' : 'network_error',
+                    can_retry: true
+                }
+            );
         }
     }
 
@@ -1634,7 +1688,6 @@
     }
 
     function resetCustomTelemetryForm() {
-        if (el('custom-spo2')) el('custom-spo2').value = '';
         if (el('custom-hr')) el('custom-hr').value = '';
         if (el('custom-rr')) el('custom-rr').value = '';
         if (el('custom-sys')) el('custom-sys').value = '';
@@ -1646,7 +1699,6 @@
 
     function loadTelemetryPreset(type) {
         if (type === 'sepsis') {
-            el('custom-spo2').value = 91;
             el('custom-hr').value = 128;
             el('custom-rr').value = 28;
             el('custom-sys').value = 85;
@@ -1655,16 +1707,14 @@
             el('custom-avpu').value = 'Voice';
             el('custom-notes').value = 'Suspected septic shock with severe physiological decompensation.';
         } else if (type === 'resp_distress') {
-            el('custom-spo2').value = 84;
             el('custom-hr').value = 118;
             el('custom-rr').value = 32;
             el('custom-sys').value = 135;
             el('custom-dia').value = 88;
             el('custom-temp').value = 37.8;
             el('custom-avpu').value = 'Alert';
-            el('custom-notes').value = 'Acute respiratory distress with low oxygen saturation and tachypnea.';
+            el('custom-notes').value = 'Acute respiratory distress with severe tachypnea and tachycardia.';
         } else if (type === 'tachycardia') {
-            el('custom-spo2').value = 93;
             el('custom-hr').value = 142;
             el('custom-rr').value = 24;
             el('custom-sys').value = 88;
@@ -1673,7 +1723,6 @@
             el('custom-avpu').value = 'Voice';
             el('custom-notes').value = 'Hemodynamically unstable supraventricular tachycardia with borderline hypotension.';
         } else if (type === 'normal') {
-            el('custom-spo2').value = 98;
             el('custom-hr').value = 74;
             el('custom-rr').value = 16;
             el('custom-sys').value = 120;
@@ -1686,7 +1735,6 @@
 
     function submitCustomTelemetry() {
         const vitals = {};
-        const spo2 = parseFloat(el('custom-spo2')?.value);
         const hr = parseFloat(el('custom-hr')?.value);
         const rr = parseFloat(el('custom-rr')?.value);
         const sys = parseFloat(el('custom-sys')?.value);
@@ -1695,7 +1743,6 @@
         const avpu = el('custom-avpu')?.value;
         const notes = (el('custom-notes')?.value || '').trim();
 
-        if (!isNaN(spo2)) vitals.spo2 = spo2;
         if (!isNaN(hr)) vitals.heart_rate = hr;
         if (!isNaN(rr)) vitals.respiratory_rate = rr;
         if (!isNaN(sys)) vitals.blood_pressure_sys = sys;
@@ -1709,7 +1756,7 @@
         }
 
         closeCustomTelemetryModal();
-        const queryText = notes || `Assess custom telemetry: SpO2 ${vitals.spo2 || 'N/A'}%, HR ${vitals.heart_rate || 'N/A'} bpm, BP ${vitals.blood_pressure_sys || 'N/A'}/${vitals.blood_pressure_dia || 'N/A'} mmHg, RR ${vitals.respiratory_rate || 'N/A'}/min`;
+        const queryText = notes || `Assess custom telemetry: HR ${vitals.heart_rate || 'N/A'} bpm, BP ${vitals.blood_pressure_sys || 'N/A'}/${vitals.blood_pressure_dia || 'N/A'} mmHg, RR ${vitals.respiratory_rate || 'N/A'}/min, Temp ${vitals.temperature || 'N/A'}°C`;
         sendMessage(queryText, vitals, notes);
     }
 

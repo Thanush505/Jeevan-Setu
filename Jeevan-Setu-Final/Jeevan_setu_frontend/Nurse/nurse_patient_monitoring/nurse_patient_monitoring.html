@@ -521,9 +521,6 @@
                 <button type="button" data-metric="temperature" onclick="window.setTrendMetric('temperature')"
                   class="trend-metric-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/80 text-slate-300 border border-slate-700 hover:bg-slate-700">Temp
                   (°C)</button>
-                <button type="button" data-metric="spo2" onclick="window.setTrendMetric('spo2')"
-                  class="trend-metric-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/80 text-slate-300 border border-slate-700 hover:bg-slate-700">SpO2
-                  (%)</button>
                 <button type="button" data-metric="total_score" onclick="window.setTrendMetric('total_score')"
                   class="trend-metric-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/80 text-slate-300 border border-slate-700 hover:bg-slate-700">EWS
                   Score</button>
@@ -553,7 +550,6 @@
                       <th class="py-2 px-2 font-semibold">RR</th>
                       <th class="py-2 px-2 font-semibold">BP</th>
                       <th class="py-2 px-2 font-semibold">Temp</th>
-                      <th class="py-2 px-2 font-semibold">SpO2</th>
                       <th class="py-2 pl-2 font-semibold text-right">EWS</th>
                     </tr>
                   </thead>
@@ -985,7 +981,6 @@
           const rrAbnormal = Number(scores.respiratory_rate || 0) > 0;
           const bpAbnormal = Number(scores.systolic_bp || 0) > 0;
           const tempAbnormal = Number(scores.temperature || 0) > 0;
-          const spo2Low = v && v.spo2 !== null && v.spo2 !== undefined && Number(v.spo2) < 94;
 
           const sbpStr = v && v.systolic_bp !== null && v.systolic_bp !== undefined ? formatNum(v.systolic_bp, 0) : null;
           const dbpStr = v && (v.diastolic_bp !== null && v.diastolic_bp !== undefined) ? formatNum(v.diastolic_bp, 0) : null;
@@ -1022,7 +1017,7 @@
                 </div>
 
                 <!-- Latest Vitals Grid -->
-                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 flex-1">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 flex-1">
                   <div class="telemetry-tile ${hrAbnormal ? 'abnormal' : ''} rounded-xl px-3 py-2">
                     <div class="flex items-center justify-between">
                       <span class="text-[10px] font-bold uppercase text-slate-400">HR</span>
@@ -1060,16 +1055,6 @@
                     </div>
                     <div class="text-sm sm:text-base font-extrabold ${tempAbnormal ? 'text-rose-300' : 'text-white'} mt-0.5">
                       ${v ? formatNum(v.temperature, 1) : '—'} <span class="text-[10px] font-normal text-slate-400">°C</span>
-                    </div>
-                  </div>
-
-                  <div class="telemetry-tile ${spo2Low ? 'abnormal' : ''} rounded-xl px-3 py-2 col-span-2 sm:col-span-1">
-                    <div class="flex items-center justify-between">
-                      <span class="text-[10px] font-bold uppercase text-slate-400">SpO2</span>
-                      <span class="text-[10px] text-slate-500">${recordedAt ? escapeHtml(formatRelativeTime(recordedAt)) : 'None'}</span>
-                    </div>
-                    <div class="text-sm sm:text-base font-extrabold ${spo2Low ? 'text-rose-300' : 'text-white'} mt-0.5">
-                      ${v && v.spo2 !== null && v.spo2 !== undefined ? `${formatNum(v.spo2, 0)} <span class="text-[10px] font-normal text-slate-400">%</span>` : '<span class="text-slate-500 font-semibold">—</span>'}
                     </div>
                   </div>
                 </div>
@@ -1193,7 +1178,6 @@
         respiratory_rate: { label: 'Respiratory Rate', unit: '/min', color: '#2dd4bf', decimals: 0 },
         systolic_bp: { label: 'Blood Pressure (SBP / DBP)', unit: 'mmHg', color: '#38bdf8', decimals: 0 },
         temperature: { label: 'Temperature', unit: '°C', color: '#fbbf24', decimals: 1 },
-        spo2: { label: 'SpO2 Oxygen Saturation', unit: '%', color: '#34d399', decimals: 0 },
         total_score: { label: 'Early Warning Score (EWS)', unit: 'pts', color: '#f87171', decimals: 0 }
       };
 
@@ -1453,7 +1437,6 @@
                 <td class="py-2 px-2 text-slate-200">${formatNum(rec.respiratory_rate, 0)}</td>
                 <td class="py-2 px-2 text-slate-200">${bpStr}</td>
                 <td class="py-2 px-2 text-slate-200">${formatNum(rec.temperature, 1)}°C</td>
-                <td class="py-2 px-2 text-slate-300">${rec.spo2 !== null && rec.spo2 !== undefined ? formatNum(rec.spo2, 0) + '%' : '—'}</td>
                 <td class="py-2 pl-2 text-right ${ewsCls}">${ews}</td>
               </tr>
             `;

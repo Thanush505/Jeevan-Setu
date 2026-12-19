@@ -657,10 +657,9 @@ def get_pending_decisions():
         hr = latest_vital.get('heart_rate')
         sbp = latest_vital.get('blood_pressure_sys')
         rr = latest_vital.get('respiratory_rate')
-        spo2 = latest_vital.get('spo2')
 
         is_hemo_stable = (hr is not None and 50 <= hr <= 110) and (sbp is None or (85 <= sbp <= 160))
-        is_airway_stable = (spo2 is None or spo2 >= 94) and (rr is None or (10 <= rr <= 24))
+        is_airway_stable = (rr is None or (10 <= rr <= 24))
 
         enhanced.append({
             'recommendation_id': r['recommendation_id'],
@@ -696,7 +695,6 @@ def get_pending_decisions():
                 'blood_pressure_str': f"{int(latest_vital.get('blood_pressure_sys'))}/{int(latest_vital.get('blood_pressure_dia'))}" if (latest_vital.get('blood_pressure_sys') and latest_vital.get('blood_pressure_dia')) else (f"{int(latest_vital.get('blood_pressure_sys'))}" if latest_vital.get('blood_pressure_sys') else '--'),
                 'respiratory_rate': latest_vital.get('respiratory_rate'),
                 'temperature': latest_vital.get('temperature'),
-                'spo2': latest_vital.get('spo2'),
                 'consciousness': latest_vital.get('consciousness', 'Alert'),
                 'ews_score': current_ews,
                 'recorded_at': latest_vital.get('recorded_at').isoformat() if hasattr(latest_vital.get('recorded_at'), 'isoformat') else str(latest_vital.get('recorded_at')) if latest_vital.get('recorded_at') else None

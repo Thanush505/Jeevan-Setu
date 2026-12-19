@@ -227,6 +227,45 @@ def _normalize_history_records(records):
     return normalized
 
 
+def _build_chatbot_error_response(response):
+    """Map chatbot AI error responses to accurate HTTP status codes without masking 429 or 502."""
+    if not response.get('error') and response.get('text'):
+        response['error'] = response['text']
+    err_cat = response.get('error_category') or response.get('upstream_error')
+    upstream_status = response.get('http_status')
+    try:
+        upstream_code = int(upstream_status) if upstream_status is not None else None
+    except (TypeError, ValueError):
+        upstream_code = None
+
+    if response.get('intent') == 'patient_not_found':
+        status_code = 404
+    elif err_cat == 'payload_too_large' or upstream_code == 413:
+        status_code = 413
+    elif err_cat == 'rate_limited' or upstream_code == 429:
+        status_code = 429
+    elif upstream_code == 502 or err_cat in ('auth_error', 'auth_error_401', 'auth_error_403', 'permission_denied'):
+        status_code = 502
+    elif err_cat in (
+        'ai_not_configured', 'missing_api_key', 'openrouter_disabled',
+        'server_error', 'timeout', 'network_error',
+        'model_not_found', 'provider_routing_error', 'provider_response_error',
+        'service_unavailable', 'low_relevance_response', 'quota_exhausted',
+    ):
+        status_code = 503
+    else:
+        status_code = 400
+
+    resp = jsonify(response)
+    retry_after = response.get('retry_after')
+    if status_code == 429 and retry_after is not None:
+        try:
+            resp.headers['Retry-After'] = str(max(1, int(round(float(retry_after)))))
+        except (TypeError, ValueError):
+            pass
+    return resp, status_code
+
+
 chatbot_bp = Blueprint('chatbot', __name__)
 
 
@@ -548,19 +587,7 @@ def conversational_message():
         return jsonify(response), 403
 
     if not response.get('success', True):
-        err_cat = response.get('error_category') or response.get('upstream_error')
-        if not response.get('error') and response.get('text'):
-            response['error'] = response['text']
-        if err_cat in ('auth_error', 'auth_error_401', 'auth_error_403', 'permission_denied'):
-            return jsonify(response), 502
-        if err_cat in (
-            'ai_not_configured', 'missing_api_key', 'openrouter_disabled',
-            'rate_limited', 'server_error', 'timeout', 'network_error',
-            'model_not_found', 'provider_routing_error', 'provider_response_error',
-            'service_unavailable', 'low_relevance_response', 'quota_exhausted',
-        ):
-            return jsonify(response), 503
-        return jsonify(response), 400
+        return _build_chatbot_error_response(response)
     return jsonify(response), 200
 
 
@@ -646,23 +673,7 @@ def chatbot_query():
     )
 
     if not response.get('success'):
-        if not response.get('error') and response.get('text'):
-            response['error'] = response['text']
-        err_cat = response.get('error_category') or response.get('upstream_error')
-        if response.get('intent') == 'patient_not_found':
-            status_code = 404
-        elif err_cat in ('auth_error', 'auth_error_401', 'auth_error_403', 'permission_denied'):
-            status_code = 502
-        elif err_cat in (
-            'ai_not_configured', 'missing_api_key', 'openrouter_disabled',
-            'rate_limited', 'server_error', 'timeout', 'network_error',
-            'model_not_found', 'provider_routing_error', 'provider_response_error',
-            'service_unavailable', 'low_relevance_response', 'quota_exhausted',
-        ):
-            status_code = 503
-        else:
-            status_code = 400
-        return jsonify(response), status_code
+        return _build_chatbot_error_response(response)
 
     return jsonify(response), 200
 
@@ -684,19 +695,34 @@ def upload_patient_image_endpoint():
     user_id = getattr(user, 'id', 1) if user else 1
 
     mode = (request.form.get('mode') or request.args.get('mode') or 'patient').strip().lower()
-    file_obj = request.files.get('image') or request.files.get('file')
-    if not file_obj or not getattr(file_obj, 'filename', ''):
+    uploaded_files = []
+    for field_name in ('image', 'images', 'file', 'files'):
+        for f_item in request.files.getlist(field_name):
+            if f_item and getattr(f_item, 'filename', ''):
+                uploaded_files.append(f_item)
+
+    if not uploaded_files:
         return jsonify({
             'success': False,
             'mode': mode,
             'error': 'No image file provided. Allowed formats: PNG, JPEG, WebP (up to 10 MB).'
         }), 400
 
+    if len(uploaded_files) > 4:
+        return jsonify({
+            'success': False,
+            'mode': mode,
+            'error': f'Too many images uploaded ({len(uploaded_files)}). Maximum allowed per request is 4.'
+        }), 400
+
+    file_obj = uploaded_files[0]
     image_type = (request.form.get('image_type') or 'other').strip().lower()
     title = (request.form.get('title') or file_obj.filename or 'Clinical Image').strip()
     clinical_question = (request.form.get('message') or request.form.get('question') or '').strip()
 
     file_bytes = file_obj.read()
+    extra_file_bytes = [f.read() for f in uploaded_files[1:]]
+    images_count = 1 + len(extra_file_bytes)
 
     # 1. GENERAL CHAT MODE
     if mode == 'general':
@@ -742,6 +768,7 @@ def upload_patient_image_endpoint():
                     image_source=file_bytes,
                     user_question=clinical_question,
                     image_scope='knowledge_base',
+                    additional_images=extra_file_bytes or None,
                     image_id=img_record.get('image_id'),
                     source_path=img_record.get('file_path'),
                 )
@@ -751,6 +778,12 @@ def upload_patient_image_endpoint():
                 routing_meta = {
                     'requested_model': qa_res.get('requested_model'),
                     'actual_model': qa_res.get('actual_model'),
+                    'provider_name': qa_res.get('provider_name'),
+                    'input_tokens': qa_res.get('input_tokens'),
+                    'output_tokens': qa_res.get('output_tokens'),
+                    'reasoning_tokens': qa_res.get('reasoning_tokens'),
+                    'estimated_cost_usd': qa_res.get('estimated_cost_usd'),
+                    'images_count': qa_res.get('images_count', images_count),
                     'is_fallback': qa_res.get('is_fallback', False),
                     'fallback_reason': qa_res.get('fallback_reason'),
                     'provider': qa_res.get('provider', 'openrouter'),
@@ -786,6 +819,12 @@ def upload_patient_image_endpoint():
                 'response_type': resp_type,
                 'requested_model': routing_meta.get('requested_model'),
                 'actual_model': routing_meta.get('actual_model'),
+                'provider_name': routing_meta.get('provider_name'),
+                'input_tokens': routing_meta.get('input_tokens'),
+                'output_tokens': routing_meta.get('output_tokens'),
+                'reasoning_tokens': routing_meta.get('reasoning_tokens'),
+                'estimated_cost_usd': routing_meta.get('estimated_cost_usd'),
+                'images_count': routing_meta.get('images_count', images_count),
                 'is_fallback': routing_meta.get('is_fallback', False),
                 'fallback_reason': routing_meta.get('fallback_reason'),
                 'provider': routing_meta.get('provider', 'openrouter'),
@@ -915,6 +954,7 @@ def upload_patient_image_endpoint():
                 image_source=file_bytes,
                 user_question=clinical_question,
                 image_scope='patient',
+                additional_images=extra_file_bytes or None,
                 image_id=img_record.get('image_id'),
                 source_path=img_record.get('file_path'),
                 allow_external_patient_vision=None,
@@ -925,6 +965,12 @@ def upload_patient_image_endpoint():
             routing_meta = {
                 'requested_model': qa_res.get('requested_model'),
                 'actual_model': qa_res.get('actual_model'),
+                'provider_name': qa_res.get('provider_name'),
+                'input_tokens': qa_res.get('input_tokens'),
+                'output_tokens': qa_res.get('output_tokens'),
+                'reasoning_tokens': qa_res.get('reasoning_tokens'),
+                'estimated_cost_usd': qa_res.get('estimated_cost_usd'),
+                'images_count': qa_res.get('images_count', images_count),
                 'is_fallback': qa_res.get('is_fallback', False),
                 'fallback_reason': qa_res.get('fallback_reason'),
                 'provider': qa_res.get('provider', 'openrouter'),
@@ -975,6 +1021,12 @@ def upload_patient_image_endpoint():
             'response_type': resp_type,
             'requested_model': routing_meta.get('requested_model'),
             'actual_model': routing_meta.get('actual_model'),
+            'provider_name': routing_meta.get('provider_name'),
+            'input_tokens': routing_meta.get('input_tokens'),
+            'output_tokens': routing_meta.get('output_tokens'),
+            'reasoning_tokens': routing_meta.get('reasoning_tokens'),
+            'estimated_cost_usd': routing_meta.get('estimated_cost_usd'),
+            'images_count': routing_meta.get('images_count', images_count),
             'is_fallback': routing_meta.get('is_fallback', False),
             'fallback_reason': routing_meta.get('fallback_reason'),
             'provider': routing_meta.get('provider', 'openrouter'),

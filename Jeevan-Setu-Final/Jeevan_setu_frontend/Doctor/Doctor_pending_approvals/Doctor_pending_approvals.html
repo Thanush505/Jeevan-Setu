@@ -492,10 +492,10 @@
                                             <p class="text-[9px] font-bold text-gray-600 mt-0.5">BP</p>
                                         </div>
                                         <div class="bg-gray-50 p-2.5 rounded-lg border border-gray-100 text-center">
-                                            <p id="vital-spo2" class="text-base font-bold text-gray-800 leading-none">--
+                                            <p id="vital-temp" class="text-base font-bold text-gray-800 leading-none">--
                                             </p>
-                                            <p class="text-[8px] text-gray-400 font-bold uppercase mt-1">%</p>
-                                            <p class="text-[9px] font-bold text-gray-600 mt-0.5">SpO2</p>
+                                            <p class="text-[8px] text-gray-400 font-bold uppercase mt-1">°C</p>
+                                            <p class="text-[9px] font-bold text-gray-600 mt-0.5">Temp</p>
                                         </div>
                                         <div class="bg-gray-50 p-2.5 rounded-lg border border-gray-100 text-center">
                                             <p id="vital-rr" class="text-base font-bold text-gray-800 leading-none">--
@@ -630,7 +630,7 @@
                 <label class="text-xs font-bold text-gray-700 block mb-1">Inquiry / Requirements</label>
                 <textarea id="modal-request-message" rows="3"
                     class="w-full text-xs p-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                    placeholder="e.g., Please repeat arterial blood gas and confirm SpO2 stability on room air."></textarea>
+                    placeholder="e.g., Please repeat vital signs and confirm hemodynamic and respiratory stability."></textarea>
             </div>
             <div class="flex justify-end gap-3 pt-2">
                 <button onclick="closeRequestInfoModal()"
@@ -966,12 +966,12 @@
             const lv = item.latest_vitals || {};
             const hrEl = document.getElementById('vital-hr');
             const bpEl = document.getElementById('vital-bp');
-            const spo2El = document.getElementById('vital-spo2');
+            const tempEl = document.getElementById('vital-temp');
             const rrEl = document.getElementById('vital-rr');
 
             if (hrEl) hrEl.textContent = lv.heart_rate !== null && lv.heart_rate !== undefined ? lv.heart_rate : '--';
             if (bpEl) bpEl.textContent = lv.blood_pressure_str || '--';
-            if (spo2El) spo2El.textContent = lv.spo2 !== null && lv.spo2 !== undefined ? lv.spo2 : '98';
+            if (tempEl) tempEl.textContent = lv.temperature !== null && lv.temperature !== undefined ? Number(lv.temperature).toFixed(1) : '--';
             if (rrEl) rrEl.textContent = lv.respiratory_rate !== null && lv.respiratory_rate !== undefined ? lv.respiratory_rate : '--';
 
             // EWS Badge & Chart

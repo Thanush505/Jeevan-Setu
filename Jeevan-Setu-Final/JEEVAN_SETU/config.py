@@ -268,7 +268,7 @@ class Config:
     ALLOW_EXTERNAL_PATIENT_VISION = (
         os.getenv('ALLOW_EXTERNAL_PATIENT_VISION', 'false').strip().lower() in ('1', 'true', 'yes', 'on')
     )
-    OPENROUTER_MODEL = os.getenv('OPENROUTER_MODEL', 'google/gemma-4-31b-it:free').strip()
+    OPENROUTER_MODEL = os.getenv('OPENROUTER_MODEL', 'inclusionai/lingsante-3.1-air-vl').strip()
     OPENROUTER_MODEL_FALLBACK_ENABLED = False
     OPENROUTER_VISION_FALLBACK_MODELS = ''
     OPENROUTER_TEXT_FALLBACK_MODELS = ''

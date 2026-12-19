@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "verified_at": "2026-11-25",
+  "verified_at": "2026-12-19",
   "catalog_source": "https://openrouter.ai/api/v1/models",
-  "default_primary_model": "google/gemma-4-31b-it:free",
+  "default_primary_model": "inclusionai/lingsante-3.1-air-vl",
   "default_vision_fallback_models": [],
   "default_text_fallback_models": [],
   "known_unavailable_models": [
@@ -17,6 +17,26 @@
     "mistralai/mistral-small-3.1-24b-instruct:free"
   ],
   "verified_models": {
+    "inclusionai/lingsante-3.1-air-vl": {
+      "provider": "inclusionai",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "supports_image_input": true,
+      "supports_text_output": true,
+      "supports_tools": true,
+      "supports_reasoning": true,
+      "context_length": 131072,
+      "max_completion_tokens": 32768,
+      "prompt_price_per_token": 0.00000012,
+      "completion_price_per_token": 0.00000036,
+      "expiration_date": "2027-01-10",
+      "is_free": false
+    },
     "google/gemma-4-31b-it:free": {
       "provider": "google",
       "input_modalities": [

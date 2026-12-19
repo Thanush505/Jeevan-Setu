@@ -4,7 +4,7 @@
  *
  * Coordinates between:
  * - Patient Selection & Demographics Card
- * - Real-Time Vitals Telemetry Grid (HR, SpO2, RR, BP, Temp, AVPU)
+ * - Real-Time Vitals Telemetry Grid (HR, RR, BP, Temp, AVPU)
  * - Persisted EWS Score & Transfer Decision Indicators
  * - Structured AI Clinical Patient Summary Card
  * - Agentic Hybrid Multimodal RAG Chatbot (Dr. Setu)
@@ -177,24 +177,6 @@
             } else {
                 hrTag.textContent = 'Normal';
                 hrTag.className = 'px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800';
-            }
-        }
-
-        // Oxygen Saturation (SpO2)
-        const spo2Val = vitals.spo2;
-        const spo2El = el('vital-spo2-val');
-        const spo2Tag = el('vital-spo2-tag');
-        if (spo2El) spo2El.textContent = spo2Val !== null && spo2Val !== undefined ? `${Math.round(spo2Val)}%` : '--';
-        if (spo2Tag && spo2Val !== null && spo2Val !== undefined) {
-            if (spo2Val < 92) {
-                spo2Tag.textContent = 'Hypoxemia';
-                spo2Tag.className = 'px-1.5 py-0.5 rounded text-[9px] font-bold bg-red-100 text-red-800';
-            } else if (spo2Val < 95) {
-                spo2Tag.textContent = 'Borderline';
-                spo2Tag.className = 'px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-800';
-            } else {
-                spo2Tag.textContent = 'Optimal';
-                spo2Tag.className = 'px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800';
             }
         }
 
@@ -419,23 +401,62 @@
             `;
         }
 
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timeoutId = controller ? setTimeout(() => controller.abort(), 25000) : null;
+
         try {
             const token = localStorage.getItem('jeevan_setu_token') || sessionStorage.getItem('jeevan_setu_token') || localStorage.getItem('token') || '';
             const headers = { 'Content-Type': 'application/json' };
             if (token) headers['Authorization'] = `Bearer ${token}`;
 
-            const res = await fetch(`/chatbot/patient/${pid}/summary`, { headers });
-            const data = await res.json();
-            if (data.success && data.context) {
+            const res = await fetch(`/chatbot/patient/${pid}/summary`, {
+                headers,
+                credentials: 'same-origin',
+                cache: 'no-store',
+                signal: controller ? controller.signal : undefined
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.success && data.context) {
                 currentPatientContext = data.context;
                 renderPatientOverview(data.context.patient);
                 renderVitalsTelemetry(data.context.latest_vitals);
                 renderEwsAndTransfer(data.context.ews, data.context.recommendation);
                 renderAiPatientSummary(data.text, data.context);
+            } else {
+                const errMsg = escapeHtml((data && (data.error || data.message)) || `Unable to load patient summary (HTTP ${res.status}).`);
+                if (bodyEl) {
+                    bodyEl.innerHTML = `
+                        <div class="p-6 text-center rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50/70 dark:bg-rose-950/30 space-y-2">
+                            <span class="material-symbols-outlined text-2xl text-rose-500">error</span>
+                            <p class="text-xs font-semibold text-rose-700 dark:text-rose-200">${errMsg}</p>
+                            <button type="button" onclick="refreshActivePatientSummary()"
+                                class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition-colors cursor-pointer">
+                                Retry
+                            </button>
+                        </div>
+                    `;
+                }
             }
         } catch (e) {
             console.error('Failed to refresh clinical summary', e);
+            if (bodyEl) {
+                const isTimeout = e && e.name === 'AbortError';
+                const errMsg = isTimeout
+                    ? 'Request timed out while loading patient summary. Please retry.'
+                    : 'Network error while loading patient summary. Please check connectivity and retry.';
+                bodyEl.innerHTML = `
+                    <div class="p-6 text-center rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50/70 dark:bg-rose-950/30 space-y-2">
+                        <span class="material-symbols-outlined text-2xl text-rose-500">${isTimeout ? 'timer_off' : 'cloud_off'}</span>
+                        <p class="text-xs font-semibold text-rose-700 dark:text-rose-200">${errMsg}</p>
+                        <button type="button" onclick="refreshActivePatientSummary()"
+                            class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition-colors cursor-pointer">
+                            Retry
+                        </button>
+                    </div>
+                `;
+            }
         } finally {
+            if (timeoutId) clearTimeout(timeoutId);
             isSummaryRefreshing = false;
             if (refreshBtn) {
                 refreshBtn.disabled = false;
@@ -630,6 +651,30 @@
 
         const refreshBtn = el('dash-refresh-summary-btn');
         if (refreshBtn) refreshBtn.addEventListener('click', refreshActivePatientSummary);
+
+        // Background 5-second live vitals, EWS, ward/bed & patient status sync (without re-running heavy LLM generation)
+        if (window.AutoRefreshManager) {
+            window.AutoRefreshManager.start('patient_summary_live_sync', async () => {
+                const pid = sessionStorage.getItem(dashboardRole === 'nurse' ? 'jeevan_setu_nurse_active_patient_id' : 'jeevan_setu_active_patient_id');
+                if (!pid || isSummaryRefreshing) return;
+                const tok = localStorage.getItem(`jeevan_setu_${dashboardRole}_token`) ||
+                    sessionStorage.getItem(`jeevan_setu_${dashboardRole}_token`) ||
+                    localStorage.getItem('jeevan_setu_token') ||
+                    sessionStorage.getItem('jeevan_setu_token') ||
+                    localStorage.getItem('token') || '';
+                const hdrs = { Accept: 'application/json' };
+                if (tok) hdrs['Authorization'] = `Bearer ${tok}`;
+                const res = await fetch(`/api/v1/patients/${pid}`, { headers: hdrs, cache: 'no-store' });
+                if (!res.ok) return;
+                const json = await res.json().catch(() => ({}));
+                if (json && json.success && json.data) {
+                    const p = json.data;
+                    renderPatientOverview(p);
+                    if (p.latest_vitals) renderVitalsTelemetry(p.latest_vitals);
+                    renderEwsAndTransfer({ total_score: p.ews_score ?? 0 }, { recommendation: p.recommendation || '--', condition: p.condition || 'Stable' });
+                }
+            }, 5000, { immediate: false });
+        }
 
         // Hook into fetch response when selectPatient is invoked in jeevan_setu_rag_chatbot.js
         const originalFetch = window.fetch;

@@ -284,8 +284,6 @@ def _build_mysql_sources_from_context(
         vital_parts = []
         if vitals.get("heart_rate") is not None:
             vital_parts.append(f"HR {vitals['heart_rate']} bpm")
-        if vitals.get("spo2") is not None:
-            vital_parts.append(f"SpO2 {vitals['spo2']}%")
         if vitals.get("blood_pressure_sys") is not None and vitals.get("blood_pressure_dia") is not None:
             vital_parts.append(f"BP {vitals['blood_pressure_sys']}/{vitals['blood_pressure_dia']} mmHg")
         elif vitals.get("blood_pressure_sys") is not None:
@@ -302,7 +300,7 @@ def _build_mysql_sources_from_context(
                 "source_type": "mysql",
                 "field": "Latest Vital Signs",
                 "value": ", ".join(vital_parts),
-                "units": "bpm / % / mmHg / breaths/min / °C",
+                "units": "bpm / mmHg / breaths/min / °C",
                 "recorded_at": rec_at,
                 "source": f"MySQL vitals (Patient #{pid})",
                 "patient_id": pid,
@@ -375,12 +373,12 @@ def _format_knowledge_synthesis_section(
         p_name = p.get("name", "Selected Patient")
         ews_score = e.get("score") if e.get("score") is not None else v.get("ews_score", "N/A")
         ews_risk = e.get("risk_level", "N/A")
-        spo2_str = f"{v.get('spo2')}%" if v.get("spo2") is not None else "Not recorded"
+        rr_str = f"{v.get('respiratory_rate')}/min" if v.get("respiratory_rate") is not None else "Not recorded"
         hr_str = f"{v.get('heart_rate')} bpm" if v.get("heart_rate") is not None else "Not recorded"
         rec_text = r.get("recommendation_text") or "Under evaluation"
         lines.append(
             f"\n**🔍 Patient vs. Protocol Comparison ({p_name}):**\n"
-            f"• **Recorded Observations:** Persisted EWS `{ews_score}` ({ews_risk}), SpO₂ `{spo2_str}`, HR `{hr_str}`.\n"
+            f"• **Recorded Observations:** Persisted EWS `{ews_score}` ({ews_risk}), HR `{hr_str}`, RR `{rr_str}`.\n"
             f"• **Authoritative Decision Engine Status:** **{rec_text}** ({r.get('reason') or 'Based on persisted vital criteria'})."
         )
 
@@ -437,7 +435,7 @@ def query_rag_chatbot(
         return agentic_res
 
     # =========================================================================
-    # A. GENERAL CHAT MODE — ChromaDB Optional Retrieval + Gemma 4 31B Knowledge
+    # A. GENERAL CHAT MODE — LLM General Knowledge (LingSante 3.1 Air VL)
     # =========================================================================
     if mode_norm == "general":
         clean_msg = (message or "").strip()
@@ -507,7 +505,7 @@ def query_rag_chatbot(
                 "mysql_sources": [],
                 "tools_invoked": [],
                 "intent": "general_greeting",
-                "architecture_indicator": "General Knowledge · Gemma 4",
+                "architecture_indicator": f"General Knowledge · {get_openrouter_model()}",
             }
 
         # 3. STRICT ISOLATION: General Chat is LLM-ONLY (No ChromaDB, No MySQL, No Fake Templates)
@@ -604,6 +602,15 @@ def query_rag_chatbot(
             "actual_model": meta.get("actual_model") if (success_status and response_source == "openrouter_ai") else None,
             "is_fallback": meta.get("is_fallback", False),
             "fallback_reason": meta.get("fallback_reason"),
+            "http_status": None if success_status else ((meta or {}).get("http_status") or (meta or {}).get("code")),
+            "provider_name": (meta or {}).get("provider_name"),
+            "input_tokens": (meta or {}).get("input_tokens"),
+            "output_tokens": (meta or {}).get("output_tokens"),
+            "reasoning_tokens": (meta or {}).get("reasoning_tokens"),
+            "estimated_cost_usd": (meta or {}).get("estimated_cost_usd"),
+            "limit_source": None if success_status else (meta or {}).get("limit_source"),
+            "provider_error": None if success_status else (meta or {}).get("provider_error"),
+            "retry_after": None if success_status else (meta or {}).get("retry_after"),
         }
 
         if ChatbotConversation is not None and clean_msg and success_status:

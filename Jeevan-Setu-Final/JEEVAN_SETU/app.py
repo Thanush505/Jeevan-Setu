@@ -48,6 +48,8 @@ def create_app():
     from config import validate_production_config
     config = get_config()
     app.config.from_object(config)
+    app.config['TEMPLATES_AUTO_RELOAD'] = True
+    app.jinja_env.auto_reload = True
     validate_production_config(app.config)
 
     # Pre-warm database connection pool
@@ -149,6 +151,13 @@ def create_app():
     from utils.security import apply_security_headers, enforce_csrf_origin_check
     app.before_request(enforce_csrf_origin_check)
     app.after_request(apply_security_headers)
+
+    @app.after_request
+    def prevent_stale_html_cache(response):
+        if response.mimetype == 'text/html' and 'Cache-Control' not in response.headers:
+            response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+            response.headers['Pragma'] = 'no-cache'
+        return response
 
     # Global QR Scan Redirection Route
         # Universal Asset Endpoints for Logos & Images

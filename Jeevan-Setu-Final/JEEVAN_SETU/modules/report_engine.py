@@ -1097,7 +1097,7 @@ def _summarize_vitals(vitals_list):
         return {}
 
     params = ['heart_rate', 'blood_pressure_sys', 'blood_pressure_dia',
-              'respiratory_rate', 'temperature', 'spo2', 'ews_score']
+              'respiratory_rate', 'temperature', 'ews_score']
     summary = {}
 
     for param in params:
@@ -1197,7 +1197,7 @@ def render_report_csv(report_type, report_result):
         writer.writerow(["Average EWS", st.get('avg_score', 0)])
         writer.writerow([])
 
-        writer.writerow(["Recorded At", "EWS Score", "Risk Level", "Heart Rate", "Blood Pressure", "Resp Rate", "Temp (°C)", "SpO2 (%)"])
+        writer.writerow(["Recorded At", "EWS Score", "Risk Level", "Heart Rate", "Blood Pressure", "Resp Rate", "Temp (°C)"])
         for h in data.get('history', []):
             writer.writerow([
                 h.get('recorded_at', ''),
@@ -1206,8 +1206,7 @@ def render_report_csv(report_type, report_result):
                 h.get('heart_rate', ''),
                 h.get('blood_pressure', ''),
                 h.get('respiratory_rate', ''),
-                h.get('temperature', ''),
-                h.get('spo2', '')
+                h.get('temperature', '')
             ])
 
     elif report_type in ('resource_utilization', 'utilization'):

@@ -126,7 +126,7 @@
 
   function resetVitalsForm() {
     clearFieldErrors();
-    ['input-heart-rate', 'input-respiratory-rate', 'input-systolic-bp', 'input-diastolic-bp', 'input-temperature', 'input-spo2', 'input-notes'].forEach(id => {
+    ['input-heart-rate', 'input-respiratory-rate', 'input-systolic-bp', 'input-diastolic-bp', 'input-temperature', 'input-notes'].forEach(id => {
       const node = el(id);
       if (node) node.value = '';
     });
@@ -147,7 +147,6 @@
     if (latestVitalsRow.blood_pressure_sys != null) el('input-systolic-bp').value = latestVitalsRow.blood_pressure_sys;
     if (latestVitalsRow.blood_pressure_dia != null && el('input-diastolic-bp')) el('input-diastolic-bp').value = latestVitalsRow.blood_pressure_dia;
     if (latestVitalsRow.temperature != null) el('input-temperature').value = latestVitalsRow.temperature;
-    if (latestVitalsRow.spo2 != null && el('input-spo2')) el('input-spo2').value = latestVitalsRow.spo2;
     const prefillBadge = el('prefill-indicator');
     if (prefillBadge) prefillBadge.classList.remove('hidden');
     showToast('Pre-filled from latest recorded observation. Verify values before submitting.', 'info');
@@ -350,8 +349,6 @@
     // Optional fields
     const dbp = (el('input-diastolic-bp')?.value ?? '').trim();
     if (dbp !== '') payload.diastolic_bp = Number(dbp);
-    const spo2 = (el('input-spo2')?.value ?? '').trim();
-    if (spo2 !== '') payload.spo2 = Number(spo2);
     const avpu = (el('input-avpu')?.value ?? '').trim();
     if (avpu !== '') payload.avpu = avpu;
     const notes = (el('input-notes')?.value ?? '').trim();

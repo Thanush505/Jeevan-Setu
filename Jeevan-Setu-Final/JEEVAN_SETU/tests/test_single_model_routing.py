@@ -42,7 +42,7 @@ def _make_png_file():
 
 
 class SingleModelRoutingTests(unittest.TestCase):
-    REQUIRED_MODEL = 'google/gemma-4-31b-it:free'
+    REQUIRED_MODEL = 'inclusionai/lingsante-3.1-air-vl'
 
     def setUp(self):
         ors.reset_model_cooldowns()

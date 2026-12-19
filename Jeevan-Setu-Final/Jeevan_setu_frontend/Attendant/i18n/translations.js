@@ -91,7 +91,7 @@ window.JEEVAN_SETU_TRANSLATIONS = {
     "updates.title": "Recent Updates",
     "updates.view_all": "View All",
     "updates.vitals_recorded": "Vitals recorded",
-    "updates.vitals_desc": "Heart Rate, BP, SpO₂, Temp updated",
+    "updates.vitals_desc": "Heart Rate, BP, Resp. Rate, Temp updated",
     "updates.ews_calculated": "EWS Score calculated",
     "updates.ews_desc": "Score: {score} ({risk})",
     "updates.patient_stable_icu": "Patient stable in ICU",
@@ -295,7 +295,7 @@ window.JEEVAN_SETU_TRANSLATIONS = {
     "updates.title": "ಇತ್ತೀಚಿನ ನವೀಕರಣಗಳು",
     "updates.view_all": "ಎಲ್ಲವನ್ನೂ ವೀಕ್ಷಿಸಿ",
     "updates.vitals_recorded": "ವೈಟಲ್ಸ್ ದಾಖಲಿಸಲಾಗಿದೆ",
-    "updates.vitals_desc": "ಹೃದಯ ಬಡಿತ, BP, SpO₂, ತಾಪಮಾನ ನವೀಕರಿಸಲಾಗಿದೆ",
+    "updates.vitals_desc": "ಹೃದಯ ಬಡಿತ, BP, ಉಸಿರಾಟ ದರ, ತಾಪಮಾನ ನವೀಕರಿಸಲಾಗಿದೆ",
     "updates.ews_calculated": "EWS ಅಂಕ ಲೆಕ್ಕಹಾಕಲಾಗಿದೆ",
     "updates.ews_desc": "ಅಂಕ: {score} ({risk})",
     "updates.patient_stable_icu": "ರೋಗಿಯು ICU ನಲ್ಲಿ ಸ್ಥಿರವಾಗಿದ್ದಾರೆ",
@@ -499,7 +499,7 @@ window.JEEVAN_SETU_TRANSLATIONS = {
     "updates.title": "हाल के अपडेट",
     "updates.view_all": "सभी देखें",
     "updates.vitals_recorded": "वाइटल्स दर्ज किए गए",
-    "updates.vitals_desc": "हृदय गति, BP, SpO₂, तापमान अपडेट किए गए",
+    "updates.vitals_desc": "हृदय गति, BP, श्वसन दर, तापमान अपडेट किए गए",
     "updates.ews_calculated": "EWS स्कोर निकाला गया",
     "updates.ews_desc": "स्कोर: {score} ({risk})",
     "updates.patient_stable_icu": "मरीज ICU में स्थिर है",
@@ -703,7 +703,7 @@ window.JEEVAN_SETU_TRANSLATIONS = {
     "updates.title": "சமீபத்திய புதுப்பிப்புகள்",
     "updates.view_all": "அனைத்தையும் காண்க",
     "updates.vitals_recorded": "உடல் அளவீடுகள் பதிவு செய்யப்பட்டன",
-    "updates.vitals_desc": "இதய துடிப்பு, BP, SpO₂, வெப்பநிலை புதுப்பிக்கப்பட்டது",
+    "updates.vitals_desc": "இதய துடிப்பு, BP, சுவாச விகிதம், வெப்பநிலை புதுப்பிக்கப்பட்டது",
     "updates.ews_calculated": "EWS மதிப்பீடு கணக்கிடப்பட்டது",
     "updates.ews_desc": "மதிப்பீடு: {score} ({risk})",
     "updates.patient_stable_icu": "நோயாளி ஐசியூவில் சீராக உள்ளார்",
@@ -907,7 +907,7 @@ window.JEEVAN_SETU_TRANSLATIONS = {
     "updates.title": "ఇటీవలి నవీకరణలు",
     "updates.view_all": "అన్నీ చూడండి",
     "updates.vitals_recorded": "వైటల్స్ నమోదు చేయబడ్డాయి",
-    "updates.vitals_desc": "గుండె వేగం, BP, SpO₂, ఉష్ణోగ్రత నవీకరించబడింది",
+    "updates.vitals_desc": "గుండె వేగం, BP, శ్వాస రేటు, ఉష్ణోగ్రత నవీకరించబడింది",
     "updates.ews_calculated": "EWS స్కోరు లెక్కించబడింది",
     "updates.ews_desc": "స్కోరు: {score} ({risk})",
     "updates.patient_stable_icu": "రోగి ఐసీయూలో స్థిరంగా ఉన్నారు",
@@ -1111,7 +1111,7 @@ window.JEEVAN_SETU_TRANSLATIONS = {
     "updates.title": "സമീപകാല വിവരങ്ങൾ",
     "updates.view_all": "എല്ലാം കാണുക",
     "updates.vitals_recorded": "ജീവൻരക്ഷാ ഘടകങ്ങൾ രേഖപ്പെടുത്തി",
-    "updates.vitals_desc": "ഹൃദയമിടിപ്പ്, രക്തസമ്മർദ്ദം, SpO₂, താപനില രേഖപ്പെടുത്തി",
+    "updates.vitals_desc": "ഹൃദയമിടിപ്പ്, രക്തസമ്മർദ്ദം, ശ്വാസോച്ഛ്വാസ നിരക്ക്, താപനില രേഖപ്പെടുത്തി",
     "updates.ews_calculated": "EWS സ്കോർ കണക്കാക്കി",
     "updates.ews_desc": "സ്കോർ: {score} ({risk})",
     "updates.patient_stable_icu": "രോഗി ഐസിയുവിൽ സുരക്ഷിതനാണ്",
@@ -1231,3 +1231,4 @@ window.JEEVAN_SETU_TRANSLATIONS = {
     "assistance.select_cat_prompt": "ദയവായി ഒരു സഹായ വിഭാഗം തിരഞ്ഞെടുക്കുക."
   }
 };
+

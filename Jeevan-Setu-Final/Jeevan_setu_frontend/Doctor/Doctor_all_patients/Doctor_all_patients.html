@@ -848,10 +848,6 @@
                   <strong id="pv-temp" class="text-xs font-mono text-white tabular-nums">--</strong>
                 </div>
                 <div class="rounded-lg bg-slate-900/70 border border-slate-800 p-2">
-                  <span class="text-[10px] text-slate-400 block">SpO₂</span>
-                  <strong id="pv-spo2" class="text-xs font-mono text-white tabular-nums">--</strong>
-                </div>
-                <div class="rounded-lg bg-slate-900/70 border border-slate-800 p-2">
                   <span class="text-[10px] text-slate-400 block">AVPU</span>
                   <strong id="pv-avpu" class="text-xs font-mono text-white">--</strong>
                 </div>
@@ -1808,7 +1804,6 @@
           ? (lv.diastolic_bp ? `${lv.systolic_bp}/${lv.diastolic_bp}` : `${lv.systolic_bp} mmHg`)
           : '--';
         document.getElementById('pv-temp').textContent = lv.temperature !== null && lv.temperature !== undefined ? `${lv.temperature} °C` : '--';
-        document.getElementById('pv-spo2').textContent = lv.spo2 !== null && lv.spo2 !== undefined ? `${lv.spo2}%` : '--';
         document.getElementById('pv-avpu').textContent = lv.consciousness || '--';
       }
 

@@ -7,7 +7,7 @@ Support System (ICU <-> HDU Management).
 Responsibilities:
 1. Combine authorized MySQL patient clinical records and relevant ChromaDB
    knowledge chunks into a structured, token-budgeted, safety-hardened context
-   for the Gemma 4 31B OpenRouter integration and local fallback reasoners.
+   for the LingSante 3.1 Air VL OpenRouter integration and local fallback reasoners.
 2. Enforce strict backend isolation between Patient Chat (`chat_mode="patient"`)
    and General Chat (`chat_mode="general"`):
    - General Chat NEVER queries MySQL patient tables, clinical notes, vitals,
@@ -968,12 +968,11 @@ def _format_patient_core_lines(
             bp_str = "Missing"
         rr = f"{lv['respiratory_rate']} breaths/min" if lv.get("respiratory_rate") is not None else "Missing"
         temp = f"{lv['temperature']} °C" if lv.get("temperature") is not None else "Missing"
-        spo2 = f"{lv['spo2']} %" if lv.get("spo2") is not None else "Missing"
         consc = lv.get("consciousness") or "Missing"
         obs_id_str = f" [Observation ID: #{lv['vital_id']}]" if lv.get("vital_id") else ""
         lines.append(
             f"Current Vitals{obs_id_str} [Recorded at: {rec_at}]: "
-            f"HR: {hr} | BP: {bp_str} | RR: {rr} | Temp: {temp} | SpO2: {spo2} | Consciousness: {consc}"
+            f"HR: {hr} | BP: {bp_str} | RR: {rr} | Temp: {temp} | Consciousness: {consc}"
         )
     else:
         lines.append("Current Vitals: No vital signs recorded in MySQL.")
@@ -1069,7 +1068,7 @@ def _format_patient_history_blocks(patient_context: Dict[str, Any]) -> List[Tupl
                     f"[{r.get('recorded_at', 'N/A')}] HR {r.get('heart_rate', 'N/A')} bpm, "
                     f"BP {r.get('blood_pressure_sys', 'N/A')}/{r.get('blood_pressure_dia', 'N/A')} mmHg, "
                     f"RR {r.get('respiratory_rate', 'N/A')} breaths/min, "
-                    f"Temp {r.get('temperature', 'N/A')} °C, SpO2 {r.get('spo2', 'N/A')} %, "
+                    f"Temp {r.get('temperature', 'N/A')} °C, "
                     f"EWS {r.get('ews_score', 'N/A')}"
                 )
         if hist_entries:
